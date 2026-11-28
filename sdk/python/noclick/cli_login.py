@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence
 from urllib.parse import quote
 
 from ._client import Client, resolve_client
@@ -26,6 +26,8 @@ class CliLoginStart:
     verification_url_complete: Optional[str]
     interval_s: float
     expires_at: Optional[str]
+    #: The named scopes it asks for beyond the usual ones (``agents:terminal``), shown before it's approved.
+    requested_scopes: List[str] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -47,7 +49,8 @@ class CliLogin:
     """A device sign-in, what a command line does to get a key without anyone pasting one (``start``, ``poll``), and
     one waiting, as its approver reads it: the ``user_code`` its terminal shows, the ``client`` and ``hostname`` that started it, the
     address it came from (``ip``), the name of the key it gets (``key_name``), its ``status`` (``pending``,
-    ``approved`` or ``denied``) and when it lapses."""
+    ``approved`` or ``denied``), when it lapses, and the scopes it asks for beyond the usual ones (``requested_scopes``:
+    ones a key holds only when they're named, such as ``agents:terminal``)."""
 
     user_code: str
     client: str
@@ -57,6 +60,7 @@ class CliLogin:
     status: str
     created_at: Optional[datetime] = None
     expires_at: Optional[datetime] = None
+    requested_scopes: List[str] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
     _api: Optional[Client] = field(default=None, repr=False, compare=False)
 
@@ -65,13 +69,15 @@ class CliLogin:
         raw = raw if isinstance(raw, dict) else {}
         return cls(raw.get("user_code") or "", raw.get("client") or "", raw.get("hostname") or "", raw.get("ip"),
                    raw.get("key_name") or "", raw.get("status") or "", parse_time(raw.get("created_at")),
-                   parse_time(raw.get("expires_at")), raw, api)
+                   parse_time(raw.get("expires_at")), list(raw.get("requested_scopes") or []), raw, api)
 
     @synced
     @staticmethod
-    async def start(*, name: str, hostname: str, client: Optional[Client] = None) -> CliLoginStart:
+    async def start(*, name: str, hostname: str, scopes: Sequence[str] = (),
+                    client: Optional[Client] = None) -> CliLoginStart:
         """Start a sign-in for ``name`` (what signs in, like ``noclick-cli``) on ``hostname`` (its key is named
-        after it). Sent with no key.
+        after it), its key also holding ``scopes`` once approved: ones a key holds only when they're named
+        (``agents:terminal``), which the approval page shows first. Sent with no key.
 
         Returns:
             The sign-in: the page and code a person approves it with, and the device code to poll with.
@@ -82,10 +88,11 @@ class CliLogin:
             print(f"Open {begun.verification_url} and enter {begun.user_code}")
         """
         raw = await resolve_client(client).request(
-            "POST", "/v1/cli/logins", json={"client": name, "hostname": hostname}, user=None, anonymous=True)
+            "POST", "/v1/cli/logins", json={"client": name, "hostname": hostname, **({"scopes": list(scopes)} if scopes else {})},
+            user=None, anonymous=True)
         return CliLoginStart(str(raw["device_code"]), str(raw["user_code"]), str(raw["verification_url"]),
                              raw.get("verification_url_complete"), float(raw.get("interval_s") or 5),
-                             raw.get("expires_at"), raw)
+                             raw.get("expires_at"), [str(s) for s in raw.get("requested_scopes") or []], raw)
 
     @synced
     @staticmethod

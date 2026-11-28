@@ -20,6 +20,8 @@ export interface CliLoginStart {
   /** How often to poll, in seconds. */
   intervalS: number;
   expiresAt: string | null;
+  /** The named scopes it asks for beyond the usual ones (`agents:terminal`), shown on the page before it's approved. */
+  requestedScopes: string[];
   raw: JsonObject;
 }
 
@@ -39,7 +41,8 @@ export interface CliLoginPoll {
  * A device sign-in, what a command line does to get a key without anyone pasting one (`start`, `poll`), and one
  * waiting, as its approver reads it: the `userCode` its terminal shows, the `client` and `hostname` that started it, the address it came
  * from (`ip`), the name of the key it gets (`keyName`), its `status` (`pending`, `approved` or `denied`) and when it
- * lapses.
+ * lapses, and the scopes it asks for beyond the usual ones (`requestedScopes`: ones a key holds only when they're named,
+ * such as `agents:terminal`).
  */
 export class CliLogin {
   readonly userCode: string;
@@ -50,6 +53,7 @@ export class CliLogin {
   readonly status: string;
   readonly createdAt: Date | null;
   readonly expiresAt: Date | null;
+  readonly requestedScopes: string[];
   readonly raw: JsonObject;
   readonly #api: NoClick | undefined;
 
@@ -62,19 +66,24 @@ export class CliLogin {
     this.status = str(raw.status) ?? "";
     this.createdAt = parseTime(raw.created_at);
     this.expiresAt = parseTime(raw.expires_at);
+    this.requestedScopes = Array.isArray(raw.requested_scopes) ? raw.requested_scopes.map(String) : [];
     this.raw = raw;
     this.#api = api;
   }
 
-  /** Start a sign-in for `name` (what signs in, like `noclick-cli`) on `hostname` (its key is named after it). */
-  static async start(options: { name: string; hostname: string; client?: NoClick }): Promise<CliLoginStart> {
+  /** Start a sign-in for `name` (what signs in, like `noclick-cli`) on `hostname` (its key is named after it), its key
+   *  also holding `scopes` once approved: ones a key holds only when they're named (`agents:terminal`), which the
+   *  approval page shows first. */
+  static async start(options: { name: string; hostname: string; scopes?: string[]; client?: NoClick }): Promise<CliLoginStart> {
     const raw = asObject(await resolveClient(options.client).request("POST", "/v1/cli/logins", {
-      json: { client: options.name, hostname: options.hostname }, anonymous: true, user: null,
+      json: { client: options.name, hostname: options.hostname, ...(options.scopes?.length ? { scopes: options.scopes } : {}) },
+      anonymous: true, user: null,
     }));
     return {
       deviceCode: String(raw.device_code), userCode: String(raw.user_code), verificationUrl: String(raw.verification_url),
       verificationUrlComplete: str(raw.verification_url_complete), intervalS: num(raw.interval_s) ?? 5,
-      expiresAt: str(raw.expires_at), raw,
+      expiresAt: str(raw.expires_at),
+      requestedScopes: Array.isArray(raw.requested_scopes) ? raw.requested_scopes.map(String) : [], raw,
     };
   }
 

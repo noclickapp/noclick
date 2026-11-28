@@ -317,6 +317,38 @@ def test_login_can_keep_the_key_in_a_private_file(home, monkeypatch, api):
     assert cli.resolve_credentials("default").key == "nk_live_filekey123"
 
 
+def test_a_scope_a_key_holds_only_when_named_is_asked_for_by_signing_in_again(home, monkeypatch, api, capsys):
+    """``noclick shell --agent`` needs ``agents:terminal``, which a login's key lacks: the refusal says to sign in
+    again asking for it, ``login --scope`` asks for it (the page shows it before it's approved), and whoami lists it."""
+    refused = {"error": {"type": "permission_denied", "message": "This key lacks the 'agents:terminal' scope.",
+                         "next_step": "Create a platform key that includes the 'agents:terminal' scope.",
+                         "scope": "agents:terminal", "named_only": True}}
+    api.get("/v1/agents").respond(403, json=refused)
+    assert run("agents", "list") == 4
+    err = capsys.readouterr().err
+    assert "Create a platform key" in err and "noclick login --scope" not in err  # NOCLICK_API_KEY is no login
+
+    signed_in_with_login(home, monkeypatch)
+    assert run("agents", "list", "--profile", "default") == 4
+    err = capsys.readouterr().err
+    assert "Sign in again asking for it." in err and "  run: noclick login --scope agents:terminal --profile default\n" in err
+
+    start = api.post("/v1/cli/logins").respond(json={
+        "device_code": "dc", "user_code": "A-B", "verification_url": "https://x.test",
+        "requested_scopes": ["agents:terminal"]})
+    api.post("/v1/cli/logins/token").respond(json={"status": "approved", "key": "nk_live_filekey123"})
+    assert run("login", "--no-browser", "--scope", "agents:terminal", "--scope", "agents:terminal") == 0
+    assert "It also asks for agents:terminal: approve it only if you meant to." in capsys.readouterr().out
+    assert body(start.calls.last.request)["scopes"] == ["agents:terminal"]
+
+    api.get("/v1/status").respond(json=status_of({"id": ACCOUNT_ID, "name": None, "email": "a@b.test",
+                                                  "acting_for": None}) | {"caller": {"named_scopes": ["agents:terminal"]}})
+    assert run("whoami") == 0
+    assert "Scopes   agents:terminal\n" in capsys.readouterr().out
+    assert run("whoami", "--json") == 0
+    assert json.loads(capsys.readouterr().out)["named_scopes"] == ["agents:terminal"]
+
+
 ACCOUNT_ID = "6b3f1d2e-4a5c-4e7f-9a1b-2c3d4e5f6a7b"
 
 

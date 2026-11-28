@@ -127,6 +127,8 @@ interface Pending {
   open_url?: string;
   expires_at: string | null;
   interval_s: number;
+  /** The named scopes it asks for (`--scope`): a pending sign-in is picked up only when they're the same. */
+  scopes?: string[];
 }
 
 /** A sign-in from a browser. The link is printed first; a run cut short leaves it pending, and the next run picks
@@ -137,16 +139,20 @@ export async function login(values: Values, io: Io): Promise<number> {
   const api = anonymous(apiUrl);
   const profiles = readProfiles(host.env) as Record<string, Profile & { pending_login?: Pending }>;
   const stored = profiles[profileOf(values)] ?? {};
+  const scopes = [...new Set((values.scope as string[] | undefined) ?? [])].sort();
   let pending = stored.pending_login;
-  if (!pending || (pending.expires_at && Date.parse(pending.expires_at) <= Date.now())) {
-    const start = await CliLogin.start({ name: CLIENT_NAME, hostname: hostname(), client: api });
+  if (!pending || (pending.expires_at && Date.parse(pending.expires_at) <= Date.now())
+    || (pending.scopes ?? []).join(" ") !== scopes.join(" ")) {
+    const start = await CliLogin.start({ name: CLIENT_NAME, hostname: hostname(), scopes, client: api });
     pending = {
       device_code: start.deviceCode, user_code: start.userCode, interval_s: start.intervalS,
       verification_url: start.verificationUrl, open_url: start.verificationUrlComplete ?? start.verificationUrl, expires_at: start.expiresAt,
+      ...(start.requestedScopes.length ? { scopes: start.requestedScopes } : {}),
     };
     writeProfile(host.env, profileOf(values), { ...stored, pending_login: pending } as Profile);
   }
   io.out(`Open ${pending.verification_url} and enter the code ${pending.user_code}`);
+  if (pending.scopes?.length) io.out(`It also asks for ${pending.scopes.join(", ")}: approve it only if you meant to.`);
   if (!on(values, "no_browser") && host.stdinIsTty()) host.openUrl(pending.open_url ?? pending.verification_url);
   let interval = pending.interval_s;
   for (;;) {
@@ -186,13 +192,15 @@ export async function whoami(values: Values, io: Io): Promise<number> {
     throw err;
   }
   const account = (status.account ?? {}) as Parameters<typeof signedInAs>[0];
-  const caller = (status.caller ?? {}) as { key_id?: string | null; key_name?: string | null };
+  const caller = (status.caller ?? {}) as { key_id?: string | null; key_name?: string | null; named_scopes?: string[] };
+  const named = caller.named_scopes ?? [];
   const keyName = caller.key_name ?? login.key_name ?? null;
   answer(io, values, {
     profile: creds.profile, profile_source: why, source: creds.source, key_prefix: creds.key!.slice(0, 12), api_url: creds.apiUrl,
-    email: login.email ?? null, key_name: keyName, key_id: caller.key_id ?? login.key_id ?? null, account,
+    email: login.email ?? null, key_name: keyName, key_id: caller.key_id ?? login.key_id ?? null,
+    named_scopes: named, account,
   }, () => [account.acting_for ? `User     ${signedInAs(account).slice(5)}: the key acts for this user, not the account`
-    : `Account  ${signedInAs(account)}`, keyRow(keyName), ...rows]);
+    : `Account  ${signedInAs(account)}`, keyRow(keyName), ...(named.length ? [`Scopes   ${named.join(", ")}`] : []), ...rows]);
   if (!values.json) await noteUnclaimed(values, io);
   return OK;
 }

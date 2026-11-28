@@ -48,3 +48,18 @@ export const SCOPE_WORDS: Readonly<Record<string, string>> = {
 };
 
 export const scopeWords = (scope: string): string => SCOPE_WORDS[scope] ?? scope;
+
+/** Why a scope a key holds only when it's named is kept apart, under its words (`SCOPE_WORDS`). */
+export const NAMED_SCOPE_WHY: Record<string, string> = {
+    'credentials:token': 'The access tokens behind your users’ connected accounts, as the provider issued them.',
+    'cards:reveal': 'A card’s whole number, its expiry and its code.',
+    'webhooks:reveal': 'The secret an endpoint checks NoClick’s deliveries with.',
+    'agents:terminal': 'A coding agent’s terminal shows the keys and tokens its sandbox holds.',
+    'approvals:answer': 'Approve or decline from your code what NoClick holds for your yes.',
+    'approvals:policy': 'Switch what NoClick holds for your yes, for the whole account.',
+    'machines:vetting': 'Ask for machines for your company, saying who accepted their usage policy and when.',
+    'keys:create': 'Make keys no wider than this one, which go when it’s revoked.',
+    'account:phones': 'Each linked number signs in to the account.',
+    'workflows:variables': 'The values a workflow’s steps are given as secrets.',
+    'projects:publish': 'Anyone may clone it, and a clone can’t be recalled.',
+};

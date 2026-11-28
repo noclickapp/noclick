@@ -54,6 +54,13 @@
      "dest": "no_browser",
      "type": "bool",
      "help": "Print the link without opening a browser."
+    },
+    {
+     "flag": "--scope",
+     "dest": "scope",
+     "type": "list",
+     "metavar": "SCOPE",
+     "help": "Also ask for a scope a key holds only when it's named (agents:terminal to take over or run commands in an agent's terminal). Repeat for more; the browser shows each before you approve."
     }
    ]
   },

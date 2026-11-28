@@ -3,7 +3,7 @@
  *  the changelog, and the once-a-day update notice. */
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -339,4 +339,73 @@ test("the update notice is said at most once a day, never where it would get in 
   }
   assert.ok(!updates.newer("0.3.0-rc.1", "0.2.6") && !updates.newer("0.2.6", "0.2.6") && updates.newer("0.10.0", "0.9.9"));
   assert.ok(existsSync(path));
+});
+
+/** Python's CLI run against `env`, waited for without blocking this process (whose server it may be talking to). */
+function pythonRun(env: NodeJS.ProcessEnv, args: string[]): Promise<{ code: number; out: string; err: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.env.PYTHON ?? "python3", ["-m", "noclick", ...args], { env });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code: code ?? -1, out, err }));
+  });
+}
+
+test("a scope a key holds only when named: login --scope, the refusal's way to it and whoami say what the Python CLI says", async (t) => {
+  // The API as it answers: a scope that isn't named is refused at the start, a login's key lacks agents:terminal, and
+  // whoami's status names the named scopes a key holds.
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", () => {
+      const send = (status: number, payload: unknown) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(payload));
+      };
+      if (req.method === "POST" && req.url === "/v1/cli/logins") {
+        const asked = (JSON.parse(body).scopes ?? []) as string[];
+        return send(400, { error: { type: "invalid_request", field: "scopes",
+          message: `A signed-in CLI's key holds every other scope already: name only the ones a key holds when they're named, not ${asked.join(", ")}.`,
+          next_step: "Name any of agents:terminal, approvals:answer, or none." } });
+      }
+      if (req.url?.startsWith("/v1/agents")) {
+        return send(403, { error: { type: "permission_denied", message: "This key lacks the 'agents:terminal' scope.",
+          next_step: "Create a platform key that includes the 'agents:terminal' scope.", scope: "agents:terminal", named_only: true } });
+      }
+      return send(200, { object: "status", user_id: null,
+        account: { id: "acct_1", name: null, email: "ana@example.com", acting_for: null },
+        caller: { key_id: "key_1", key_name: "Ana's laptop", named_scopes: ["agents:terminal"] } });
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const api = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    host.fetch = fetch;
+    host.env.NOCLICK_API_URL = api;
+    const config = JSON.parse(readFileSync(join(host.env.NOCLICK_CONFIG_DIR!, "config.json"), "utf8"));
+    for (const login of Object.values(config.profiles) as { api_url: string }[]) login.api_url = api;
+    writeFileSync(join(host.env.NOCLICK_CONFIG_DIR!, "config.json"), JSON.stringify(config));
+    const env = { ...process.env, ...host.env, PYTHONPATH: PYTHON_SDK, NOCLICK_API_KEY: "", NO_COLOR: "1" } as NodeJS.ProcessEnv;
+    delete env.NOCLICK_API_KEY;
+    if ((await pythonRun(env, ["--version"]).catch(() => ({ code: -1 }))).code !== 0) {
+      t.skip("no Python with the SDK's requirements (PYTHON)");
+      return;
+    }
+    for (const args of [["login", "--no-browser", "--scope", "agents"], ["login", "--no-browser", "--scope", "agents", "--json"],
+      ["agents", "list"], ["agents", "list", "--profile", "work"], ["agents", "list", "--json"], ["whoami"], ["whoami", "--json"]]) {
+      const io = captured();
+      const code = await main(args, io);
+      const python = await pythonRun(env, args);
+      const said = { code, out: io.stdout.map((l) => `${l}\n`).join(""), err: io.stderr.map((l) => `${l}\n`).join("") };
+      assert.deepEqual(said, python, args.join(" "));
+      if (args[0] === "agents" && !args.includes("--json")) {
+        assert.ok(said.err.includes(`run: noclick login --scope agents:terminal${args.includes("work") ? " --profile work" : ""}\n`), said.err);
+      }
+    }
+  } finally {
+    server.close();
+  }
 });

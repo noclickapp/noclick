@@ -6,7 +6,7 @@
  */
 
 import { API_KEY_ENV } from "../client.ts";
-import { APIConnectionError, NotFound, Unauthenticated } from "../errors.ts";
+import { APIConnectionError, NotFound, PermissionDenied, Unauthenticated } from "../errors.ts";
 import { commandLine, type Said } from "./output.ts";
 import type { Spec } from "./spec.ts";
 
@@ -36,10 +36,20 @@ export function cliWords(text: string, run: string[]): string {
   });
 }
 
-export function forTheTerminal(err: { message?: string; nextStep?: string | null; details?: Record<string, unknown> }, spec: Spec): Said {
+/** Where the running command's key came from (a `Credentials` source) and its profile, for the error's next step. */
+export interface SignedInFrom { source: string; profile: string; profileSource: string }
+
+export function forTheTerminal(err: { message?: string; nextStep?: string | null; details?: Record<string, unknown> }, spec: Spec,
+  from?: SignedInFrom): Said {
   const words = spec.manifest.screens.said;
   const details = err.details ?? {};
   const run: string[] = [];
+  // A scope a key holds only when it's named: a stored login gets one by signing in again asking for it.
+  if (err instanceof PermissionDenied && details.named_only && typeof details.scope === "string"
+    && (from?.source === "keychain" || from?.source === "file")) {
+    const flag = from.profileSource === "flag" ? ` --profile ${from.profile}` : "";
+    return { message: String(err.message), nextStep: "Sign in again asking for it.", run: [`noclick login --scope ${details.scope}${flag}`] };
+  }
   if (err instanceof Unauthenticated && !(err as { run?: string[] }).run?.length) { // the API refused the key itself
     return {
       message: "This key isn't valid: run noclick login.",

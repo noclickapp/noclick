@@ -49,7 +49,8 @@ from .bucket import Bucket
 from .database import Database
 from .domain import Domain, DomainContact
 from .estimate import Estimate, estimate
-from .exceptions import APIConnectionError, Conflict, Error, InvalidRequest, NotFound, Unauthenticated
+from .exceptions import (APIConnectionError, Conflict, Error, InvalidRequest, NotFound, PermissionDenied,
+                         Unauthenticated)
 from .machine import Machine
 from .operation import Operation
 from .project import Deployment, Project
@@ -112,6 +113,10 @@ def _cli_words(text: str, run: List[str]) -> str:
     return _SETTING_SET.sub(setting, _BUILD_LOG_STEP.sub(build_log, text))
 
 
+# Where the running command's key came from (``Credentials.source``) and its profile, for the error's next step.
+_SIGNED_IN: Dict[str, Any] = {}
+
+
 def _for_the_terminal(err: Error) -> Tuple[str, Optional[str], List[str]]:
     """An error's message, next step and the commands that take it, as the command line says them."""
     message, step, run = err.message, err.next_step, []
@@ -119,6 +124,12 @@ def _for_the_terminal(err: Error) -> Tuple[str, Optional[str], List[str]]:
     if isinstance(err, Unauthenticated) and not getattr(err, "run", None):  # the API refused the key itself
         return "This key isn't valid: run noclick login.", \
             f"{err.message} Sign in again, or set {API_KEY_ENV} to a key that works.".lstrip(), ["noclick login"]
+    scope = err.details.get("scope")
+    if isinstance(err, PermissionDenied) and err.details.get("named_only") and isinstance(scope, str) \
+            and _SIGNED_IN.get("source") in ("keychain", "file"):
+        # A scope a key holds only when it's named: a stored login gets one by signing in again asking for it.
+        flag = f" --profile {_SIGNED_IN['profile']}" if _SIGNED_IN.get("profile_source") == "flag" else ""
+        return message, "Sign in again asking for it.", [f"noclick login --scope {scope}{flag}"]
     if isinstance(err, APIConnectionError) and err.details.get("api_url"):
         message, step = screens.unreachable(err.details["api_url"], str(err.details.get("cause") or ""))
         return message, step, run
@@ -364,10 +375,15 @@ def cmd_login(args: argparse.Namespace) -> int:
     store = key_store(args.store)  # refuse a missing keychain before the browser opens (--store keychain)
     api_url = (os.environ.get(API_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
     with httpx.Client(base_url=api_url, timeout=30, headers={"User-Agent": USER_AGENT}) as http:
-        start = _anonymous_post(http, "/v1/cli/logins", {"client": "noclick-cli", "hostname": socket.gethostname()})
+        body: Dict[str, Any] = {"client": "noclick-cli", "hostname": socket.gethostname()}
+        if args.scope:
+            body["scopes"] = sorted(set(args.scope))
+        start = _anonymous_post(http, "/v1/cli/logins", body)
         link = start.get("verification_url_complete") or start["verification_url"]
         # Flushed: a piped stdout (an agent's shell, CI) would otherwise hold it until the sign-in ends.
         print(f"Open {start['verification_url']} and enter the code {start['user_code']}", flush=True)
+        if start.get("requested_scopes"):
+            print(f"It also asks for {', '.join(start['requested_scopes'])}: approve it only if you meant to.", flush=True)
         if not args.no_browser and sys.stdin.isatty():
             webbrowser.open(link)
         interval = start.get("interval_s") or 5
@@ -466,10 +482,11 @@ def cmd_whoami(args: argparse.Namespace) -> int:
             "profile": creds.profile, "profile_source": getattr(args, "profile_source", "default"),
             "source": creds.source, "key_prefix": creds.key[:12], "api_url": creds.api_url,
             "email": login.get("email"), "key_name": key_name, "key_id": caller.get("key_id") or login.get("key_id"),
-            "account": account,
+            "named_scopes": caller.get("named_scopes") or [], "account": account,
         })
         return 0
-    _print_rows([_signed_in_as(account), key_row(key_name), *rows])
+    named = caller.get("named_scopes") or []
+    _print_rows([_signed_in_as(account), key_row(key_name), ("Scopes", ", ".join(named) if named else None), *rows])
     note_unclaimed(args.profile)
     return 0
 
@@ -1674,6 +1691,10 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
                        help="Where to keep the key: the OS keychain, or a file only you can read (default: the "
                             "keychain where this machine has one, else the file).")
     login.add_argument("--no-browser", action="store_true", help="Print the link without opening a browser.")
+    login.add_argument("--scope", action="append", default=[], metavar="SCOPE",
+                       help="Also ask for a scope a key holds only when it's named (agents:terminal to take over or "
+                            "run commands in an agent's terminal). Repeat for more; the browser shows each before you "
+                            "approve.")
     command(commands, "whoami", cmd_whoami,
             "Show the account the next command acts in, the key it will use and where that came from.",
             auth=False, parents=[as_json], brief="Show the account and key the next command uses.")
@@ -1986,6 +2007,7 @@ def _main(argv: List[str]) -> int:
     _AS_JSON[0] = "--json" in argv
     style.configure(style.mode_in(argv))
     bare = _bare_group(argv)
+    _SIGNED_IN.clear()
     args = build_parser(argv).parse_args(argv) if bare is None else None
     if args is not None:
         args.profile, args.profile_source = active_profile(args.profile)
@@ -1999,6 +2021,7 @@ def _main(argv: List[str]) -> int:
             configure(api_key=args.token, base_url=os.environ.get(API_URL_ENV) or DEFAULT_BASE_URL)
         elif args.auth:
             creds = _signed_in(args.profile)
+            _SIGNED_IN.update(source=creds.source, profile=creds.profile, profile_source=args.profile_source)
             configure(api_key=creds.key, base_url=creds.api_url)
         scope = as_user(args.user) if getattr(args, "user", None) else contextlib.nullcontext()
         with scope:

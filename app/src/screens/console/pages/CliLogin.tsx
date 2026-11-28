@@ -18,6 +18,7 @@ import { Fact, Facts } from '../ui/Detail';
 import { PageHeader } from '../ui/PageHeader';
 import { TimeCell } from '../ui/TimeCell';
 import { FormField, INPUT } from './Users';
+import { NAMED_SCOPE_WHY, scopeWords } from '../lib/scopes';
 
 /** A sign-in `noclick login` started, as `GET /v1/cli/logins/{code}` reads it. */
 export interface CliLogin {
@@ -27,6 +28,8 @@ export interface CliLogin {
     hostname: string;
     ip: string | null;
     key_name: string;
+    /** Scopes a key holds only when they're named, which `noclick login --scope` asks for beside the usual ones. */
+    requested_scopes?: string[];
     status: 'pending' | 'approved' | 'denied';
     created_at: string;
     expires_at: string;
@@ -109,6 +112,7 @@ function Pending({ code, onAnother }: { code: string; onAnother: () => void }) {
 
     const signIn = login.data;
     const view = signIn.raw as unknown as CliLogin;
+    const asked = view.requested_scopes ?? [];
     const answer = async (approved: boolean) => {
         setBusy(true);
         setFailure(undefined);
@@ -136,8 +140,22 @@ function Pending({ code, onAnother }: { code: string; onAnother: () => void }) {
                     {view.ip && <span className="text-muted-foreground"> from {view.ip}</span>}
                 </Fact>
                 <Fact label="Key it gets">
-                    {view.key_name}: full access, without the scopes that read secrets. Revoke it any time in API keys, or with noclick logout.
+                    {view.key_name}: full access, without the scopes that read secrets
+                    {asked.length ? ', and the ones it asks for below' : ''}. Revoke it any time in API keys, or with noclick logout.
                 </Fact>
+                {asked.length > 0 && (
+                    <Fact label="Also asks for">
+                        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                            {asked.map((scope) => (
+                                <li key={scope}>
+                                    <span className="text-foreground">{scopeWords(scope)}</span>{' '}
+                                    <span className="font-mono text-[12px] text-muted-foreground">{scope}</span>
+                                    {NAMED_SCOPE_WHY[scope] && <span className="block text-muted-foreground">{NAMED_SCOPE_WHY[scope]}</span>}
+                                </li>
+                            ))}
+                        </ul>
+                    </Fact>
+                )}
             </Facts>
             <p className="m-0 text-[13px] text-muted-foreground">
                 Approve only a sign-in you started yourself, just now. Anyone you approve can build and spend on this account.

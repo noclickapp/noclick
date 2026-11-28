@@ -24,7 +24,7 @@ import * as screens from "./screens.ts";
 import * as style from "./style.ts";
 import { RUNNERS } from "./runners/index.ts";
 import { type Command, load } from "./spec.ts";
-import { type ProfileSource, activeProfile, readProfiles, signedIn } from "./store.ts";
+import { type ProfileSource, activeProfile, readProfiles, resolveCredentials, signedIn } from "./store.ts";
 import * as completion from "./completion.ts";
 import * as updates from "./updates.ts";
 
@@ -49,6 +49,15 @@ export function signInWith(profile: string): void {
 }
 
 host.signIn = signInWith;
+
+/** Where the profile's key comes from, for an error's next step; "none" when that can't be read now. */
+function keySource(profile: string): string {
+  try {
+    return resolveCredentials(host.env, profile).source;
+  } catch {
+    return "none";
+  }
+}
 for (const [path, run] of Object.entries(RUNNERS)) register(path.split(" "), run);
 
 /** The global flags, taken after a command too (`noclick whoami --profile work`). */
@@ -237,7 +246,8 @@ async function run(argv: string[], given: Io, options: { signIn?: (profile: stri
     return unknownCommand(io, words);
   } catch (err) {
     if (err instanceof NoClickError) {
-      return output.report(io, err, { json, commands: commandsFor(spec), said: forTheTerminal(err, spec) });
+      const from = { source: keySource(profile), profile, profileSource: source };
+      return output.report(io, err, { json, commands: commandsFor(spec), said: forTheTerminal(err, spec, from) });
     }
     if (err instanceof UsageError) return output.report(io, err, { json, commands: commandsFor(spec) });
     if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
