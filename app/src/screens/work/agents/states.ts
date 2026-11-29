@@ -5,8 +5,8 @@ import { Agent, type AgentNow, type AgentState as AgentStateName, type AgentStat
 import { knownStepName, stepName } from '@/lib/stepLabels';
 
 export type { AgentStateName };
-/** One agent's state: the first of needs-you, working, with you, waking, failed that holds, else idle; where it is,
- *  the tool call it's running, and what waits on a person (`waiting.total`, the rail's badge). */
+/** One agent's state: the first of needs-you, machine offline, working, with you, waking, failed that holds, else
+ *  idle; where it is, the tool call it's running, and what waits on a person (`waiting.total`, the rail's badge). */
 export type AgentState = AgentStateRow;
 
 /** Every agent's state, or a space's agents'. */
@@ -41,7 +41,7 @@ export interface Entry {
     startedAt: number;
 }
 
-const RING: Record<AgentStateName, RingStatus> = { needs_you: 'needs', working: 'working', with_you: 'idle', waking: 'waking', failed: 'failed', idle: 'idle' };
+const RING: Record<AgentStateName, RingStatus> = { needs_you: 'needs', machine_offline: 'waking', working: 'working', with_you: 'idle', waking: 'waking', failed: 'failed', idle: 'idle' };
 /** The ring a state draws round the avatar. */
 export const ringOf = (state: AgentStateName): RingStatus => RING[state] ?? 'idle';
 
@@ -126,10 +126,11 @@ export function entryOf(state: AgentState, facts: AgentFacts | undefined, now: n
     else if (state.state === 'needs_you') line = state.waiting.total > 1 ? `${state.waiting.total} things wait on you` : 'Waiting on you';
     else if (state.state === 'working') line = `${nowWords(state.now) || 'Working'} · ${elapsed(now - started)}`;
     else if (state.state === 'waking') line = state.waking?.why || 'Waking';
+    else if (state.state === 'machine_offline') line = `Waiting for ${state.machine?.name || 'its machine'} to come online`;
     else if (state.state === 'failed') line = `Failed: ${state.failed?.message ?? 'its last turn didn’t finish'}`;
     else if (state.state === 'with_you') line = 'With you';
     else line = [role || 'Idle', last ? agoText(now - last) : null].filter(Boolean).join(' · ');
-    const going = state.state === 'working' || state.state === 'waking';
+    const going = state.state === 'working' || state.state === 'waking' || state.state === 'machine_offline';
     return {
         id: state.agentId,
         name: facts?.name ?? state.name,

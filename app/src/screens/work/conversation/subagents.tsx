@@ -52,7 +52,7 @@ export function ChildAgentRow({ child }: { child: Child }) {
     const faces = useAgentFaces();
     const state = useAgentStates(null).data?.find((s) => s.agentId === child.agentId);
     const face = faces.get(child.agentId) ?? { id: child.agentId, kind: 'agent' as const, name: child.name, agentId: child.agentId };
-    const where = state?.state === 'working' || state?.state === 'waking' ? 'working' : state?.state === 'needs_you' ? 'waiting' : state?.state === 'failed' ? 'failed' : state ? 'done' : null;
+    const where = state?.state === 'working' || state?.state === 'waking' || state?.state === 'machine_offline' ? 'working' : state?.state === 'needs_you' ? 'waiting' : state?.state === 'failed' ? 'failed' : state ? 'done' : null;
     const line = where === 'working' ? nowWords(state?.now) || 'Working' : where === 'waiting' ? 'Waiting on you' : where === 'failed' ? `Failed: ${state?.failed?.message ?? 'its turn didn’t finish'}` : where === 'done' ? 'Done' : null;
     return (
         <li data-child-agent={child.agentId}>

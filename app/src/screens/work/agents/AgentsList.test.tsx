@@ -13,6 +13,7 @@ import { AgentsList } from './AgentsList';
 import { WorkProviders } from './fixtures/providers';
 import { fakeWork, HELPER_ID, id, SPACE_ID, SPACE_NOCLICK_ID } from './fixtures/workAgents';
 import { readAgents, SpaceNoClicksContext } from './reads';
+import { entryOf } from './states';
 
 afterEach(cleanup);
 
@@ -73,4 +74,16 @@ it("in a team space, pins the space's own NoClick, named for the space, and neve
     // Renamed, the space's NoClick goes by the new name.
     rename([space('Growth')]);
     await waitFor(() => expect(pinned()!.querySelector('[data-name]')?.textContent).toBe('NoClick for Growth'));
+});
+
+it('says an agent whose turn waits for its machine waits for it, by name', () => {
+    const now = Date.parse('2026-11-29T10:00:00Z');
+    const entry = entryOf({
+        agentId: 'agt_support', name: 'support', harness: 'claude_code', state: 'machine_offline', conversation: 'visitor-1',
+        now: null, waiting: { asks: 0, heldCalls: 0, requests: 0, total: 0 }, turnStartedAt: new Date(now - 60_000),
+        lastActiveAt: new Date(now - 3_600_000), failed: null, waking: null,
+        machine: { id: 'mch_1', name: 'home-pc', lastSeenAt: new Date(now - 600_000), givesUpAt: new Date(now + 20_000_000) },
+        raw: {},
+    }, undefined, now);
+    expect([entry.status, entry.line, entry.ago]).toEqual(['waking', 'Waiting for home-pc to come online', 0]);
 });

@@ -106,7 +106,7 @@ const JOB_STATUS: Record<string, BesideStatus> = { queued: 'running', running: '
  *  has cost. */
 export function agentItem(started: { child: Child; step: Step }, job: Operation | undefined, state: AgentStateRow | undefined, spendUsd: number | null): BesideItem {
     const { child, step } = started;
-    const fromState: BesideStatus | null = !state ? null : state.state === 'working' || state.state === 'waking' ? 'running' : state.state === 'needs_you' ? 'needs' : state.state === 'failed' ? 'failed' : 'done';
+    const fromState: BesideStatus | null = !state ? null : state.state === 'working' || state.state === 'waking' || state.state === 'machine_offline' ? 'running' : state.state === 'needs_you' ? 'needs' : state.state === 'failed' ? 'failed' : 'done';
     const status = (job && JOB_STATUS[job.status]) ?? fromState ?? 'running';
     const startedAt = (job?.startedAt ?? job?.createdAt)?.getTime() ?? step.at;
     const endedAt = live(status) ? null : (job?.finishedAt?.getTime() ?? state?.lastActiveAt?.getTime() ?? null);

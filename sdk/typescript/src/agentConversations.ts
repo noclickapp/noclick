@@ -282,7 +282,7 @@ export function toCommandResult(raw: JsonObject): CommandResult {
 }
 
 /** An agent's state for a list of agents, the first that holds, in this order. */
-export type AgentState = "needs_you" | "working" | "with_you" | "waking" | "failed" | "idle";
+export type AgentState = "needs_you" | "machine_offline" | "working" | "with_you" | "waking" | "failed" | "idle";
 
 /** The tool call an agent runs now: a short `line` such as `bash: pytest -x` or `edit app/retries.py`. */
 export interface AgentNow {
@@ -301,9 +301,11 @@ export interface AgentNow {
 
 /**
  * One agent as a list shows it: its `state` (`needs_you`: something waits on a person, its harness's request
- * included; `working`: a turn runs; `with_you`: a person has one of its conversations; `waking`: a turn of its own
- * is about to start; `failed`: its last turn failed; `idle`), the `conversation` that state is in, the tool call it
- * runs `now`, what `waiting` counts (asks, held calls and its harness's requests: `total` is the badge), and when.
+ * included; `machine_offline`: a turn its trigger or a wake-up started waits for its own machine to come back online,
+ * which `machine` names; `working`: a turn runs; `with_you`: a person has one of its conversations; `waking`: a turn
+ * of its own is about to start; `failed`: its last turn failed; `idle`), the `conversation` that state is in, the
+ * tool call it runs `now`, what `waiting` counts (asks, held calls and its harness's requests: `total` is the badge),
+ * and when.
  */
 export interface AgentStateRow {
   agentId: string;
@@ -317,6 +319,8 @@ export interface AgentStateRow {
   lastActiveAt: Date | null;
   failed: { message: string; at: Date | null } | null;
   waking: { at: Date | null; why: string } | null;
+  /** The machine a `machine_offline` agent's turn waits on: when it last answered, and when the turn stops waiting. */
+  machine: { id: string; name: string; lastSeenAt: Date | null; givesUpAt: Date | null } | null;
   raw: JsonObject;
 }
 
@@ -337,6 +341,7 @@ export function toAgentStates(value: unknown): AgentStates {
       const waiting = asObject(row.waiting);
       const failed = row.failed ? asObject(row.failed) : null;
       const waking = row.waking ? asObject(row.waking) : null;
+      const machine = row.machine ? asObject(row.machine) : null;
       return {
         agentId: String(row.agent_id), name: String(row.name ?? ""), harness: row.harness as HarnessName,
         state: (str(row.state) ?? "idle") as AgentState, conversation: str(row.conversation),
@@ -349,6 +354,8 @@ export function toAgentStates(value: unknown): AgentStates {
         turnStartedAt: parseTime(row.turn_started_at), lastActiveAt: parseTime(row.last_active_at),
         failed: failed && { message: String(failed.message ?? ""), at: parseTime(failed.at) },
         waking: waking && { at: parseTime(waking.at), why: String(waking.why ?? "") },
+        machine: machine && { id: String(machine.id ?? ""), name: String(machine.name ?? ""),
+                              lastSeenAt: parseTime(machine.last_seen_at), givesUpAt: parseTime(machine.gives_up_at) },
         raw: row,
       };
     }),

@@ -302,10 +302,11 @@ class CommandResult:
 @dataclass(frozen=True)
 class AgentStateRow:
     """One agent as a list shows it (``Agent.states()``): its ``state`` (``needs_you``: something waits on a person,
-    its harness's request included; ``working``; ``with_you``: a person has one of its conversations; ``waking``: a
-    turn of its own is about to start; ``failed``: its last turn failed; ``idle``), the ``conversation`` that's in, the
-    tool call it runs ``now`` (``{tool, kind, line, since, running}``), what ``waiting`` counts (``asks``,
-    ``held_calls``, ``requests``, ``total``) and when."""
+    its harness's request included; ``machine_offline``: a turn its trigger or a wake-up started waits for its own
+    machine to come back online, which ``machine`` names (``{id, name, last_seen_at, gives_up_at}``); ``working``;
+    ``with_you``: a person has one of its conversations; ``waking``: a turn of its own is about to start; ``failed``:
+    its last turn failed; ``idle``), the ``conversation`` that's in, the tool call it runs ``now`` (``{tool, kind,
+    line, since, running}``), what ``waiting`` counts (``asks``, ``held_calls``, ``requests``, ``total``) and when."""
 
     agent_id: str
     name: str
@@ -318,6 +319,7 @@ class AgentStateRow:
     last_active_at: Any
     failed: Optional[Dict[str, Any]]
     waking: Optional[Dict[str, Any]]
+    machine: Optional[Dict[str, Any]] = None
     raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)
 
     @classmethod
@@ -325,7 +327,7 @@ class AgentStateRow:
         return cls(raw.get("agent_id") or "", raw.get("name") or "", raw.get("harness") or "", raw.get("state") or "idle",
                    raw.get("conversation"), raw.get("now"), dict(raw.get("waiting") or {}),
                    parse_time(raw.get("turn_started_at")), parse_time(raw.get("last_active_at")), raw.get("failed"),
-                   raw.get("waking"), raw)
+                   raw.get("waking"), machine=raw.get("machine"), raw=raw)
 
 
 class AgentConversation:
