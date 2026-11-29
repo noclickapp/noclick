@@ -141,10 +141,16 @@ export class Style {
     });
   }
 
+  /** Each column's width in `table`'s box at this terminal; `keep`: columns cut only once nothing else can give,
+   *  beside those holding what's copied whole (an id, a commit). */
+  widths(headers: string[], rows: string[][], keep: number[] = []): number[] {
+    return fit(headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length))),
+      headers.map((h) => h.length), this.width(), headers.map((h, i) => KEPT_WHOLE.has(h.trim().toUpperCase()) || keep.includes(i)));
+  }
+
   /** Rows under bold headers in a box, its columns fitted to the terminal, a cell too long cut with "…". */
-  table(headers: string[], rows: string[][], title?: string): string[] {
-    const widths = fit(headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length))),
-      headers.map((h) => h.length), this.width(), headers.map((h) => KEPT_WHOLE.has(h.trim().toUpperCase())));
+  table(headers: string[], rows: string[][], title?: string, keep: number[] = []): string[] {
+    const widths = this.widths(headers, rows, keep);
     const edge = (left: string, mid: string, right: string) => this.paint(left + widths.map((w) => "─".repeat(w + 2)).join(mid) + right, "rule");
     const bar = this.paint("│", "rule");
     const status = headers.map((h) => ["STATUS", "STATE", "AVAILABLE"].includes(h.trim().toUpperCase()));

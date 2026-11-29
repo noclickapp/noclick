@@ -409,7 +409,7 @@ def test_releases_rollback_and_promote(shell, api, capsys):
     api.get(f"/v1/projects/{APP}/deployments").respond(json=listing(live, earlier))
     assert run("releases") == 0
     out = capsys.readouterr()
-    assert "dep_2" in out.out and "noclick rollback <id>" in out.err
+    assert "dep_2" in out.out and "noclick rollback <commit>" in out.err
     back = api.post("/v1/deployments/dep_1/promote").respond(202, json=operation(
         "op_r", kind="deployment.promote", status="succeeded", result={**earlier, "production": True}))
     assert run("rollback") == 0  # the release before the live one

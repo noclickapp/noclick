@@ -492,3 +492,45 @@ test("ls runs list where a group has no ls of its own, and noclick ls lists what
   assert.equal(await main(["resources", "--kind", "machines"], once, signedIn), REFUSED);
   assert.equal(once.stderr.filter((l) => l.includes("No machines here.")).length, 1);
 });
+
+test("every generated command's help reads as a curated one's and fits 80 columns", async () => {
+  const { operationScreen } = await import("../src/cli/commands.ts");
+  const { Style, visible } = await import("../src/cli/style.ts");
+  const s = new Style(true, { columns: () => 80 });
+  for (const op of load().operations) {
+    const screen = operationScreen(op, s);
+    const lines = screen.split("\n").map(visible);
+    assert.deepEqual(lines.filter((line) => line.length > 80), [], op.name);
+    assert.ok(!screen.includes("FIELD__") && !screen.includes("<string>"), op.name);
+    assert.deepEqual(lines.filter((line) => line && !line.trim()), [], op.name); // no blank line under an option
+    const globals = lines.indexOf("Global flags");
+    assert.ok(lines.slice(globals).some((line) => /^ {2}-h, --help +Show this help\.$/.test(line)), op.name);
+    const called = `Calls ${op.method} ${op.path} (risk: ${op.risk}).`.replace(/\s/g, "");
+    assert.ok(lines.join("").replace(/\s/g, "").includes(called), op.name); // a long route goes on after a /
+  }
+});
+
+test("a generated command's help names each value in a word, as the Python CLI's does", async () => {
+  let io = captured();
+  assert.equal(await main(["sandboxes", "create", "--help"], io), OK);
+  const out = io.stdout.join("\n");
+  assert.ok(out.startsWith("Usage: noclick sandboxes create [OPTIONS]\n\nStart a Linux sandbox "), out);
+  assert.ok(!out.includes("Create Sandbox") && !out.includes("POST /v1/sandboxes  (write)"));
+  for (const flag of ["--timeout-s SECONDS ", "--cpu CPU", "--memory-mb MB", "--image {python,node}", "--network JSON ", "--secret-ids VALUE "]) {
+    assert.ok(out.split("\n").some((line) => line.startsWith(`  ${flag}`)), flag);
+  }
+  io = captured();
+  assert.equal(await main(["agents", "create", "--help"], io), OK);
+  const lines = io.stdout.join("\n").split("\n");
+  assert.ok(lines.includes("  --name NAME                   Required."));
+  assert.ok(lines.some((line) => /^ {2}--instructions INSTRUCTIONS +Required\.$/.test(line)));
+  assert.ok(lines.some((line) => line.startsWith("  --docker, --no-docker ")));
+});
+
+test("a time is shown shorter for a column too narrow for the whole of it", async () => {
+  const { shortTime } = await import("../src/cli/runners/kit.ts");
+  const now = new Date(2026, 10, 29, 16, 30);
+  assert.equal(shortTime(new Date(2026, 10, 29, 9, 5), now), "09:05");
+  assert.equal(shortTime(new Date(2026, 2, 4, 10, 0), now), "Mar 4");
+  assert.equal(shortTime(new Date(2025, 10, 28, 10, 0), now), "2025-11-28");
+});

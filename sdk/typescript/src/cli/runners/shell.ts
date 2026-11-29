@@ -18,20 +18,24 @@ function quoted(word: string): string {
   return /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\"'\"'")}'`;
 }
 
+/** Which kind of place, its name as given, and the command after it (empty: a terminal). The words after `--` are
+ *  always the command, so `shell -- ls` names no place. */
 function target(values: Values): [Where, string, string[]] {
-  const words = (values.words as string[] | undefined) ?? [];
+  const all = (values.words as string[] | undefined) ?? [];
+  const after = (values.after_dashes as string[] | undefined) ?? [];
+  const words = all.slice(0, all.length - after.length);
   const named = (["machine", "agent", "app"] as const).filter((kind) => str(values, kind));
   if (named.length > 1) throw withRun(new CommandError("Name one place: --machine, --agent or --app.", { nextStep: EXAMPLE }), [EXAMPLE]);
   if (str(values, "conversation") && !str(values, "agent")) {
     throw withRun(new CommandError("--conversation is an agent's.", { nextStep: "Name the agent too." }),
       ["noclick shell --agent <name> --conversation <id>"]);
   }
-  if (named.length) return [named[0]!, str(values, named[0]!)!, words];
+  if (named.length) return [named[0]!, str(values, named[0]!)!, all];
   if (!words.length) {
     throw withRun(new CommandError("Name where to open it: a sandbox's id, or --machine, --agent or --app.",
       { nextStep: "noclick shell <sandbox>, or noclick shell --machine <name>" }), ["noclick shell <sandbox>", "noclick shell --machine <name>"]);
   }
-  return ["sandbox", words[0]!, words.slice(1)];
+  return ["sandbox", words[0]!, [...words.slice(1), ...after]];
 }
 
 const machine = (ref: string) => (ID.test(ref) ? Machine.fromId(ref) : Machine.fromName(ref));

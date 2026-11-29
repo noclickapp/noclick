@@ -409,3 +409,18 @@ test("a scope a key holds only when named: login --scope, the refusal's way to i
     server.close();
   }
 });
+
+test("a generated command takes the global flags after its own words; a field of its own with one's name keeps it", async () => {
+  const { api } = setup();
+  host.fetch = api.fetch;
+  const machines = api.on("GET", "/v1/machines", json(listing()));
+  assert.equal(await main(["machines", "list", "--profile", "work", "--color", "never"], captured()), OK);
+  assert.equal(machines.last.headers.get("authorization"), "Bearer nk_live_wwww_key");
+  const brand = api.on("PATCH", "/v1/brand", json({ object: "brand", color: "#0a84ff" }));
+  assert.equal(await main(["brand", "update", "--color", "#0a84ff", "--profile", "work"], captured()), OK);
+  assert.equal((brand.last.body as { color: string }).color, "#0a84ff");
+  const io = captured();
+  assert.equal(await main(["brand", "update", "--help"], io), OK);
+  const flags = io.stdout.join("\n").split("Global flags:")[1]!;
+  assert.ok(flags.includes("--profile NAME") && !flags.includes("--color"));
+});

@@ -1459,3 +1459,112 @@ def test_ls_with_a_key_that_isnt_valid_says_so_once(home, api, capsys):
     err = capsys.readouterr().err
     assert err.startswith("error: This key isn't valid: run noclick login.\n") and err.count("Unknown API key.") == 1
     assert "  run: noclick login\n" in err and "unread" not in err
+
+
+# --- what a signed-in acceptance run found (2026-11-29) -------------------------------
+
+
+def _operation_screens():
+    """Every generated command's help as its parser draws it (one a curated command shadows left out)."""
+    from noclick._cli import commands as generated
+
+    for area, ops in sorted(load().areas().items()):
+        group = generated._subparsers_of(generated._subparsers_of(cli.build_parser([area])).choices[area])
+        for op in ops if group else ():  # an area a curated command of its own is (status) has none
+            parser = group.choices.get(op["command"])
+            if parser is not None and parser.get_default("operation_spec") is op:
+                yield op, parser.format_help()
+
+
+def test_every_generated_commands_help_reads_as_a_curated_ones_and_fits_80_columns(monkeypatch):
+    from noclick._cli import style
+    from noclick._cli.style import visible
+    monkeypatch.setenv("COLUMNS", "80")
+    style.configure("always")
+    seen = 0
+    try:
+        for op, screen in _operation_screens():
+            seen += 1
+            lines = [visible(line) for line in screen.splitlines()]
+            said = (op["name"], screen)
+            assert not [line for line in lines if len(line) > 80], said
+            assert "FIELD__" not in screen and "show this help message" not in screen, said
+            assert not [line for line in lines if line and not line.strip()], said  # no blank line under an option
+            flags = lines[lines.index("Global flags"):]
+            assert any(re.fullmatch(r"  -h, --help +Show this help\.", line) for line in flags), said
+            assert "-h, --help" not in "\n".join(lines[:lines.index("Global flags")]), said
+            # The route it calls is said after its description, never in it.
+            called = f"Calls {op['method']} {op['path']} (risk: {op['risk']})."
+            assert "".join(called.split()) in "".join("".join(lines).split()), said  # a long route goes on after a /
+            assert f"{op['path']}  ({op['risk']})" not in screen, said
+    finally:
+        style.configure("never")
+    assert seen > 800
+
+
+def test_a_generated_commands_help_names_each_value_in_a_word(home, capsys):
+    with contextlib.suppress(SystemExit):
+        run("sandboxes", "create", "--help")
+    out = capsys.readouterr().out
+    assert out.startswith("Usage: noclick sandboxes create [OPTIONS]\n\nStart a Linux sandbox ")
+    assert "Create Sandbox" not in out and "(write)\n" not in out.split("Notes:")[0]
+    lines = out.splitlines()
+    for flag in ("--timeout-s SECONDS ", "--cpu CPU", "--memory-mb MB", "--image {python,node}", "--network JSON ",
+                 "--secret-ids VALUE "):
+        assert any(line.startswith(f"  {flag}") for line in lines), flag
+    with contextlib.suppress(SystemExit):
+        run("agents", "create", "--help")
+    lines = capsys.readouterr().out.splitlines()
+    assert "  --name NAME                   Required." in lines
+    assert any(re.fullmatch(r"  --instructions INSTRUCTIONS +Required\.", line) for line in lines)
+    assert any(line.startswith("  --docker, --no-docker ") for line in lines)
+
+
+def test_logs_say_a_requests_status_in_place_of_its_level(home, api, capsys):
+    from noclick._cli import style
+    api.get("/v1/projects").respond(json=listing(PROJECT))
+    at = "2026-09-28T10:00:00Z"
+    api.get("/v1/projects/prj_1/logs").respond(json=listing(
+        {"at": at, "level": "info", "message": "GET https://site/nope", "status": 404},
+        {"at": at, "level": "error", "message": "TypeError: x is undefined", "status": None},
+        {"at": at, "level": "error", "message": "GET https://site/a: Threw an uncaught exception", "status": 0},
+        {"at": at, "level": "info", "message": "POST https://site/book", "status": 502},
+        {"at": at, "level": "warn", "message": "slow query"}))
+    assert run("logs", "booking") == 0
+    assert [line.split("  ", 1)[1] for line in capsys.readouterr().out.splitlines()] == [
+        "404    GET https://site/nope", "ERROR  TypeError: x is undefined",
+        "ERROR  GET https://site/a: Threw an uncaught exception", "502    POST https://site/book", "WARN   slow query"]
+    try:  # at a terminal, a 4xx in a warning's colour and a 5xx in an error's, as the levels are
+        assert run("--color", "always", "logs", "booking") == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert style.OUT.paint("404", "warn") in lines[0] and style.OUT.paint("ERROR", "error") in lines[1]
+        assert style.OUT.paint("502", "error") in lines[3] and style.OUT.paint("WARN", "warn") in lines[4]
+    finally:
+        style.configure("never")
+
+
+def test_a_time_too_wide_for_its_column_is_shown_shorter_never_cut(home, api, monkeypatch, capsys):
+    from datetime import datetime, timezone
+    from noclick._cli import output, style
+
+    now = datetime(2026, 11, 29, 16, 30).astimezone()
+    assert output.short_time(datetime(2026, 11, 29, 9, 5).astimezone(), now) == "09:05"
+    assert output.short_time(datetime(2026, 3, 4, 10, 0).astimezone(), now) == "Mar 4"
+    assert output.short_time(datetime(2025, 11, 28, 10, 0).astimezone(), now) == "2025-11-28"
+
+    made = [datetime.now(timezone.utc), datetime(2025, 3, 4, 10, 0, tzinfo=timezone.utc)]
+    api.get("/v1/agents").respond(json=listing(*(agent_row(
+        id=f"3f1b2c4d-1111-4222-8333-44445555666{i}", name=f"agent-{i}", model="openrouter/openai/gpt-5.4",
+        created_at=at.isoformat()) for i, at in enumerate(made))))
+    monkeypatch.setenv("COLUMNS", "80")
+    try:
+        assert run("--color", "always", "agents", "list") == 0
+        rows = [style.visible(line) for line in capsys.readouterr().out.splitlines()][4:6]
+    finally:
+        style.configure("never")
+    cells = [[cell.strip() for cell in row.split("│")[1:-1]] for row in rows]
+    assert [row[3] for row in cells] == [output.short_time(at) for at in made]
+    assert all(len(style.visible(row)) <= 80 for row in rows)
+    # Piped, every time stays whole.
+    assert run("agents", "list") == 0
+    assert output.cell(made[1]) in capsys.readouterr().out

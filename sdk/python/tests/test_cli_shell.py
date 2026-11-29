@@ -43,3 +43,16 @@ def test_a_terminal_needs_one_and_an_apps_container_takes_commands_only(signed_i
     assert "noclick shell --app shop -- <command>" in capsys.readouterr().err
     assert cli.main(["shell", "--machine", "box", "--agent", "coder", "--", "ls"]) == 1
     assert "Name one place" in capsys.readouterr().err
+
+
+def test_the_words_after_dashes_are_the_command_never_where_it_runs(signed_in, api, capsys):
+    # `noclick shell -- echo hi` once ran `hi` in a sandbox named echo: argparse drops the --.
+    wrong = [api.post(f"/v1/sandboxes/{name}/exec").respond(json={}) for name in ("echo", "")]
+    assert cli.main(["shell", "--", "echo", "hi"]) == 1
+    assert not any(route.called for route in wrong)
+    assert "Name where to open it: a sandbox's id, or --machine, --agent or --app." in capsys.readouterr().err
+    # A flag before the -- is the command line's own; one after it is the command's.
+    ran = api.post(f"/v1/sandboxes/{SANDBOX}/exec").respond(json={"stdout": "hi\n", "stderr": "", "exit_code": 0})
+    assert cli.main(["shell", SANDBOX, "--json", "--", "echo", "hi", "--json"]) == 0
+    assert body(ran.calls.last.request) == {"command": "echo hi --json"}
+    assert json.loads(capsys.readouterr().out)["stdout"] == "hi\n"

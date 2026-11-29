@@ -632,7 +632,7 @@ export async function releases(values: Values, io: Io): Promise<number> {
   });
   if (on(values, "json")) return OK;
   if (found.length > limit) io.err(`More: noclick releases --limit ${limit * 2}${on(values, "all") ? " --all" : ""}`);
-  if (shown.length) io.err("* serves production. Go back to one: noclick rollback <id>");
+  if (shown.length) io.err("* serves production. Go back to one: noclick rollback <commit>");
   return OK;
 }
 

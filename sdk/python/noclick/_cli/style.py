@@ -128,11 +128,17 @@ class Style:
                 out.append(line)
         return out
 
-    def table(self, headers: Sequence[str], rows: Sequence[Sequence[str]], *, title: Optional[str] = None) -> List[str]:
+    def widths(self, headers: Sequence[str], rows: Sequence[Sequence[str]], *, keep: Sequence[int] = ()) -> List[int]:
+        """Each column's width in ``table``'s box at this terminal; ``keep``: columns cut only once nothing else can
+        give, beside those holding what's copied whole (an id, a commit)."""
+        return fit([max(len(h), *(len(r[i]) for r in rows)) if rows else len(h) for i, h in enumerate(headers)],
+                   [len(h) for h in headers], self.width(),
+                   keep=[h.strip().upper() in KEPT_WHOLE or i in keep for i, h in enumerate(headers)])
+
+    def table(self, headers: Sequence[str], rows: Sequence[Sequence[str]], *, title: Optional[str] = None,
+              keep: Sequence[int] = ()) -> List[str]:
         """Rows under bold headers in a box, its columns fitted to the terminal, a cell too long cut with "…"."""
-        widths = fit([max(len(h), *(len(r[i]) for r in rows)) if rows else len(h) for i, h in enumerate(headers)],
-                     [len(h) for h in headers], self.width(),
-                     keep=[h.strip().upper() in KEPT_WHOLE for h in headers])
+        widths = self.widths(headers, rows, keep=keep)
         edge = lambda left, mid, right: self.paint(left + mid.join("─" * (w + 2) for w in widths) + right, "rule")  # noqa: E731
         bar = self.paint("│", "rule")
 

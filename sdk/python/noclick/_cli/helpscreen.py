@@ -40,9 +40,16 @@ def usage(parser: argparse.ArgumentParser, s: Style) -> str:
 
 
 def wrap(text: str, width: int) -> List[str]:
-    """``text`` in lines of at most ``width`` (a word longer than that alone on its line), as ``helpscreen.ts``
-    wraps."""
-    return textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False)
+    """``text`` in lines of at most ``width``, as ``helpscreen.ts`` wraps: a word longer than that (a route) goes on
+    after a slash that fits, else alone on its line."""
+    words: List[str] = []
+    for word in text.split():
+        while len(word) > width and "/" in word[1:width]:
+            cut = word.rindex("/", 1, width) + 1
+            words.append(word[:cut])
+            word = word[cut:]
+        words.append(word)
+    return textwrap.wrap(" ".join(words), width, break_long_words=False, break_on_hyphens=False)
 
 
 def rows(items: Iterable[Tuple[str, str]], s: Style, *, name_as=None, width: Optional[int] = None) -> List[str]:
@@ -56,7 +63,10 @@ def rows(items: Iterable[Tuple[str, str]], s: Style, *, name_as=None, width: Opt
     out: List[str] = []
     for name, text in items:
         room = max(total - column - 6, 30)
-        lines = wrap(text, room) or [""]
+        lines = wrap(text, room)
+        if not lines:  # nothing to say of it: its name alone, never a blank line or padding after it
+            out.append(f"  {paint(name)}")
+            continue
         if len(name) > column:
             out.append(f"  {paint(name)}")
             out += [f"  {' ' * column}  {s.dim(line)}" for line in lines]
@@ -71,7 +81,8 @@ def render(s: Style, *, usage: str, description: str = "", middle: Sequence[str]
            examples: Sequence[str] = ()) -> str:
     """A help screen from its parts (``helpscreen.ts``' ``screen``)."""
     width = min(s.width(), 100)
-    lines = [f"{s.bold('Usage:')} {usage}", ""]
+    head, *more = wrap(usage, width - 7) or [usage]  # a long one goes on under its first word, past "Usage: "
+    lines = [f"{s.bold('Usage:')} {head}", *(f"       {line}" for line in more), ""]
     if description:
         lines += [*(line for p in description.split("\n") for line in (wrap(p, width) if p else [""])), ""]
     if middle:
@@ -80,7 +91,8 @@ def render(s: Style, *, usage: str, description: str = "", middle: Sequence[str]
         if items:
             lines += [*s.section(title), *rows(items, s, width=width), ""]
     if notes:
-        lines += [*s.section("Notes"), *(f"  {s.dim(line)}" for line in wrap(notes, width - 2)), ""]
+        lines += [*s.section("Notes"), *(f"  {s.dim(line)}" for p in notes.split("\n") for line in wrap(p, width - 2)),
+                  ""]
     if examples:
         lines += [*s.section("Examples"), *(f"  {s.link(e)}" for e in examples), ""]
     return "\n".join(lines).rstrip()

@@ -36,8 +36,9 @@ def _named(cls: Any, ref: str) -> Any:
 
 def _target(args: argparse.Namespace) -> tuple:
     """(what, where, command): which kind of place, its name as given, and the command after it (empty: a
-    terminal)."""
+    terminal). The words after ``--`` are always the command, so ``shell -- ls`` names no place."""
     words: List[str] = list(args.words or [])
+    after: List[str] = list(getattr(args, "after_dashes", None) or [])
     named = [(kind, getattr(args, kind)) for kind in ("machine", "agent", "app") if getattr(args, kind)]
     if len(named) > 1:
         raise cli.CommandError("Name one place: --machine, --agent or --app.", next_step=_EXAMPLE, run=[_EXAMPLE])
@@ -45,12 +46,12 @@ def _target(args: argparse.Namespace) -> tuple:
         raise cli.CommandError("--conversation is an agent's.", next_step="Name the agent too.",
                                run=["noclick shell --agent <name> --conversation <id>"])
     if named:
-        return named[0][0], named[0][1], words
+        return named[0][0], named[0][1], [*words, *after]
     if not words:
         raise cli.CommandError("Name where to open it: a sandbox's id, or --machine, --agent or --app.",
                                next_step="noclick shell <sandbox>, or noclick shell --machine <name>",
                                run=["noclick shell <sandbox>", "noclick shell --machine <name>"])
-    return "sandbox", words[0], words[1:]
+    return "sandbox", words[0], [*words[1:], *after]
 
 
 def cmd_shell(args: argparse.Namespace) -> int:
@@ -113,6 +114,7 @@ def register(kit: Any) -> None:
     shell = kit.command(kit.commands, "shell", cmd_shell,
                         "A terminal (or one command) in a sandbox, on a machine or in an agent's sandbox.",
                         parents=[kit.as_json], brief="A shell in a sandbox, a machine or an agent's sandbox.")
+    shell.after_dashes = True
     shell.epilog = ("A terminal needs one (on Windows, use WSL); a command after -- doesn't, and exits with the "
                     "command's own exit code.")
     shell.add_argument("words", nargs="*", metavar="sandbox [-- command]",

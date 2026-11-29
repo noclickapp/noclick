@@ -379,14 +379,39 @@ def cell(value: Any) -> str:
     return scalar(value)
 
 
+# A month as a table shows a time of this year: never the terminal's language, so both CLIs print the same.
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def short_time(value: datetime, now: Optional[datetime] = None) -> str:
+    """A time in fewer characters, for a column too narrow for the whole of it: today's as ``16:16``, this year's as
+    ``Nov 28``, an earlier year's as ``2025-11-28`` (in this machine's time zone, as ``cell`` shows it whole)."""
+    local, today = value.astimezone(), (now or datetime.now()).astimezone()
+    if local.date() == today.date():
+        return local.strftime("%H:%M")
+    if local.year == today.year:
+        return f"{MONTHS[local.month - 1]} {local.day}"
+    return local.strftime("%Y-%m-%d")
+
+
 def table(headers: Sequence[str], rows: Iterable[Sequence[Any]], *, empty: str, title: Optional[str] = None) -> None:
-    """Rows under headers: at a terminal a bordered table (``title`` above it), else columns lined up."""
-    cells = [[cell(v) for v in row] for row in rows]
+    """Rows under headers: at a terminal a bordered table (``title`` above it), a column of times too narrow for them
+    whole showing each as ``short_time`` does; else columns lined up, every value whole."""
+    values = [list(row) for row in rows]
+    cells = [[cell(v) for v in row] for row in values]
     if not cells:
         note(empty)
         return
     if style.OUT.on:
-        for each in style.OUT.table([h or " " for h in headers], cells, title=title):
+        shown = [h or " " for h in headers]
+        times = []
+        for i, width in enumerate(style.OUT.widths(shown, cells)):
+            at = [r for r, row in enumerate(values) if isinstance(row[i], datetime)]
+            if at and any(len(cells[r][i]) > width for r in at):
+                for r in at:
+                    cells[r][i] = short_time(values[r][i])
+                times.append(i)
+        for each in style.OUT.table(shown, cells, title=title, keep=times):
             print(each)
         sys.stdout.flush()
         return

@@ -925,6 +925,20 @@ def _build_log(deployment: Deployment, *, last: Optional[int] = None, leave_out:
         _note(f"  {_cli_words(line.message, [])}")
 
 
+def _log_line(line: Any, s: style.Style) -> str:
+    """A log line as a person reads it: its time, the HTTP status of the request it answers where it carries one (in
+    a warning's colour from 400, an error's from 500), else its level (a warning's and an error's in theirs), then
+    what it says."""
+    at = line.at.astimezone().strftime("%H:%M:%S") if isinstance(line.at, datetime) else line.at
+    status = line.raw.get("status")
+    if isinstance(status, int) and not isinstance(status, bool) and status > 0:  # 0: the request got no answer
+        word, role = str(status), "error" if status >= 500 else "warn" if status >= 400 else None
+    else:
+        word = (line.level or "").upper()
+        role = {"ERROR": "error", "WARN": "warn"}.get(word)
+    return f"{at}  {s.paint(word, role)}{' ' * (5 - len(word))}  {line.message}"
+
+
 def cmd_logs(args: argparse.Namespace) -> int:
     args.project = args.project or args.app
     if args.build:
@@ -972,8 +986,7 @@ def cmd_logs(args: argparse.Namespace) -> int:
                                      "deployment_id": line.deployment_id, **{k: line.raw.get(k) for k in (
                                          "environment", "request_id", "status") if line.raw.get(k) is not None}}, indent=None))
             else:
-                at = line.at.astimezone().strftime("%H:%M:%S") if isinstance(line.at, datetime) else line.at
-                output.line(f"{at}  {(line.level or '').upper():<5}  {line.message}")
+                output.line(_log_line(line, style.OUT))
         if not args.follow:
             if len(fresh) > len(shown):
                 _note(f"Showing {len(shown)} of {len(fresh)} lines{' that match' if grep else ''}: raise --limit, or "
@@ -1511,7 +1524,20 @@ def _curated(path: Sequence[str]) -> bool:
 
 
 class _Parser(argparse.ArgumentParser):
-    """A command's parser: its help ends with the command's examples, as the manifest keeps them."""
+    """A command's parser: its help ends with the command's examples, as the manifest keeps them. One whose words after
+    ``--`` are a command to run (``after_dashes``: ``noclick shell <sandbox> -- ls``) gets them apart as
+    ``args.after_dashes``, never among its own: argparse drops the ``--``, which read ``shell -- ls`` as sandbox ls."""
+
+    after_dashes = False
+
+    def parse_known_args(self, args: Any = None, namespace: Any = None) -> Any:  # type: ignore[override]
+        args = list(sys.argv[1:] if args is None else args)
+        if not self.after_dashes or "--" not in args:
+            return super().parse_known_args(args, namespace)
+        at = args.index("--")
+        found, extra = super().parse_known_args(args[:at], namespace)
+        found.after_dashes = args[at + 1:]
+        return found, extra
 
     def _check_value(self, action: argparse.Action, value: Any) -> None:
         # A command it doesn't have: the closest ones it does, rather than every one.
@@ -1533,6 +1559,9 @@ class _Parser(argparse.ArgumentParser):
         command = self._command()
         if command is not None:
             return helpscreen.command_screen(command, load_spec().manifest["globals"], style.OUT) + "\n"
+        op = self.get_default("operation_spec")
+        if op is not None:
+            return generated.operation_screen(self, op, style.OUT) + "\n"
         return helpscreen.screen(self, style.OUT)
 
     def format_usage(self) -> str:

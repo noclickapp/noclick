@@ -505,3 +505,84 @@ test("shell runs a command where it says and exits with the command's own code",
   assert.equal(await main(["shell", "--app", "shop"], io, signedIn), FAILED);
   assert.ok(io.all().includes("noclick shell --app shop -- <command>"), io.all());
 });
+
+test("shell takes the words after -- as the command, never as where it runs", async () => {
+  // `noclick shell -- echo hi` once ran `hi` in a sandbox named echo.
+  const { api } = setup();
+  host.fetch = api.fetch;
+  const sandbox = "3b9d6f2e-1c4a-4e8b-9f7d-2a6c5e8b1d40";
+  const wrong = [api.on("POST", "/v1/sandboxes/echo/exec", json({})), api.on("POST", "/v1/sandboxes//exec", json({}))];
+  let io = captured();
+  assert.equal(await main(["shell", "--", "echo", "hi"], io, signedIn), FAILED);
+  assert.ok(io.all().includes("Name where to open it: a sandbox's id, or --machine, --agent or --app."), io.all());
+  assert.ok(wrong.every((route) => route.count === 0));
+  // A flag before the -- is the command line's own; one after it is the command's.
+  const ran = api.on("POST", `/v1/sandboxes/${sandbox}/exec`, json({ stdout: "hi\n", stderr: "", exit_code: 0 }));
+  io = captured();
+  assert.equal(await main(["shell", sandbox, "--json", "--", "echo", "hi", "--json"], io, signedIn), OK, io.all());
+  assert.deepEqual(ran.last.body, { command: "echo hi --json" });
+  assert.equal(JSON.parse(io.stdout.join("\n")).stdout, "hi\n");
+});
+
+test("logs say a request's status in place of its level, in a warning's or an error's colour", async () => {
+  const { api } = setup();
+  api.on("GET", "/v1/projects", json(listing([PROJECT])));
+  const at = "2026-09-28T10:00:00Z";
+  api.on("GET", `/v1/projects/${APP_ID}/logs`, json(listing([
+    { at, level: "info", message: "GET https://site/nope", status: 404 },
+    { at, level: "error", message: "TypeError: x is undefined", status: null },
+    { at, level: "error", message: "GET https://site/a: Threw an uncaught exception", status: 0 },
+    { at, level: "info", message: "POST https://site/book", status: 502 },
+    { at, level: "warn", message: "slow query" },
+  ])));
+  let io = captured();
+  assert.equal(await main(["logs", "--app", "shop"], io, signedIn), OK, io.all());
+  assert.deepEqual(io.stdout.map((line) => line.split("  ").slice(1).join("  ")), [
+    "404    GET https://site/nope", "ERROR  TypeError: x is undefined",
+    "ERROR  GET https://site/a: Threw an uncaught exception", "502    POST https://site/book", "WARN   slow query"]);
+  const style = await import("../src/cli/style.ts");
+  try {
+    io = captured();
+    assert.equal(await main(["--color", "always", "logs", "--app", "shop"], io, signedIn), OK, io.all());
+    const s = style.OUT;
+    assert.ok(io.stdout[0]!.includes(s.paint("404", "warn")) && io.stdout[1]!.includes(s.paint("ERROR", "error")));
+    assert.ok(io.stdout[3]!.includes(s.paint("502", "error")) && io.stdout[4]!.includes(s.paint("WARN", "warn")));
+  } finally {
+    style.configure("never", { out: false, err: false }, {}, () => 100);
+  }
+});
+
+test("releases point back by the commit, the column the table never cuts", async () => {
+  const { api } = setup();
+  api.on("GET", "/v1/projects", json(listing([PROJECT])));
+  api.on("GET", "/v1/projects/" + APP_ID + "/deployments", json(listing([
+    { object: "deployment", id: "dep_2", status: "ready", production: true, branch: "main", commit: "bbbbbbbbbb", url: "https://shop.noclick.site", created_at: "2026-11-20T09:15:00Z" },
+  ])));
+  const io = captured();
+  assert.equal(await main(["releases", "--app", "shop"], io, signedIn), OK, io.all());
+  assert.ok(io.stderr.includes("* serves production. Go back to one: noclick rollback <commit>"), io.all());
+});
+
+test("a table too narrow for its times shows each shorter rather than cut; piped, every time is whole", async () => {
+  const { api } = setup();
+  const made = [new Date(), new Date("2025-03-04T10:00:00Z")];
+  api.on("GET", "/v1/agents", json(listing(made.map((at, i) => ({
+    object: "agent", id: `3f1b2c4d-1111-4222-8333-44445555666${i}`, name: `agent-${i}`, model: "openrouter/openai/gpt-5.4",
+    user_id: null, created_at: at.toISOString() })))));
+  const style = await import("../src/cli/style.ts");
+  const { cell, shortTime } = await import("../src/cli/runners/kit.ts");
+  let rows: string[];
+  try {
+    const io = { ...captured(), terminal: () => ({ out: true, err: false, columns: 80 }) };
+    assert.equal(await main(["--color", "always", "agents", "list"], io, signedIn), OK, io.all());
+    rows = io.stdout.map(style.visible).slice(4, 6);
+  } finally {
+    style.configure("never", { out: false, err: false }, {}, () => 100);
+  }
+  const cells = rows.map((row) => row.split("│").slice(1, -1).map((c) => c.trim()));
+  assert.deepEqual(cells.map((row) => row[3]), made.map((at) => shortTime(at)));
+  assert.ok(rows.every((row) => row.length <= 80));
+  const io = captured();
+  assert.equal(await main(["agents", "list"], io, signedIn), OK);
+  assert.ok(io.stdout.join("\n").includes(cell(made[1])));
+});

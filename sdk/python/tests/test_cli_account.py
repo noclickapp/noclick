@@ -308,3 +308,19 @@ def test_the_update_notice_is_said_at_most_once_a_day_and_never_where_it_would_g
         assert updates.notice(**{"argv": [], **say, "now": later * 3, **quiet}) is None
     assert not updates.newer("0.3.0rc1", "0.2.5") and not updates.newer("0.2.5", "0.2.5")
     assert updates.newer("0.10.0", "0.9.9")
+
+
+def test_a_generated_command_takes_the_global_flags_after_its_own_words(logins, api, capsys):
+    # Its help lists them under "Global flags", as a curated command's does.
+    machines = api.get("/v1/machines").respond(json=listing())
+    assert cli.main(["machines", "list", "--profile", "work", "--color", "never"]) == 0
+    assert machines.calls.last.request.headers["authorization"] == "Bearer nk_live_wwww_key"
+    # A field of its own with a global flag's name keeps it: brand's colour.
+    brand = api.patch("/v1/brand").respond(json={"object": "brand", "color": "#0a84ff"})
+    assert cli.main(["brand", "update", "--color", "#0a84ff", "--profile", "work"]) == 0
+    assert json.loads(brand.calls.last.request.content)["color"] == "#0a84ff"
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        cli.main(["brand", "update", "--help"])
+    flags = capsys.readouterr().out.split("Global flags:")[1]
+    assert "--profile NAME" in flags and "--color" not in flags

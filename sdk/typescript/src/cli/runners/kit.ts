@@ -50,8 +50,21 @@ export function usd(value: number | null | undefined): string {
   return value === null || value === undefined ? "-" : `$${value.toFixed(2)}`;
 }
 
-/** Rows under headers: at a terminal a bordered table (`title` above it), else columns lined up; `empty` as a note
- *  when there are none. */
+/** A month as a table shows a time of this year: never the terminal's language, so both CLIs print the same. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A time in fewer characters, for a column too narrow for the whole of it: today's as `16:16`, this year's as
+ *  `Nov 28`, an earlier year's as `2025-11-28` (in this machine's time zone, as `cell` shows it whole), as the Python
+ *  CLI's `output.short_time`. */
+export function shortTime(value: Date, now: Date = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  if (value.toDateString() === now.toDateString()) return `${two(value.getHours())}:${two(value.getMinutes())}`;
+  if (value.getFullYear() === now.getFullYear()) return `${MONTHS[value.getMonth()]} ${value.getDate()}`;
+  return `${value.getFullYear()}-${two(value.getMonth() + 1)}-${two(value.getDate())}`;
+}
+
+/** Rows under headers: at a terminal a bordered table (`title` above it), a column of times too narrow for them whole
+ *  showing each as `shortTime` does; else columns lined up, every value whole. `empty` as a note when there are none. */
 export function table(io: Io, headers: string[], rows: unknown[][], empty: string, title?: string): void {
   const cells = rows.map((row) => row.map(cell));
   if (!cells.length) {
@@ -59,7 +72,15 @@ export function table(io: Io, headers: string[], rows: unknown[][], empty: strin
     return;
   }
   if (OUT.on) {
-    for (const line of OUT.table(headers.map((h) => h || " "), cells, title)) io.out(line);
+    const shown = headers.map((h) => h || " ");
+    const times: number[] = [];
+    OUT.widths(shown, cells).forEach((width, i) => {
+      const at = rows.flatMap((row, r) => (row[i] instanceof Date ? [r] : []));
+      if (!at.some((r) => cells[r]![i]!.length > width)) return;
+      for (const r of at) cells[r]![i] = shortTime(rows[r]![i] as Date);
+      times.push(i);
+    });
+    for (const line of OUT.table(shown, cells, title, times)) io.out(line);
     return;
   }
   const widths = headers.map((h, i) => Math.max(h.length, ...cells.map((r) => r[i]!.length)));

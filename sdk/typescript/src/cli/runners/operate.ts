@@ -15,6 +15,7 @@ import { FAILED, OK, WaitingOnPerson } from "../exits.ts";
 import { type Io, jsonText, printJson, timeText, withRun } from "../output.ts";
 import { cliWords } from "../said.ts";
 import { CommandError } from "../store.ts";
+import { OUT, type Role, type Style } from "../style.ts";
 import { printResult } from "./data.ts";
 import { answer, appNamed, num, on, str, table } from "./kit.ts";
 
@@ -32,11 +33,24 @@ export function since(text: string, now = Date.now()): Date {
 
 const MAX_LOG_READ = 1000;
 
-function lineText(line: LogLine): string {
+/** A log line as a person reads it: its time, the HTTP status of the request it answers where it carries one (in a
+ *  warning's colour from 400, an error's from 500), else its level (a warning's and an error's in theirs), then what
+ *  it says; as the Python CLI's `_log_line`. */
+function lineText(line: LogLine, s: Style = OUT): string {
   const two = (n: number) => String(n).padStart(2, "0");
   // In this machine's time zone, as the Python CLI's `astimezone().strftime("%H:%M:%S")`.
   const at = line.at ? `${two(line.at.getHours())}:${two(line.at.getMinutes())}:${two(line.at.getSeconds())}` : String(line.raw.at ?? "None");
-  return `${at}  ${(line.level ?? "").toUpperCase().padEnd(5)}  ${line.message}`;
+  const status = line.raw.status;
+  let word: string;
+  let role: Role | null;
+  if (typeof status === "number" && Number.isInteger(status) && status > 0) { // 0: the request got no answer
+    word = String(status);
+    role = status >= 500 ? "error" : status >= 400 ? "warn" : null;
+  } else {
+    word = (line.level ?? "").toUpperCase();
+    role = word === "ERROR" ? "error" : word === "WARN" ? "warn" : null;
+  }
+  return `${at}  ${s.paint(word, role)}${" ".repeat(Math.max(0, 5 - word.length))}  ${line.message}`;
 }
 
 /** A line for `--json`: one compact JSON object a line, as the Python CLI writes it. */

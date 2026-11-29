@@ -115,6 +115,10 @@ const ROUTES: Record<string, [number, unknown]> = {
   "POST /v1/queues": [201, { object: "queue", id: "q_1", name: "jobs", created_at: AT }],
   "POST /v1/projects/p1/bindings": [201, { object: "binding", name: "NOTES", kind: "database", resource_id: "db_1", resource_name: "notes", variables: ["NOTES"], created_at: AT }],
   "GET /v1/operations/op_2": [200, op({ id: "op_2", status: "awaiting_human", result: null, question: { text: "Approve the purchase", url: "https://noclick.test/h/1" } })],
+  "GET /v1/projects/p1/logs": [200, { object: "list", delay_s: 60, data: [
+    { at: AT, level: "info", message: "GET https://booking.noclick.site/nope", deployment_id: "dep_2", status: 404 },
+    { at: AT, level: "error", message: "TypeError: x is undefined", deployment_id: "dep_2", status: null },
+    { at: AT, level: "info", message: "POST https://booking.noclick.site/book", deployment_id: "dep_2", status: 502 }] }],
 };
 
 let base = "";
@@ -277,6 +281,12 @@ const COMMANDS: [string[], string?, Files?][] = [
   // bind: a resource of the account's, and a Durable Object class in the worker's wrangler config
   [["bind", "db", "notes"], "", LINKED], [["bind", "queue", "jobs"], "", LINKED], [["bind", "objects", "ChatRoom"], "", WORKER],
   [["bind", "objects", "ChatRoom", "--as", "ROOMS"], "", WORKER], [["bind", "objects", "ChatRoom"], "", LINKED],
+  // a generated command's help, drawn as a curated one's; the global flags after its words; shell -- with no place;
+  // a log line's HTTP status
+  [["sandboxes", "create", "--help"]], [["agents", "create", "--help"]], [["machines", "get", "--help"]],
+  [["brand", "update", "--help"]], [["cards", "transactions-dispute", "--help"]],
+  [["workflow-steps", "conversations-decisions-create", "--help"]], [["machines", "list", "--profile", "work"], "", LOGINS],
+  [["shell", "--", "echo", "hi"]], [["logs", "--app", "booking"]], [["logs", "--app", "booking", "--json"]],
 ];
 
 /** Differences there still are, by command line, and why. */

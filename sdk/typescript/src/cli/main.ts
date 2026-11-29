@@ -13,7 +13,7 @@ import { asUser } from "../scope.ts";
 import { VERSION } from "../version.ts";
 import { type ArgSpec, type FlagSpec, type Values, UsageError, parse } from "./args.ts";
 import { commandScreen, invocation, screen, usageOf } from "./helpscreen.ts";
-import { commandsFor, groupScreen, runApi, runDescribe, runHelp, runOperation } from "./commands.ts";
+import { GLOBALS, commandsFor, groupScreen, runApi, runDescribe, runHelp, runOperation } from "./commands.ts";
 import * as output from "./output.ts";
 import type { Io } from "./output.ts";
 import { host } from "./host.ts";
@@ -59,12 +59,6 @@ function keySource(profile: string): string {
   }
 }
 for (const [path, run] of Object.entries(RUNNERS)) register(path.split(" "), run);
-
-/** The global flags, taken after a command too (`noclick whoami --profile work`). */
-const GLOBALS: FlagSpec[] = [
-  { flag: "--profile", dest: "profile", type: "string" },
-  { flag: "--color", dest: "color", type: "string", choices: [...style.MODES] },
-];
 
 function curatedSpecs(command: Command): { flags: (FlagSpec & { help?: string })[]; args: (ArgSpec & { help?: string })[] } {
   return { flags: [...command.flags.map((f) => ({ ...f, type: f.type })), ...GLOBALS], args: command.args };
@@ -235,8 +229,10 @@ async function run(argv: string[], given: Io, options: { signIn?: (profile: stri
     const [area, name] = rest;
     const op = name ? spec.find(area!, name) : null;
     if (op) {
-      if (!rest.slice(2).some((w) => w === "-h" || w === "--help")) signIn(profile);
-      return await runOperation(io, op, rest.slice(2));
+      return await runOperation(io, op, rest.slice(2), (values) => {
+        if (typeof values.profile === "string") [profile, source] = activeProfile(host.env, values.profile);
+        signIn(profile);
+      });
     }
     const group = spec.areas().has(area!) && (!name || name.startsWith("-")) ? [area!] : isGroup(words) ? words : null;
     if (group) {

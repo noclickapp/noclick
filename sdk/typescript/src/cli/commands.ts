@@ -12,9 +12,9 @@ import { defaultClient } from "../client.ts";
 import { NoClickError, NotFound, OperationTimeout } from "../errors.ts";
 import { Operation, TERMINAL_STATUSES } from "../operation.ts";
 import { asUser } from "../scope.ts";
-import { type ArgSpec, type FlagSpec, type Values, UsageError, helpText, parse } from "./args.ts";
+import { type ArgSpec, type FlagSpec, type Values, UsageError, parse } from "./args.ts";
 import { MEANINGS } from "./exits.ts";
-import { screen } from "./helpscreen.ts";
+import { globalFlags, invocation, screen } from "./helpscreen.ts";
 import * as output from "./output.ts";
 import type { Io } from "./output.ts";
 import { type Op, type Param, type Spec, load } from "./spec.ts";
@@ -35,6 +35,54 @@ export function flagOf(name: string): string {
   return `--${(RESERVED.has(name) ? `field-${name}` : name).replace(/_/g, "-")}`;
 }
 
+/** A field's value as its help names it, by the unit its name ends in (timeout_s: SECONDS), else its name. */
+const UNITS: [string, string][] = [["_s", "SECONDS"], ["_ms", "MS"], ["_mb", "MB"], ["_bytes", "BYTES"], ["_days", "DAYS"],
+  ["_at", "TIME"], ["_id", "ID"], ["_url", "URL"]];
+
+/** The longest flag with its choices that a help screen names whole: one more goes on an 80-column line no more. */
+const CHOICES_SHOWN = 78;
+
+/** `{python,node}`: a field's choices as its flag's value, where they fit on a line beside it. */
+function choicesOf(param: Param): string | null {
+  if (!param.choices?.length || ["boolean", "json", "list"].includes(param.type)) return null;
+  const shown = `{${param.choices.join(",")}}`;
+  return flagOf(param.name).length + 1 + shown.length <= CHOICES_SHOWN ? shown : null;
+}
+
+/** What a field's flag takes, in a word: `--timeout-s SECONDS`, `--cpu CPU`, `--network JSON`, a list's `VALUE` (the
+ *  flag repeated) or its choices (`{python,node}`), as the Python CLI's `metavar_of`. */
+export function metavarOf(param: Param): string {
+  if (param.type === "json") return "JSON";
+  if (param.type === "list") return "VALUE";
+  const choices = choicesOf(param);
+  if (choices) return choices;
+  if (param.name.split("_").includes("usd")) return "USD";
+  return UNITS.find(([end]) => param.name.endsWith(end))?.[1] ?? param.name.toUpperCase();
+}
+
+/** A field's flag as its help names it: `--docker, --no-docker` (a boolean), else `--cpu CPU`. */
+export function fieldInvocation(param: Param): string {
+  const flag = flagOf(param.name);
+  return param.type === "boolean" ? `${flag}, --no-${flag.slice(2)}` : `${flag} ${metavarOf(param)}`;
+}
+
+/** What a field's flag does, as the API says, whether the call needs it (unless `--data` gives it), and its choices
+ *  where they're too many to name beside the flag. */
+export function fieldHelp(param: Param): string {
+  const listed = param.choices?.length && !["boolean", "json", "list"].includes(param.type) && !choicesOf(param);
+  return [param.required ? "Required." : "", param.description ?? "", listed ? `One of ${param.choices!.join(", ")}.` : ""]
+    .filter(Boolean).join(" ");
+}
+
+/** The global flags a command takes after its own words too (`noclick whoami --profile work`), unless a field of its
+ *  own has the name (brand's `--color`). */
+export const GLOBALS: FlagSpec[] = [
+  { flag: "--profile", dest: "profile", type: "string" },
+  { flag: "--color", dest: "color", type: "string", choices: [...style.MODES] },
+];
+
+const taken = (op: Op) => new Set(op.params.filter((p) => p.in !== "path").map((p) => flagOf(p.name)));
+
 export function commandsFor(spec: Spec): output.Commands {
   return new output.Commands((m, p) => spec.forCall(m, p), (n) => spec.named(n), flagOf, (path) => spec.curated(path), (op) => spec.shadowed(op));
 }
@@ -45,13 +93,13 @@ export function pathHelp(param: Param): string | undefined {
   return [param.description, `The ${param.lookup.noun}'s name or id.`].filter(Boolean).join(" ");
 }
 
-/** The flags every command made from an operation takes besides its own fields. */
+/** The flags every command made from an operation takes besides its own fields, as the Python CLI's parser has them. */
 export const COMMON: (FlagSpec & { help: string })[] = [
-  { flag: "--json", dest: "json", type: "bool", help: "Print the whole answer as JSON." },
+  { flag: "--json", dest: "json", type: "bool", help: "Print JSON instead of a table." },
   { flag: "--user", dest: "user", type: "string", help: "Act for this user: your id for them." },
-  { flag: "--data", dest: "data", type: "string", help: "The whole request body: JSON, @file or - for stdin." },
-  { flag: "--no-wait", dest: "no_wait", type: "bool", help: "When it starts an operation, print its id instead of waiting." },
-  { flag: "--timeout", dest: "timeout", type: "number", help: "Stop waiting after this many seconds (exit 124; the operation keeps going)." },
+  { flag: "--data", dest: "data", type: "string", metavar: "JSON|@FILE|-", help: "The whole request body: JSON, @file or - for stdin (flags given beside it win)." },
+  { flag: "--no-wait", dest: "no_wait", type: "bool", help: "When it starts an operation, print its id instead of waiting for it." },
+  { flag: "--timeout", dest: "timeout", type: "number", metavar: "SECONDS", help: "Stop waiting after this long (exit 124; the operation keeps going)." },
 ];
 
 export const OUTPUT: FlagSpec & { help: string } = {
@@ -84,10 +132,34 @@ export function opSpecs(op: Op): { flags: (FlagSpec & { help?: string })[]; args
   const args = op.params.filter((p) => p.in === "path").map((p) => ({ name: p.name, help: pathHelp(p) }));
   const flags = op.params.filter((p) => p.in !== "path").map((p) => ({
     flag: flagOf(p.name), dest: `field__${p.name}`, type: flagType(p),
-    choices: p.type === "list" || p.type === "json" ? undefined : p.choices, help: p.description,
+    choices: p.type === "list" || p.type === "json" ? undefined : p.choices, help: fieldHelp(p),
   }));
-  // A field of its own named output wins over `--output`.
-  return { flags: [...flags, ...COMMON, ...(op.params.some((p) => p.name === "output") ? [] : [OUTPUT])], args };
+  // A field of its own named output wins over `--output`, and one named color over the global flag.
+  const own = taken(op);
+  return {
+    flags: [...flags, ...COMMON, ...(op.params.some((p) => p.name === "output") ? [] : [OUTPUT]), ...GLOBALS.filter((g) => !own.has(g.flag))],
+    args,
+  };
+}
+
+/** A generated command's `--help`, drawn as a curated command's is: its usage, what it does, its arguments, its fields
+ *  as flags and then the flags every such command takes, the global flags, and the route it calls (the Python CLI's
+ *  `operation_screen`). */
+export function operationScreen(op: Op, s: style.Style, spec: Spec = load()): string {
+  const path = op.params.filter((p) => p.in === "path");
+  const fields = op.params.filter((p) => p.in !== "path").map((p) => [fieldInvocation(p), fieldHelp(p)] as [string, string]);
+  const common = [...COMMON, ...(op.params.some((p) => p.name === "output") ? [] : [OUTPUT])].map((f) => [invocation(f), f.help] as [string, string]);
+  const own = taken(op);
+  return screen(s, {
+    usage: ["noclick", op.area, op.command, "[OPTIONS]", ...path.map((p) => `<${p.name}>`)].join(" "),
+    description: op.description,
+    sections: [
+      ["Arguments", path.map((p) => [p.name, pathHelp(p) ?? ""] as [string, string])],
+      ["Options", [...fields, ...common]],
+      ["Global flags", globalFlags(spec.manifest.globals.filter((g) => !own.has(g.flag)))],
+    ],
+    notes: `Calls ${op.method} ${op.path} (risk: ${op.risk}).\nIts fields and an example: noclick describe ${op.area} ${op.command}`,
+  });
 }
 
 function readData(text: unknown): unknown {
@@ -253,14 +325,16 @@ export async function finish(io: Io, answer: unknown, values: Values): Promise<n
   return output.OK;
 }
 
-export async function runOperation(io: Io, op: Op, argv: string[]): Promise<number> {
+/** Run `op` as `argv` asks, `signIn` called with what it was given (its `--profile`) once it's known to call. */
+export async function runOperation(io: Io, op: Op, argv: string[], signIn: (values: Values) => void = () => {}): Promise<number> {
   const usage = `noclick ${op.area} ${op.command}`;
   const { flags, args } = opSpecs(op);
   const values = parse(argv, flags, args, usage);
   if (values.help) {
-    io.out(helpText(usage, `${op.description}\n\n${op.method} ${op.path}  (${op.risk})`, flags, args));
+    io.out(operationScreen(op, style.OUT));
     return output.OK;
   }
+  signIn(values);
   const answer = await call(requestOf(op, values, await resolveNames(op, values)), values.user);
   return finish(io, answer, values);
 }

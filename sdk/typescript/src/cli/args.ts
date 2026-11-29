@@ -1,8 +1,6 @@
 /** Parsing a command line by the spec's own description of a command: its positional arguments and its flags. */
 
-import { screen } from "./helpscreen.ts";
 import { closeMatches } from "./screens.ts";
-import { OUT } from "./style.ts";
 
 export interface FlagSpec {
   flag: string;
@@ -90,7 +88,8 @@ function read(argv: string[], flags: FlagSpec[], args: ArgSpec[], usage: string,
       values.help = true;
       continue;
     }
-    if (token === "--") {
+    if (token === "--") { // the words after it are positional, and kept apart too (`noclick shell <sandbox> -- ls`)
+      values.after_dashes = argv.slice(i + 1);
       positionals.push(...argv.slice(i + 1));
       break;
     }
@@ -155,17 +154,4 @@ function read(argv: string[], flags: FlagSpec[], args: ArgSpec[], usage: string,
     }
   }
   return values;
-}
-
-const invocation = (f: FlagSpec) => `${f.flag}${f.type === "bool" ? "" : ` <${f.type}>`}`;
-
-/** A command's help, from the same specs it's parsed by: styled at a terminal (`helpscreen.ts`). */
-export function helpText(usage: string, summary: string, flags: (FlagSpec & { help?: string })[], args: (ArgSpec & { help?: string })[], examples: string[] = [], notes?: string): string {
-  const named = args.map((a) => (a.optional ? `[${a.name}]` : `<${a.name}>`) + (a.many ? "..." : ""));
-  return screen(OUT, {
-    usage: [usage, ...(flags.length ? ["[OPTIONS]"] : []), ...named].join(" "),
-    description: summary,
-    sections: [["Arguments", args.map((a) => [a.name, a.help ?? ""])], ["Options", flags.map((f) => [invocation(f), f.help ?? ""])]],
-    notes, examples,
-  });
 }

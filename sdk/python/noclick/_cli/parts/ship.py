@@ -961,7 +961,7 @@ def cmd_releases(args: argparse.Namespace) -> int:
     if len(found) > args.limit:
         _note(f"More: noclick releases --limit {args.limit * 2}{' --all' if args.all else ''}")
     if shown:
-        _note("* serves production. Go back to one: noclick rollback <id>")
+        _note("* serves production. Go back to one: noclick rollback <commit>")
     return 0
 
 

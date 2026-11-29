@@ -10,10 +10,21 @@ import type { Style } from "./style.ts";
 
 const NAME_COLUMN = 28;
 
+/** `text` in lines of at most `width`, as the Python CLI's `helpscreen.wrap`: a word longer than that (a route) goes
+ *  on after a slash that fits, else alone on its line. */
 export function wrap(text: string, width: number): string[] {
+  const words: string[] = [];
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    while (word.length > width && word.slice(1, width).includes("/")) {
+      const cut = word.lastIndexOf("/", width - 1) + 1;
+      words.push(word.slice(0, cut));
+      word = word.slice(cut);
+    }
+    words.push(word);
+  }
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  for (const word of words) {
     if (line && line.length + 1 + word.length > width) {
       lines.push(line);
       line = word;
@@ -31,7 +42,10 @@ export function rows(items: [string, string][], s: Style, width: number): string
   const out: string[] = [];
   for (const [name, text] of items) {
     const lines = wrap(text, room);
-    if (!lines.length) lines.push("");
+    if (!lines.length) { // nothing to say of it: its name alone, never a blank line or padding after it
+      out.push(`  ${s.accent(name)}`);
+      continue;
+    }
     const pad = " ".repeat(column);
     if (name.length > column) {
       out.push(`  ${s.accent(name)}`, ...lines.map((l) => `  ${pad}  ${s.dim(l)}`));
@@ -53,11 +67,12 @@ export interface HelpScreen {
 
 export function screen(s: Style, help: HelpScreen): string {
   const width = Math.min(s.width(), 100);
-  const lines = [`${s.bold("Usage:")} ${help.usage}`, ""];
+  const [head, ...more] = wrap(help.usage, width - 7); // a long one goes on under its first word, past "Usage: "
+  const lines = [`${s.bold("Usage:")} ${head ?? help.usage}`, ...more.map((l) => `       ${l}`), ""];
   if (help.description) lines.push(...help.description.split("\n").flatMap((p) => (p ? wrap(p, width) : [""])), "");
   if (help.middle?.length) lines.push(...help.middle, "");
   for (const [title, items] of help.sections) if (items.length) lines.push(...s.section(title), ...rows(items, s, width), "");
-  if (help.notes) lines.push(...s.section("Notes"), ...wrap(help.notes, width - 2).map((l) => `  ${s.dim(l)}`), "");
+  if (help.notes) lines.push(...s.section("Notes"), ...help.notes.split("\n").flatMap((p) => wrap(p, width - 2)).map((l) => `  ${s.dim(l)}`), "");
   if (help.examples?.length) lines.push(...s.section("Examples"), ...help.examples.map((e) => `  ${s.link(e)}`), "");
   return lines.join("\n").trimEnd();
 }

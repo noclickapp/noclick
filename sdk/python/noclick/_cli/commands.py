@@ -54,6 +54,58 @@ def flag_of(name: str) -> str:
     return "--" + (f"field-{name}" if name in RESERVED else name).replace("_", "-")
 
 
+# A field's value as its help names it, by the unit its name ends in (timeout_s: SECONDS), else its name.
+UNITS = (("_s", "SECONDS"), ("_ms", "MS"), ("_mb", "MB"), ("_bytes", "BYTES"), ("_days", "DAYS"), ("_at", "TIME"),
+         ("_id", "ID"), ("_url", "URL"))
+# The longest flag with its choices that a help screen names whole: one more goes on an 80-column line no more.
+CHOICES_SHOWN = 78
+
+
+def _choices(param: Dict[str, Any]) -> Optional[str]:
+    """``{python,node}``: a field's choices as its flag's value, where they fit on a line beside it."""
+    if not param.get("choices") or param["type"] in ("boolean", "json", "list"):
+        return None
+    shown = "{" + ",".join(str(c) for c in param["choices"]) + "}"
+    return shown if len(flag_of(param["name"])) + 1 + len(shown) <= CHOICES_SHOWN else None
+
+
+def metavar_of(param: Dict[str, Any]) -> str:
+    """What a field's flag takes, in a word: ``--timeout-s SECONDS``, ``--cpu CPU``, ``--network JSON``, a list's
+    ``VALUE`` (the flag repeated) or its choices (``{python,node}``)."""
+    kind, name = param["type"], param["name"]
+    if kind == "json":
+        return "JSON"
+    if kind == "list":
+        return "VALUE"
+    if _choices(param):
+        return _choices(param)
+    if "usd" in name.split("_"):
+        return "USD"
+    return next((word for end, word in UNITS if name.endswith(end)), name.upper())
+
+
+def field_invocation(param: Dict[str, Any]) -> str:
+    """A field's flag as its help names it: ``--docker, --no-docker`` (a boolean), else ``--cpu CPU``."""
+    flag = flag_of(param["name"])
+    return f"{flag}, --no-{flag[2:]}" if param["type"] == "boolean" else f"{flag} {metavar_of(param)}"
+
+
+def field_help(param: Dict[str, Any]) -> str:
+    """What a field's flag does, as the API says, whether the call needs it (unless ``--data`` gives it), and its
+    choices where they're too many to name beside the flag."""
+    listed = param.get("choices") and param["type"] not in ("boolean", "json", "list") and not _choices(param)
+    return " ".join(part for part in ("Required." if param.get("required") else "", param.get("description"),
+                                      f"One of {', '.join(map(str, param['choices']))}." if listed else "") if part)
+
+
+# The global flags a command takes after its own words too, unless a field of its own has the name (brand's --color).
+GLOBAL_FLAGS = (("--profile", {}), ("--color", {"choices": style.MODES}))
+
+
+def _taken(op: Dict[str, Any]) -> set:
+    return {flag_of(p["name"]) for p in op["params"] if p["in"] != "path"}
+
+
 def commands_for(spec: Spec) -> output.Commands:
     return output.Commands(spec.for_call, spec.named, flag_of, curated=lambda path: next(
         (c for c in spec.commands if c["path"] == path), None), shadowed=shadowed)
@@ -123,41 +175,59 @@ def add_operation(group: Any, op: Dict[str, Any], parents: Sequence[argparse.Arg
                   name: Optional[str] = None, listed: bool = True) -> argparse.ArgumentParser:
     """The command ``op`` is, under ``name`` (its command); ``listed=False`` leaves it out of the group's help."""
     shown = {"help": op["summary"] or op["name"]} if listed else {}  # argparse lists a parser only given its help
-    sub = group.add_parser(name or op["command"], **shown,
-                           description=f"{op['description']}\n\n{op['method']} {op['path']}  ({op['risk']})",
-                           formatter_class=argparse.RawDescriptionHelpFormatter, parents=list(parents))
-    sub.epilog = f"Its fields, risk and an example: noclick describe {op['area']} {op['command']}"
+    sub = group.add_parser(name or op["command"], **shown, description=op["description"], parents=list(parents))
     for param in op["params"]:
-        help_text = param.get("description") or ""
         if param["in"] == "path":
             sub.add_argument(param["name"], help=path_help(param))
             continue
-        kwargs: Dict[str, Any] = {"dest": f"field__{param['name']}", "help": help_text, "default": None}
+        kwargs: Dict[str, Any] = {"dest": f"field__{param['name']}", "help": field_help(param), "default": None}
         kind = param["type"]
         if kind == "boolean":
             kwargs["action"] = argparse.BooleanOptionalAction
-        elif kind == "list":
+        else:
+            kwargs["metavar"] = metavar_of(param)
+        if kind == "list":
             kwargs["action"] = "append"
-            kwargs["metavar"] = "VALUE"
         elif kind in ("integer", "number"):
             kwargs["type"] = int if kind == "integer" else float
-        elif kind == "json":
-            kwargs["metavar"] = "JSON"
-        if param.get("choices") and kind not in ("boolean", "json"):
-            kwargs["choices"] = param["choices"] if kind != "list" else None
-            if kwargs["choices"] is None:
-                del kwargs["choices"]
+        if param.get("choices") and kind not in ("boolean", "json", "list"):
+            kwargs["choices"] = param["choices"]
         sub.add_argument(flag_of(param["name"]), **kwargs)
     sub.add_argument("--data", metavar="JSON|@FILE|-",
                      help="The whole request body: JSON, @file or - for stdin (flags given beside it win).")
-    if not any(p["name"] == "output" for p in op["params"]):  # a field of its own named output wins
-        sub.add_argument("--output", dest="output_file", metavar="FILE", help=OUTPUT_HELP)
     sub.add_argument("--no-wait", action="store_true",
                      help="When it starts an operation, print its id instead of waiting for it.")
     sub.add_argument("--timeout", type=float, metavar="SECONDS",
                      help="Stop waiting after this long (exit 124; the operation keeps going).")
+    if not any(p["name"] == "output" for p in op["params"]):  # a field of its own named output wins
+        sub.add_argument("--output", dest="output_file", metavar="FILE", help=OUTPUT_HELP)
+    for flag, extra in GLOBAL_FLAGS:  # listed under its help's "Global flags", never as its own
+        if flag not in _taken(op):
+            sub.add_argument(flag, default=argparse.SUPPRESS, help=argparse.SUPPRESS, **extra)
     sub.set_defaults(run=run_operation, operation_spec=op, auth=True)
     return sub
+
+
+def operation_screen(parser: argparse.ArgumentParser, op: Dict[str, Any], s: style.Style) -> str:
+    """A generated command's ``--help``, drawn as a curated command's is: its usage, what it does, its arguments, its
+    fields as flags and then the flags every such command takes, the global flags, and the route it calls (the
+    TypeScript CLI's ``operationScreen``)."""
+    path = [p for p in op["params"] if p["in"] == "path"]
+    fields = [(field_invocation(p), field_help(p)) for p in op["params"] if p["in"] != "path"]
+    common = [(helpscreen.invocation({"flag": a.option_strings[-1], "dest": a.dest, "metavar": a.metavar,
+                                      "type": "bool" if a.nargs == 0 else "string"}), a.help or "")
+              for a in parser._actions if a.option_strings and a.help != argparse.SUPPRESS
+              and not a.dest.startswith("field__") and not isinstance(a, argparse._HelpAction)]
+    taken = _taken(op)
+    globals_ = [g for g in load().manifest["globals"] if g["flag"] not in taken]
+    return helpscreen.render(
+        s, usage=" ".join(["noclick", op["area"], op["command"], "[OPTIONS]", *(f"<{p['name']}>" for p in path)]),
+        description=op["description"], sections=(
+            ("Arguments", [(p["name"], path_help(p)) for p in path]),
+            ("Options", [*fields, *common]),
+            ("Global flags", helpscreen.global_flags(globals_)),
+        ), notes=f"Calls {op['method']} {op['path']} (risk: {op['risk']}).\n"
+                 f"Its fields and an example: noclick describe {op['area']} {op['command']}")
 
 
 def path_help(param: Dict[str, Any]) -> str:
