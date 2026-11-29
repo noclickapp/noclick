@@ -14,11 +14,11 @@ import { dirname, join } from "node:path";
 
 import { configure } from "../client.ts";
 import { Project } from "../project.ts";
-import { flagOf } from "./commands.ts";
+import { flagOf, operations } from "./commands.ts";
 import { host } from "./host.ts";
 import type { Io } from "./output.ts";
 import { type Command, type Flag, type Op, type Spec, load } from "./spec.ts";
-import { activeProfile, configDir, readProfiles, resolveCredentials } from "./store.ts";
+import { CommandError, activeProfile, configDir, readProfiles, resolveCredentials } from "./store.ts";
 
 export const COMMAND = "__complete";
 export const SHELLS = ["bash", "zsh", "fish", "powershell"] as const;
@@ -103,15 +103,17 @@ class Line {
     const depth = this.path.length;
     const found = new Map<string, string>();
     const summaries = new Map(this.spec.manifest.screens.sections.flatMap((s) => s.commands));
+    const groups = this.spec.manifest.groups ?? {};
     for (const c of this.spec.commands) {
       if (c.path.length > depth && same(c.path.slice(0, depth), this.path)) {
         const name = c.path[depth]!;
-        if (!found.has(name)) found.set(name, c.path.length === depth + 1 ? c.summary : summaries.get(name) ?? "");
+        const group = groups[[...this.path, name].join(" ")]?.summary ?? "";
+        if (!found.has(name)) found.set(name, c.path.length === depth + 1 ? c.summary : group);
       }
     }
     if (depth === 0) {
       for (const [name, summary] of summaries) found.set(name, summary);
-      for (const [area, ops] of this.areas) if (!found.has(area)) found.set(area, `${ops.length} API operations`);
+      for (const [area, ops] of this.areas) if (!found.has(area)) found.set(area, operations(ops.length));
     } else if (depth === 1 && this.areas.has(this.path[0]!)) {
       for (const op of this.areas.get(this.path[0]!)!) if (!found.has(op.command)) found.set(op.command, short(op.summary));
     }
@@ -260,32 +262,62 @@ const dataDir = () => join(host.env.XDG_DATA_HOME || join(home(), ".local", "sha
 
 /** Where --install writes the script, the startup file that loads it (null where the shell loads it by itself) and
  *  the line it adds there. */
-export function places(shell: Shell): { script: string; rc: string | null; line: string | null } {
+/** What each PowerShell is asked: where it loads its profile from (Windows PowerShell's and PowerShell 7's differ, and
+ *  OneDrive can move Documents) and its execution policy (under Windows' default, Restricted, it loads none). */
+export const ASK_POWERSHELL = "$PROFILE.CurrentUserCurrentHost; Get-ExecutionPolicy";
+const NO_SCRIPTS = ["Restricted", "AllSigned"];
+
+/** Each PowerShell on this machine's profile and policy, as it says them itself. */
+export function powershellProfiles(): { profile: string; policy: string }[] {
+  const shells = host.platform === "win32" ? ["powershell.exe", "pwsh.exe"] : ["pwsh"];
+  return shells.flatMap((shell) => {
+    const ran = host.run(shell, ["-NoProfile", "-NonInteractive", "-Command", ASK_POWERSHELL]);
+    const said = (ran?.stdout ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return ran?.status === 0 && said.length === 2 ? [{ profile: said[0]!, policy: said[1]! }] : [];
+  });
+}
+
+/** Where --install writes the script, the startup files that load it (none where the shell loads it by itself) and
+ *  the line it adds there. */
+export function places(
+  shell: Shell, profiles = shell === "powershell" ? powershellProfiles() : [],
+): { script: string; rcs: string[]; line: string | null } {
   const config = host.env.XDG_CONFIG_HOME || join(home(), ".config");
-  if (shell === "fish") return { script: join(config, "fish", "completions", "noclick.fish"), rc: null, line: null };
+  if (shell === "fish") return { script: join(config, "fish", "completions", "noclick.fish"), rcs: [], line: null };
   const script = join(dataDir(), `completion.${{ bash: "bash", zsh: "zsh", powershell: "ps1" }[shell]}`);
-  if (shell === "powershell") {
-    const rc = join(process.platform === "win32" ? join(home(), "Documents", "PowerShell") : join(config, "powershell"),
-      "Microsoft.PowerShell_profile.ps1");
-    return { script, rc, line: `if (Test-Path "${script}") { . "${script}" }  ${MARK}` };
-  }
+  if (shell === "powershell") return { script, rcs: profiles.map((p) => p.profile), line: `if (Test-Path "${script}") { . "${script}" }  ${MARK}` };
   const rc = shell === "zsh" ? join(host.env.ZDOTDIR || home(), ".zshrc") : join(home(), ".bashrc");
-  return { script, rc, line: `[ -f "${script}" ] && . "${script}"  ${MARK}` };
+  return { script, rcs: [rc], line: `[ -f "${script}" ] && . "${script}"  ${MARK}` };
 }
 
 /** Put the script in place and have the shell load it; what it says, each line. Run again, it changes nothing but
  *  the script, which it writes as this version has it. */
 export function install(shell: Shell): string[] {
-  const { script, rc, line } = places(shell);
+  const profiles = shell === "powershell" ? powershellProfiles() : [];
+  if (shell === "powershell" && !profiles.length) {
+    throw new CommandError("No PowerShell here says where its profile is (powershell.exe or pwsh).",
+      { nextStep: "noclick completion powershell prints the script, to load from your profile." });
+  }
+  const { script, rcs, line } = places(shell, profiles);
   mkdirSync(dirname(script), { recursive: true });
   writeFileSync(script, SCRIPTS[shell]);
   const said = [`Installed noclick completion for ${shell}: ${script}`];
-  if (!rc || !line) return [...said, "fish loads it by itself."];
-  const held = existsSync(rc) ? readFileSync(rc, "utf8") : "";
-  if (held.includes(MARK)) return [...said, `${rc} already loads it.`];
-  mkdirSync(dirname(rc), { recursive: true });
-  appendFileSync(rc, `${!held || held.endsWith("\n") ? "" : "\n"}${line}\n`);
-  return [...said, `${rc} loads it (added a line).`];
+  if (!rcs.length || !line) return [...said, "fish loads it by itself."];
+  for (const rc of rcs) {
+    const held = existsSync(rc) ? readFileSync(rc, "utf8") : "";
+    if (held.includes(MARK)) {
+      said.push(`${rc} already loads it.`);
+      continue;
+    }
+    mkdirSync(dirname(rc), { recursive: true });
+    appendFileSync(rc, `${!held || held.endsWith("\n") ? "" : "\n"}${line}\n`);
+    said.push(`${rc} loads it (added a line).`);
+  }
+  for (const policy of [...new Set(profiles.map((p) => p.policy).filter((p) => NO_SCRIPTS.includes(p)))].sort()) {
+    said.push(`PowerShell runs no scripts here (its policy is ${policy}), so it won't load the profile: `
+      + "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned lets it.");
+  }
+  return said;
 }
 
 // --- the hidden command a script calls -----------------------------------------------------------------------------

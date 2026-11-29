@@ -87,6 +87,9 @@ function secretService(tool: string): KeyStore {
   };
 }
 
+/** What Windows' Credential Manager answers in a logon that has no credentials of its own: both CLIs say it so. */
+export const NO_LOGON_SESSION = "Windows keeps no credentials in this session (an SSH or service logon).";
+
 /** Windows: the Credential Manager through PowerShell's own access to its API, as `keyring` keeps a password. */
 const WINDOWS = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -117,16 +120,23 @@ public static class NcCred {
 '@
 $ask = [Console]::In.ReadToEnd() | ConvertFrom-Json
 $service = $ask.service; $user = $ask.profile; $compound = "$user@$service"
-if ($ask.op -eq 'read') {
-  $c = [NcCred]::Read($service)
-  if ($c -eq $null -or $c[0] -ne $user) { $c = [NcCred]::Read($compound) }
-  if ($c -ne $null) { [Console]::Out.Write($c[1]) } else { exit 44 }
-} elseif ($ask.op -eq 'write') {
-  $held = [NcCred]::Read($service)
-  if ($held -ne $null) { [NcCred]::Write("$($held[0])@$service", $held[0], $held[1]) }
-  [NcCred]::Write($service, $user, $ask.key)
-} else {
-  foreach ($t in @($service, $compound)) { $c = [NcCred]::Read($t); if ($c -ne $null -and $c[0] -eq $user) { [NcCred]::Delete($t) } }
+try {
+  if ($ask.op -eq 'read') {
+    $c = [NcCred]::Read($service)
+    if ($c -eq $null -or $c[0] -ne $user) { $c = [NcCred]::Read($compound) }
+    if ($c -ne $null) { [Console]::Out.Write($c[1]) } else { exit 44 }
+  } elseif ($ask.op -eq 'write') {
+    $held = [NcCred]::Read($service)
+    if ($held -ne $null) { [NcCred]::Write("$($held[0])@$service", $held[0], $held[1]) }
+    [NcCred]::Write($service, $user, $ask.key)
+  } else {
+    foreach ($t in @($service, $compound)) { $c = [NcCred]::Read($t); if ($c -ne $null -and $c[0] -eq $user) { [NcCred]::Delete($t) } }
+  }
+} catch {
+  $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+  # 1312: a logon with no credentials of its own (SSH, a service), which Windows keeps none for.
+  if ($e.Message -match ' 1312$') { [Console]::Error.Write('${NO_LOGON_SESSION}') } else { [Console]::Error.Write($e.Message) }
+  exit 1
 }
 `;
 
@@ -154,6 +164,33 @@ function windows(tool: string): KeyStore {
 
 const TOOLS: Partial<Record<NodeJS.Platform, string>> = { darwin: "/usr/bin/security", win32: "powershell.exe" };
 
+/** What this command found of the OS keychain: whether there is one, by its tool, and each profile's key as it gave
+ *  it. A command asks once (on Windows each ask starts PowerShell); `forgetKeychain` starts the next one afresh. */
+let found: { tool: string; store: KeyStore | null } | null = null;
+
+export function forgetKeychain(): void {
+  found = null;
+}
+
+function remembered(store: KeyStore): KeyStore {
+  const keys = new Map<string, string | null>();
+  return {
+    name: store.name,
+    read(profile) {
+      if (!keys.has(profile)) keys.set(profile, store.read(profile));
+      return keys.get(profile)!;
+    },
+    write(profile, key) {
+      store.write(profile, key);
+      keys.set(profile, key);
+    },
+    delete(profile) {
+      store.delete(profile);
+      keys.delete(profile);
+    },
+  };
+}
+
 /** This machine's OS keychain, or null where it has none to keep a key in (a server or container often hasn't), or
  *  `NOCLICK_KEYCHAIN` turned it off. */
 export function osKeychain(): KeyStore | null {
@@ -165,8 +202,18 @@ export function osKeychain(): KeyStore | null {
   }
   const platform = host.platform;
   const tool = asked || TOOLS[platform] || "secret-tool";
+  if (found?.tool !== `${platform}:${tool}`) {
+    const store = probed(platform, tool);
+    found = { tool: `${platform}:${tool}`, store: store && remembered(store) };
+  }
+  return found.store;
+}
+
+function probed(platform: NodeJS.Platform, tool: string): KeyStore | null {
   if (platform === "darwin") return host.run(tool, ["help"]) ? macos(tool) : null;
-  if (platform === "win32") return host.run(tool, ["-NoProfile", "-NonInteractive", "-Command", "exit 0"])?.status === 0 ? windows(tool) : null;
+  // Every Windows has PowerShell: asking first would start it twice a command, and a store that can't keep a key
+  // (no PowerShell, or a logon with no credentials) refuses, which `auto` takes as the file.
+  if (platform === "win32") return windows(tool);
   // A Secret Service answers a lookup (found or not: status 0, or 1 saying nothing); no D-Bus or none running, it says why.
   const probe = host.run(tool, ["lookup", "service", KEYCHAIN_SERVICE, "username", "noclick-probe"]);
   return probe && (probe.status === 0 || (probe.status === 1 && !probe.stderr.trim())) ? secretService(tool) : null;

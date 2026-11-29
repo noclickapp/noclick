@@ -103,19 +103,23 @@ class _Line:
         return next((f for f in self.flags() if word in (f["flag"], f.get("short"))), None)
 
     def children(self) -> List[Candidate]:
+        from .commands import operations
+
         depth = len(self.path)
         found: Dict[str, str] = {}
         summaries = {name: summary for section in self.spec.manifest["screens"]["sections"]
                      for name, summary in section["commands"]}
+        groups = self.spec.manifest.get("groups", {})
         for c in self.spec.commands:
             if c["path"][:depth] == self.path and len(c["path"]) > depth:
                 name = c["path"][depth]
-                found.setdefault(name, c["summary"] if len(c["path"]) == depth + 1 else summaries.get(name, ""))
+                group = groups.get(" ".join([*self.path, name]), {}).get("summary", "")
+                found.setdefault(name, c["summary"] if len(c["path"]) == depth + 1 else group)
         if depth == 0:
             for name, summary in summaries.items():
                 found[name] = summary
             for area, ops in self.areas.items():
-                found.setdefault(area, f"{len(ops)} API operations")
+                found.setdefault(area, operations(len(ops)))
         elif depth == 1 and self.path[0] in self.areas:
             for op in self.areas[self.path[0]]:
                 found.setdefault(op["command"], short(op["summary"]))
@@ -285,39 +289,73 @@ def _data_dir() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or _home() / ".local" / "share") / "noclick"
 
 
-def places(shell: str) -> Tuple[Path, Optional[Path], Optional[str]]:
-    """Where --install writes the script, the startup file that loads it (None where the shell loads it by itself)
+#: What each PowerShell is asked: where it loads its profile from (Windows PowerShell's and PowerShell 7's differ, and
+#: OneDrive can move Documents) and its execution policy (under Windows' default, Restricted, it loads none).
+ASK_POWERSHELL = "$PROFILE.CurrentUserCurrentHost; Get-ExecutionPolicy"
+NO_SCRIPTS = ("Restricted", "AllSigned")
+#: The PowerShells to ask: Windows has its own (5.1) beside PowerShell 7; elsewhere there's only 7.
+POWERSHELLS = ("powershell.exe", "pwsh.exe") if os.name == "nt" else ("pwsh",)
+
+
+def powershell_profiles() -> List[Tuple[Path, str]]:
+    """Each PowerShell on this machine's profile and policy, as it says them itself."""
+    found: List[Tuple[Path, str]] = []
+    for shell in POWERSHELLS:
+        try:
+            ran = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", ASK_POWERSHELL],
+                                 capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        said = [line.strip() for line in ran.stdout.splitlines() if line.strip()]
+        if ran.returncode == 0 and len(said) == 2:
+            found.append((Path(said[0]), said[1]))
+    return found
+
+
+def places(shell: str) -> Tuple[Path, List[Path], Optional[str]]:
+    """Where --install writes the script, the startup files that load it (none where the shell loads it by itself)
     and the line it adds there."""
+    return _places(shell, powershell_profiles() if shell == "powershell" else [])
+
+
+def _places(shell: str, profiles: Sequence[Tuple[Path, str]]) -> Tuple[Path, List[Path], Optional[str]]:
     config = Path(os.environ.get("XDG_CONFIG_HOME") or _home() / ".config")
     if shell == "fish":
-        return config / "fish" / "completions" / "noclick.fish", None, None
+        return config / "fish" / "completions" / "noclick.fish", [], None
     script = _data_dir() / f"completion.{ {'bash': 'bash', 'zsh': 'zsh', 'powershell': 'ps1'}[shell] }"
     if shell == "powershell":
-        rc = (_home() / "Documents" / "PowerShell" if os.name == "nt" else config / "powershell") \
-            / "Microsoft.PowerShell_profile.ps1"
-        return script, rc, f'if (Test-Path "{script}") {{ . "{script}" }}  {MARK}'
+        return script, [rc for rc, _ in profiles], f'if (Test-Path "{script}") {{ . "{script}" }}  {MARK}'
     rc = (Path(os.environ.get("ZDOTDIR") or _home()) / ".zshrc") if shell == "zsh" else _home() / ".bashrc"
-    return script, rc, f'[ -f "{script}" ] && . "{script}"  {MARK}'
+    return script, [rc], f'[ -f "{script}" ] && . "{script}"  {MARK}'
 
 
 def install(shell: str) -> List[str]:
     """Put the script in place and have the shell load it; what it says, each line. Run again, it changes nothing
     but the script, which it writes as this version has it."""
-    script, rc, load_line = places(shell)
+    from ..cli import CommandError
+
+    profiles = powershell_profiles() if shell == "powershell" else []
+    if shell == "powershell" and not profiles:
+        raise CommandError("No PowerShell here says where its profile is (powershell.exe or pwsh).",
+                           next_step="noclick completion powershell prints the script, to load from your profile.")
+    script, rcs, load_line = _places(shell, profiles)
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text(SCRIPTS[shell])
     said = [f"Installed noclick completion for {shell}: {script}"]
-    if rc is None:
-        said.append("fish loads it by itself.")
-        return said
-    held = rc.read_text() if rc.exists() else ""
-    if MARK in held:
-        said.append(f"{rc} already loads it.")
-    else:
+    if not rcs:
+        return [*said, "fish loads it by itself."]
+    for rc in rcs:
+        held = rc.read_text() if rc.exists() else ""
+        if MARK in held:
+            said.append(f"{rc} already loads it.")
+            continue
         rc.parent.mkdir(parents=True, exist_ok=True)
         with rc.open("a") as out:
-            out.write(("" if not held or held.endswith("\n") else "\n") + load_line + "\n")
+            out.write(("" if not held or held.endswith("\n") else "\n") + str(load_line) + "\n")
         said.append(f"{rc} loads it (added a line).")
+    for policy in sorted({policy for _, policy in profiles if policy in NO_SCRIPTS}):
+        said.append(f"PowerShell runs no scripts here (its policy is {policy}), so it won't load the profile: "
+                    "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned lets it.")
     return said
 
 

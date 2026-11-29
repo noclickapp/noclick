@@ -141,7 +141,8 @@ test("a command is named for what it does, and its old name still runs it", asyn
   assert.ok(io.stdout[0]!.startsWith("noclick usage charges   (usage_charges_create)"));
   io = captured();
   assert.equal(await main(["usage"], io), OK);
-  assert.ok(io.stdout.some((l) => l.startsWith("noclick usage charges ")) && !io.stdout.some((l) => l.includes("charges-create")));
+  const listed = io.stdout.join("\n");
+  assert.ok(listed.includes("\n  charges ") && !listed.includes("charges-create"));
   io = captured();
   assert.equal(await main(["usage", "chargez"], io), USAGE);
   assert.ok(io.stderr.join("\n").includes("Did you mean: usage charges?"));
@@ -423,15 +424,29 @@ test("every area's list and get parse and make their call, with a global flag in
   }
 });
 
-test("a command given as one argument says to pass its words apart; a group alone lists its commands", async () => {
+test("a command given as one argument says to pass its words apart; a group alone shows its usage, what it's for and its commands by their own names", async () => {
   let io = captured();
   assert.equal(await main(["projects list"], io), USAGE);
   assert.ok(io.stderr.join("\n").includes("pass its words apart"));
-  for (const [group, shows] of [["projects", "noclick projects list"], ["agents", "noclick agents list"], ["agents move", "noclick agents move redeem"]] as const) {
+  const groups: [string, string, string[]][] = [["projects", "", ["list", "get"]], ["agents", "List your agents and talk to them.", ["list", "chat", "move"]],
+    ["machines", "Reach your machines.", ["list", "ssh"]], ["agents move", "Carry what a coding session chose", ["redeem", "status"]]];
+  for (const [group, about, shows] of groups) {
     io = captured();
     assert.equal(await main(group.split(" "), io), OK);
-    assert.ok(io.stdout.some((l) => l.startsWith(shows)), group);
+    const out = io.stdout.join("\n");
+    const lines = out.split("\n");
+    assert.equal(lines[0], `Usage: noclick ${group} <command> [OPTIONS]`);
+    assert.ok(out.includes(about), group);
+    const named = new Set(lines.filter((l) => l.startsWith("  ") && l.trim()).map((l) => l.trim().split(/\s+/)[0]));
+    for (const name of shows) assert.ok(named.has(name), `${group}: ${name}`);
+    assert.equal(lines.at(-1), `Each command says more: noclick ${group} <command> --help`);
   }
+  // The common verbs first; a subgroup is one row, its steps on its own screen.
+  io = captured();
+  assert.equal(await main(["agents", "--help"], io), OK);
+  const out = io.stdout.join("\n");
+  assert.ok(out.indexOf("Commands:") < out.indexOf("  list ") && out.indexOf("  list ") < out.indexOf("More commands:") && out.indexOf("More commands:") < out.indexOf("  move "));
+  assert.ok(!out.includes("redeem"));
 });
 
 test("ls runs list where a group has no ls of its own, and noclick ls lists what the account has", async () => {

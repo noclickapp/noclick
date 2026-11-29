@@ -69,7 +69,7 @@ def cmd_wait(args: argparse.Namespace) -> int:
 def register(kit: Any) -> None:
     wait = kit.command(kit.commands, "wait", cmd_wait,
                        "Wait for an operation and print its result; exits 3 when it waits on a person.",
-                       parents=[kit.as_json])
+                       parents=[kit.as_json], brief="Wait for an operation and print its result.")
     wait.epilog = ("Exit 0 done, 1 failed (a deploy or promote that went live but failed its check, too), 3 waiting "
                    "on a person (it prints where they act), 4 refused, 124 --timeout ran out (the work goes on). "
                    "noclick ops wait is its old spelling.")

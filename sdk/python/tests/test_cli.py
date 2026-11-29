@@ -1,6 +1,7 @@
 """The `noclick` command: argument parsing and the calls each command makes."""
 
 import io
+import contextlib
 import json
 import os
 import re
@@ -267,6 +268,30 @@ def test_login_without_a_keychain_keeps_the_key_in_a_private_file_and_says_where
     assert run("login", "--no-browser") == 0
     assert cli.KEYCHAIN_REFUSED in capsys.readouterr().err
     assert json.loads(path.read_text()) == {"default": "nk_live_filekey123"}
+
+
+def test_a_windows_logon_with_no_credentials_keeps_the_key_in_the_file_and_says_why(home, monkeypatch, api, capsys):
+    """Over SSH, or as a service, Windows' Credential Manager answers 1312 and keyring passes its own error through
+    (``pywintypes.error``, not a KeyringError): ``noclick setup`` died with a traceback (2026-11-29). Now the key goes
+    in the file, said so, and asked for the keychain by name it says why in plain words."""
+    class WindowsError(Exception):  # pywintypes.error, as win32ctypes raises it
+        def __init__(self, winerror, funcname, strerror):
+            super().__init__(winerror, funcname, strerror)
+            self.winerror = winerror
+
+    monkeypatch.setitem(sys.modules, "keyring.backends.Windows",
+                        types.SimpleNamespace(pywintypes=types.SimpleNamespace(error=WindowsError)))
+    no_session = FakeKeyring()
+    no_session.set_password = lambda *a: (_ for _ in ()).throw(
+        WindowsError(1312, "CredRead", "A specified logon session does not exist."))
+    monkeypatch.setattr(cli, "_keyring", lambda: no_session)
+    monkeypatch.delenv("NOCLICK_API_KEY")
+    api.post("/v1/setup").respond(json={"key": "nk_live_winkey123", "key_name": "Setup key"})
+    assert run("setup", "nc_setup_abc", "--store", "keychain") == 1
+    assert f"The OS keychain refused: {cli.NO_LOGON_SESSION}" in capsys.readouterr().err
+    assert run("setup", "nc_setup_abc") == 0
+    assert cli.KEYCHAIN_REFUSED in capsys.readouterr().err
+    assert json.loads((home.config / "credentials.json").read_text()) == {"default": "nk_live_winkey123"}
 
 
 def test_noclick_keychain_off_keeps_every_key_in_the_file_and_never_asks_the_keychain(home, monkeypatch, api, capsys):
@@ -1308,11 +1333,44 @@ def test_a_command_given_as_one_argument_says_to_pass_its_words_apart(capsys):
     assert "pass its words apart" in capsys.readouterr().err
 
 
-def test_a_group_alone_lists_its_commands(capsys):
-    for group, shows in (("agents", "noclick agents list"), ("projects", "noclick projects list"),
-                         ("machines", "noclick machines ssh"), ("agents move", "noclick agents move redeem")):
+def test_a_group_alone_shows_its_usage_what_its_for_and_its_commands_by_their_own_names(capsys):
+    for group, about, shows in (("agents", "List your agents and talk to them.", ("list", "chat", "move")),
+                                ("projects", "", ("list", "get")),
+                                ("machines", "Reach your machines.", ("list", "ssh")),
+                                ("agents move", "Carry what a coding session chose", ("redeem", "status"))):
         assert run(*group.split()) == 0
-        assert shows in capsys.readouterr().out, group
+        out = capsys.readouterr().out
+        lines = out.splitlines()
+        assert lines[0] == f"Usage: noclick {group} <command> [OPTIONS]", group
+        assert about in out
+        named = {line.split()[0] for line in lines if line.startswith("  ") and line.strip()}
+        assert set(shows) <= named, (group, named)
+        assert lines[-1] == f"Each command says more: noclick {group} <command> --help"
+    # The common verbs first; a subgroup is one row, its steps on its own screen.
+    assert run("agents", "--help") == 0
+    out = capsys.readouterr().out
+    assert out.index("Commands:") < out.index("  list ") < out.index("More commands:") < out.index("  move ")
+    assert "redeem" not in out
+
+
+def test_every_help_screen_fits_an_80_column_terminal_and_the_top_one_cuts_no_words(monkeypatch, capsys):
+    from noclick._cli import style
+    from noclick._cli.spec import load
+    from noclick._cli.style import visible
+    monkeypatch.setenv("COLUMNS", "80")
+    manifest = load().manifest
+    screens = [[], *([*g.split()] for g in manifest["groups"]), *(c["path"] for c in manifest["commands"])]
+    try:
+        for path in screens:
+            with contextlib.suppress(SystemExit):
+                run("--color", "always", *path, "--help")
+            out = capsys.readouterr().out
+            wide = [visible(line) for line in out.splitlines() if len(visible(line)) > 80]
+            assert not wide, (path, wide)
+            if not path:
+                assert "…" not in visible(out), visible(out)
+    finally:
+        style.configure("never")
 
 
 def test_ls_runs_list_where_a_group_has_no_ls_of_its_own(home, api, capsys):

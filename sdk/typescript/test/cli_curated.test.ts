@@ -11,7 +11,8 @@ import { beforeEach, test } from "node:test";
 
 import { main } from "../src/cli/main.ts";
 import { host } from "../src/cli/host.ts";
-import { osKeychain } from "../src/cli/keychain.ts";
+import { NO_LOGON_SESSION, osKeychain } from "../src/cli/keychain.ts";
+import { KEYCHAIN_REFUSED } from "../src/cli/runners/auth.ts";
 import { FAILED, INTERRUPTED, OK, REFUSED, USAGE, WAITING } from "../src/cli/exits.ts";
 import type { Io } from "../src/cli/output.ts";
 import { load } from "../src/cli/spec.ts";
@@ -221,6 +222,43 @@ test("on macOS the key is a generic password, service noclick and account the pr
   assert.deepEqual(calls.at(-1)!.args, ["find-generic-password", "-s", "noclick", "-a", "work", "-w"]);
   keychain.delete("work");
   assert.equal(keychain.read("work"), null);
+});
+
+test("on Windows a command starts PowerShell once, and a logon with no credentials keeps the key in the file", async () => {
+  const { api } = setup();
+  host.fetch = api.fetch;
+  host.platform = "win32";
+  host.env.NOCLICK_KEYCHAIN = "/stand-in/powershell";
+  let held: string | null = null;
+  let session = true; // over SSH, or as a service, the Credential Manager answers 1312: the script says it in words
+  const calls: string[] = [];
+  host.run = (command, _args, input) => {
+    assert.equal(command, "/stand-in/powershell");
+    const ask = JSON.parse(input ?? "{}") as { op: string; key?: string };
+    calls.push(ask.op);
+    if (!session) return { status: 1, stdout: "", stderr: NO_LOGON_SESSION };
+    if (ask.op === "write") held = ask.key!;
+    if (ask.op === "delete") held = null;
+    return ask.op === "read" && held === null ? { status: 44, stdout: "", stderr: "" } : { status: 0, stdout: ask.op === "read" ? held! : "", stderr: "" };
+  };
+  api.on("POST", "/v1/setup", json({ key: KEY, key_id: "key_1", key_name: "Setup key", email: "ana@example.com" }));
+  assert.equal(await main(["setup", "nc_setup_abc"], captured()), OK);
+  assert.equal(held, KEY);
+  api.on("GET", "/v1/status", json({ account: { id: "acct_1", name: "Ana" }, caller: { key_name: "Setup key" } }));
+  calls.length = 0;
+  assert.equal(await main(["whoami"], captured()), OK);
+  assert.deepEqual(calls, ["read"]); // whoami reads its key twice: PowerShell starts once
+  api.on("DELETE", "/v1/keys/current", json({ revoked: true }));
+  assert.equal(await main(["logout"], captured()), OK);
+
+  session = false;
+  const refused = captured();
+  assert.equal(await main(["setup", "nc_setup_abc", "--store", "keychain"], refused), FAILED);
+  assert.ok(refused.stderr.join("\n").includes(`The OS keychain refused: ${NO_LOGON_SESSION}`), refused.stderr.join("\n"));
+  const kept = captured();
+  assert.equal(await main(["setup", "nc_setup_abc"], kept), OK);
+  assert.ok(kept.stderr.includes(KEYCHAIN_REFUSED));
+  assert.equal(JSON.parse(readFileSync(join(config, "credentials.json"), "utf8")).default, KEY);
 });
 
 test("a secret's value comes from the environment, reaches the API and is never printed", async () => {

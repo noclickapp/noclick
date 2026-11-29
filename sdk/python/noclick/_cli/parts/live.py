@@ -5,7 +5,7 @@ live push``) shows at once, and ``noclick live end`` builds, checks and deploys 
 from __future__ import annotations
 
 import argparse
-from typing import Any
+from typing import Any, Optional
 
 from ... import cli
 from ...exceptions import NotAvailable
@@ -128,24 +128,27 @@ def _start_flags(parser: argparse.ArgumentParser, *, json_flag: bool = True) -> 
 
 def register(kit: Any) -> None:
     live = kit.commands.add_parser(
-        "live", help="Edit the app live: a dev server with its real bindings, then ship what was edited.",
-        description=__doc__)
+        "live", help="Edit the app live, then ship what you edited.",
+        description="Edit the app live: a dev server with its real bindings, then ship what was edited.")
     # Plain `noclick live` starts the session, taking start's flags.
     live.set_defaults(run=cmd_live_start, auth=True, project=None, user=None)
     _start_flags(live)
     steps = live.add_subparsers(dest="live_command", metavar="<step>")
 
-    def step(name: str, run: Any, summary: str) -> argparse.ArgumentParser:
-        sub = kit.command(steps, name, run, summary, parents=[kit.as_json, kit.user])
+    def step(name: str, run: Any, summary: str, brief: Optional[str] = None) -> argparse.ArgumentParser:
+        sub = kit.command(steps, name, run, summary, parents=[kit.as_json, kit.user], brief=brief)
         sub.add_argument("project", nargs="?", help="The app (default: the folder's linked one).")
         sub.add_argument("--app", help="The app, as a flag: the same as the argument.")
         return sub
 
-    _start_flags(step("start", cmd_live_start, "Start the session (what plain noclick live does) and print its link."),
+    _start_flags(step("start", cmd_live_start, "Start the session (what plain noclick live does) and print its link.",
+                      "Start the session and print its link."),
                  json_flag=False)
     step("status", cmd_live_status, "The session's state, edits and branch.")
-    step("push", cmd_live_push, f"Push the commit you're on to {LIVE_BRANCH}: it shows in the session at once.")
-    end = step("end", cmd_live_end, "End it: build, check and deploy what was edited (production stays on a failure).")
+    step("push", cmd_live_push, f"Push the commit you're on to {LIVE_BRANCH}: it shows in the session at once.",
+         "Push this commit to the session; it shows at once.")
+    end = step("end", cmd_live_end, "End it: build, check and deploy what was edited (production stays on a failure).",
+               "Build, check and deploy what was edited.")
     end.add_argument("--no-deploy", action="store_true", help="Stop it without deploying.")
     end.add_argument("--no-wait", action="store_true", help="Print the operation id instead of waiting.")
     end.add_argument("--timeout", type=float, metavar="SECONDS", help="Give up waiting after this long (exit 124).")

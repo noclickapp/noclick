@@ -77,12 +77,31 @@ def _argument(action: argparse.Action) -> Dict[str, Any]:
     return found
 
 
+def _description(parser: argparse.ArgumentParser, summary: str) -> Dict[str, str]:
+    """A command's own help where it says more than the line lists show (``summary``, its ``brief``)."""
+    return {"description": parser.description} if parser.description and parser.description != summary else {}
+
+
+def groups_of(parser: argparse.ArgumentParser, path: List[str], summary: str = "") -> Dict[str, Dict[str, str]]:
+    """Each group by its words (``machines``, ``agents move``): its line in a list (``summary``) and what its screen
+    opens with (``description``)."""
+    sub = next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction)), None)
+    if sub is None:
+        return {}
+    found = {" ".join(path): {"summary": summary, "description": parser.description or summary}} if path else {}
+    helps = {a.dest: a.help or "" for a in sub._choices_actions}
+    for name, child in sub.choices.items():
+        found.update(groups_of(child, [*path, name], helps.get(name, "")))
+    return found
+
+
 def commands_of(parser: argparse.ArgumentParser, path: List[str], summary: str) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     sub = next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction)), None)
     if sub is not None:
         if path and parser.get_default("run") is not None:  # a group that runs alone too (noclick live)
-            found.append({"path": path, "summary": summary, "auth": bool(parser.get_default("auth")), "args": [],
+            found.append({"path": path, "summary": summary, **_description(parser, summary),
+                          "auth": bool(parser.get_default("auth")), "args": [],
                           "flags": [_option(a) for a in parser._actions
                                     if a.option_strings and a.dest not in GLOBAL_DESTS]})
         helps = {a.dest: a.help for a in sub._choices_actions}
@@ -94,6 +113,7 @@ def commands_of(parser: argparse.ArgumentParser, path: List[str], summary: str) 
     command: Dict[str, Any] = {
         "path": path,
         "summary": summary,
+        **_description(parser, summary),
         "auth": bool(parser.get_default("auth")),
         "args": [_argument(a) for a in parser._actions if not a.option_strings and a.help != argparse.SUPPRESS],
         "flags": [_option(a) for a in parser._actions if a.option_strings and a.dest not in GLOBAL_DESTS],
@@ -122,6 +142,7 @@ def manifest(existing: Dict[str, Any]) -> Dict[str, Any]:
         "globals": [_option(a) for a in parser._actions
                     if a.option_strings and a.dest != "help" and a.help != argparse.SUPPRESS],
         "commands": commands,
+        "groups": groups_of(parser, []),
         # noclick init's templates, as the Python CLI writes them (``templates.files_of`` fills in ``{name}``).
         "templates": {name: {"about": t["about"], "files": dict(t["files"])} for name, t in templates.TEMPLATES.items()},
         "screens": screens.manifest({a.dest: a.help or "" for a in top._choices_actions}),

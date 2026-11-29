@@ -199,17 +199,18 @@ def cmd_changelog(args: argparse.Namespace) -> int:
 
 
 def register(kit: Any) -> None:
-    profile = kit.group("profile", "List the logins this machine keeps and choose the one commands use.")
+    profile = kit.group("profile", "List the logins this machine keeps and choose the one commands use.",
+                        brief="List stored logins and choose the one to use.")
     listed = kit.command(profile, "list", cmd_profile_list,
                          "Each stored login, its account and key; * marks the one commands use.",
-                         auth=False, parents=[kit.as_json])
+                         auth=False, parents=[kit.as_json], brief="Each stored login; * marks the one in use.")
     use = kit.command(profile, "use", cmd_profile_use,
                       "Make a stored login the one commands use (--profile and NOCLICK_PROFILE still win).",
-                      auth=False, parents=[kit.as_json])
+                      auth=False, parents=[kit.as_json], brief="Make a stored login the one commands use.")
     use.add_argument("name", help="The profile's name, as noclick profile list shows it.")
     show = kit.command(profile, "show", cmd_profile_show,
                        "A stored login's account, key and API (default: the active one).",
-                       auth=False, parents=[kit.as_json])
+                       auth=False, parents=[kit.as_json], brief="A stored login's account, key and API.")
     show.add_argument("name", nargs="?", help="The profile's name (default: the active one).")
 
     shell = kit.command(kit.commands, "completion", cmd_completion,
@@ -220,11 +221,11 @@ def register(kit: Any) -> None:
 
     console = kit.command(kit.commands, "dashboard", cmd_dashboard,
                           "Open the console in your browser (an app's page when named); prints the URL.",
-                          auth=False, parents=[kit.as_json])
+                          auth=False, parents=[kit.as_json], brief="Open the console in your browser.")
     console.add_argument("app", nargs="?", help="The app's name.")
 
     changes = kit.command(kit.commands, "changelog", cmd_changelog,
                           "What changed in NoClick lately, newest first, or one change whole (no key needed).",
-                          auth=False, parents=[kit.as_json])
+                          auth=False, parents=[kit.as_json], brief="What changed in NoClick lately, newest first.")
     changes.add_argument("change", nargs="?", help="A change's title or slug: print it whole.")
     changes.add_argument("--limit", type=int, default=10, help="At most this many (default 10).")

@@ -23,7 +23,7 @@ from urllib.parse import quote
 from .._client import default_client
 from .._sync import run_sync
 from ..exceptions import InvalidRequest, NotFound
-from . import exits, output, style
+from . import exits, helpscreen, output, style
 from .spec import Spec, load
 
 # What every generated command takes besides its operation's own fields.
@@ -31,6 +31,13 @@ RESERVED = ("json", "data", "wait", "no_wait", "user", "timeout", "help", "profi
 WAIT_WINDOW_S = 20
 # The verbs a group lists first, in this order; its other commands follow.
 COMMON_VERBS = ("list", "get", "create", "update", "delete")
+
+
+def operations(count: int) -> str:
+    """An area's line in a list: how many API operations it has."""
+    return f"{count} API operation{'' if count == 1 else 's'}"
+
+
 # An id NoClick made: anything else given where one goes is a name, read from the list of what it names.
 _ID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 # How many pages of a list a name is looked for in, when the list can't be narrowed to the name.
@@ -64,7 +71,7 @@ def add_areas(commands: Any, parents: Sequence[argparse.ArgumentParser], argv: S
     for area, ops in sorted(spec.areas().items()):
         existing = commands.choices.get(area)
         if existing is None:
-            sub = commands.add_parser(area, help=f"{len(ops)} API operations: noclick {area} --help lists them.",
+            sub = commands.add_parser(area, help=f"{operations(len(ops))}: noclick {area} --help lists them.",
                                       description=f"The /v1 operations under {area}, one command each.")
             if area != wanted:
                 sub.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
@@ -187,7 +194,7 @@ def add_builtins(commands: Any, parents: Sequence[argparse.ArgumentParser]) -> N
     describe.add_argument("words", nargs="+", metavar="OPERATION")
     describe.set_defaults(run=run_describe, auth=False)
 
-    help_ = commands.add_parser("help", help="Every command, its arguments and flags (--json for all of it).",
+    help_ = commands.add_parser("help", help="Every command, with its arguments and flags.",
                                 description="Every command: the curated ones and one per /v1 operation.",
                                 parents=[p for p in parents])
     help_.add_argument("words", nargs="*", metavar="COMMAND", help="Only this command or area.")
@@ -472,12 +479,39 @@ def listing(groups: Sequence[Sequence[Tuple[str, str]]], width: int, s: Optional
     return out
 
 
-def grouped(rows: Sequence[Tuple[str, str]]) -> List[List[Tuple[str, str]]]:
-    """A group's commands: the common verbs first, in ``COMMON_VERBS``'s order, then the rest as they came."""
+def _by_verb(rows: Sequence[Tuple[str, str]]) -> Tuple[List[Tuple[str, str]], List[Tuple[str, str]]]:
+    """The common verbs, in ``COMMON_VERBS``'s order, and the rest as they came."""
     verb = {row: row[0].split()[-1] for row in rows}
     common = sorted((row for row in rows if verb[row] in COMMON_VERBS), key=lambda row: COMMON_VERBS.index(verb[row]))
-    rest = [row for row in rows if verb[row] not in COMMON_VERBS]
-    return [group for group in (common, rest) if group]
+    return common, [row for row in rows if verb[row] not in COMMON_VERBS]
+
+
+def grouped(rows: Sequence[Tuple[str, str]]) -> List[List[Tuple[str, str]]]:
+    """A group's commands: the common verbs first, in ``COMMON_VERBS``'s order, then the rest as they came."""
+    return [group for group in _by_verb(rows) if group]
+
+
+def group_screen(words: Sequence[str], s: style.Style) -> str:
+    """``noclick <group>`` and its ``--help``: its usage, what it's for, then its commands by their own names, the
+    common verbs first (``noclick help <group>`` writes each out whole)."""
+    spec = load()
+    path, said = list(words), " ".join(words)
+    groups = spec.manifest.get("groups", {})
+    rows: Dict[str, str] = {}  # a subgroup is one row (agents move), as its own screen lists its commands
+    for c in spec.commands:
+        if c["path"][:len(path)] == path and len(c["path"]) > len(path):
+            name = c["path"][len(path)]
+            sub = groups.get(" ".join([*path, name])) if len(c["path"]) > len(path) + 1 else None
+            rows.setdefault(name, sub["summary"] if sub else c["summary"])
+    if len(path) == 1:
+        for op in spec.operations:
+            if op["area"] == path[0]:
+                rows.setdefault(op["command"], op["summary"])
+    common, rest = _by_verb(list(rows.items()))
+    sections = [("Commands", common), ("More commands", rest)] if common else [("Commands", rest)]
+    screen = helpscreen.render(s, usage=f"noclick {said} <command> [OPTIONS]",
+                               description=groups.get(said, {}).get("description", ""), sections=sections)
+    return f"{screen}\n\n{s.dim(f'Each command says more: noclick {said} <command> --help')}"
 
 
 def run_help(args: argparse.Namespace) -> int:
@@ -501,7 +535,7 @@ def run_help(args: argparse.Namespace) -> int:
                  if f"noclick {op['area']} {op['command']}" not in shown]
         groups = grouped(rows)
     else:
-        areas = [(f"noclick {area}", f"{len(ops)} API operations") for area, ops in sorted(spec.areas().items())]
+        areas = [(f"noclick {area}", operations(len(ops))) for area, ops in sorted(spec.areas().items())]
         groups = [rows, areas]
     for each in listing(groups, style.OUT.width(), style.OUT):
         output.line(each)

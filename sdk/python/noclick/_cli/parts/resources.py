@@ -114,7 +114,7 @@ def register(kit: Any) -> None:
     listing = kit.command(kit.commands, "resources", cmd_resources,
                           "What your account has, by kind: websites, machines, databases, buckets, repos, domains, "
                           "numbers, inboxes, sandboxes and volumes, each with its cost where it has one.",
-                          parents=[kit.as_json, kit.user])
+                          parents=[kit.as_json, kit.user], brief="Everything your account has, by kind, with its cost.")
     listing.add_argument("--kind", action="append", choices=KINDS, metavar="KIND",
                          help=f"Only this kind (repeat for more): {', '.join(KINDS)}.")
     listing.epilog = "noclick ls is the same command."

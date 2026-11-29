@@ -66,7 +66,10 @@ export interface Arg {
 
 export interface Command {
   path: string[];
+  /** Its one line in a listing and in completion: short enough for an 80-column terminal. */
   summary: string;
+  /** Its own help, where that says more than its listing line. */
+  description?: string;
   auth: boolean;
   args: Arg[];
   flags: Flag[];
@@ -118,6 +121,8 @@ export interface Manifest {
   format: number;
   globals: Flag[];
   commands: Command[];
+  /** Each group by its words (`machines`, `agents move`): its line in a list and what its screen opens with. */
+  groups?: Record<string, { summary: string; description: string }>;
   /** `noclick init`'s templates: what each is and its files (`{name}` is the app's name). */
   templates: Record<string, { about: string; files: Record<string, string> }>;
   screens: Screens;

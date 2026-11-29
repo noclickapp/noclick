@@ -169,7 +169,8 @@ def cmd_init(args: argparse.Namespace) -> int:
 def register(kit: Any) -> None:
     signup = kit.command(kit.commands, "signup", cmd_signup,
                          "No account and no person to sign in: make one for yourself, as an agent, and get the "
-                         "link your person claims it with.", auth=False, parents=[kit.as_json])
+                         "link your person claims it with.", auth=False, parents=[kit.as_json],
+                         brief="Make an account as an agent, for your person to claim.")
     signup.add_argument("--agent", metavar="NAME",
                         help="What you are, as your person will read it (default: the harness running this, else "
                              "cli).")
@@ -181,12 +182,13 @@ def register(kit: Any) -> None:
                         help="Where to keep the key, as noclick login does (default: the keychain, else a file).")
     setup = kit.command(kit.commands, "setup", cmd_setup,
                         "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser.",
-                        auth=False)
+                        auth=False, brief="Trade a setup code from the console for a key.")
     setup.add_argument("code", help="The one-time setup code.")
     setup.add_argument("--store", choices=("auto", "keychain", "file"), default="auto",
                        help="Where to keep the key, as noclick login does (default: the keychain, else a file).")
     init = kit.command(kit.commands, "init", cmd_init,
-                       "Make a folder an app: from a template, or drafted from what you describe. Links the folder.")
+                       "Make a folder an app: from a template, or drafted from what you describe. Links the folder.",
+                       brief="Make this folder an app, from a template or a prompt.")
     init.add_argument("name", nargs="?", help="The app's name (default: the folder's).")
     init.add_argument("--template", metavar="NAME",
                       help=f"Start from a template: {', '.join(f'{k} ({v['about']})' for k, v in templates.TEMPLATES.items())}")

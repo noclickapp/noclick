@@ -36,8 +36,11 @@ function captured(terminal = false): Io & { stdout: string[]; stderr: string[] }
 let home = "";
 let config = "";
 const spawned: string[][] = [];
+const realRun = host.run;
 
 beforeEach(() => {
+  host.platform = process.platform;
+  host.run = realRun;
   home = mkdtempSync(join(tmpdir(), "noclick-home-"));
   config = join(home, "config");
   host.env = { NOCLICK_CONFIG_DIR: config, NOCLICK_API_URL: BASE, HOME: home, PATH: process.env.PATH, NOCLICK_KEYCHAIN: "off" };
@@ -150,21 +153,52 @@ test("Tab answers as the Python CLI answers, and both print the same scripts", a
   }
 });
 
+/** Stand-ins for the PowerShells `said` names: each answers where its profile is and its policy (null: not here). */
+function powershells(said: Record<string, [string, string] | null>): void {
+  host.run = (command, args) => {
+    assert.equal(args.at(-1), completion.ASK_POWERSHELL);
+    const answer = said[command];
+    return answer ? { status: 0, stdout: `${answer[0]}\r\n${answer[1]}\r\n`, stderr: "" } : null;
+  };
+}
+
 test("completion --install puts each shell's script in place once", async () => {
+  host.platform = "linux";
+  powershells({ pwsh: [join(home, ".config", "powershell", "Microsoft.PowerShell_profile.ps1"), "RemoteSigned"] });
   for (const shell of completion.SHELLS) {
     let io = captured();
     assert.equal(await main(["completion", shell, "--install"], io), OK);
-    const { script, rc } = completion.places(shell);
+    const { script, rcs } = completion.places(shell);
     assert.equal(readFileSync(script, "utf8"), completion.SCRIPTS[shell]);
     assert.ok(io.stdout[0]!.endsWith(script));
     io = captured();
     assert.equal(await main(["completion", shell, "--install"], io), OK);
-    if (!rc) assert.deepEqual(io.stdout.slice(1), ["fish loads it by itself."]);
-    else {
+    if (!rcs.length) assert.deepEqual(io.stdout.slice(1), ["fish loads it by itself."]);
+    for (const rc of rcs) {
       assert.deepEqual(io.stdout.slice(1), [`${rc} already loads it.`]);
       assert.equal(readFileSync(rc, "utf8").split(completion.MARK).length, 2);
     }
   }
+});
+
+test("PowerShell completion goes where each PowerShell says, and says when it runs no scripts", async () => {
+  // Windows PowerShell (5.1) and PowerShell 7 load different profiles, and OneDrive can move Documents.
+  host.platform = "win32";
+  const windows = join(home, "OneDrive", "Documents", "WindowsPowerShell", "Microsoft.PowerShell_profile.ps1");
+  const seven = join(home, "OneDrive", "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1");
+  powershells({ "powershell.exe": [windows, "Restricted"], "pwsh.exe": [seven, "RemoteSigned"] });
+  const io = captured();
+  assert.equal(await main(["completion", "powershell", "--install"], io), OK);
+  for (const profile of [windows, seven]) {
+    assert.ok(io.stdout.includes(`${profile} loads it (added a line).`), io.stdout.join("\n"));
+    assert.equal(readFileSync(profile, "utf8").split(completion.MARK).length, 2);
+  }
+  assert.ok(io.stdout.includes("PowerShell runs no scripts here (its policy is Restricted), so it won't load the profile: "
+    + "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned lets it."));
+  powershells({});
+  const none = captured();
+  assert.equal(await main(["completion", "powershell", "--install"], none), FAILED);
+  assert.ok(none.stderr.join("\n").includes("No PowerShell here says where its profile is"), none.stderr.join("\n"));
 });
 
 test("dashboard opens the console at a terminal and prints its URL otherwise", async () => {

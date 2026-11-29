@@ -71,6 +71,8 @@ KEYCHAIN_ENV = "NOCLICK_KEYCHAIN"
 # What login says when the OS keychain won't take the key, word for word as the npm CLI says it: the OS's own words
 # differ by library and tool.
 KEYCHAIN_REFUSED = "The OS keychain refused the key, so it's kept in a file only you can read instead."
+# What Windows' Credential Manager answers (1312) in a logon with no credentials of its own: both CLIs say it so.
+NO_LOGON_SESSION = "Windows keeps no credentials in this session (an SSH or service logon)."
 USER_AGENT = f"noclick-cli/{__version__}"
 
 # Polling cadence for `logs --follow` and `webhooks listen`; tests replace _sleep and _clock.
@@ -189,12 +191,20 @@ class KeychainStore:
     def __init__(self) -> None:
         self._keyring = _keyring()
 
+    def _refusals(self) -> Tuple[type, ...]:
+        """What the keychain raises when the OS refuses: keyring's own errors, and on Windows the Credential
+        Manager's, which keyring passes through (``pywintypes.error``)."""
+        windows = sys.modules.get("keyring.backends.Windows")
+        error = getattr(getattr(windows, "pywintypes", None), "error", None)
+        return (self._keyring.errors.KeyringError, *([error] if isinstance(error, type) else []))
+
     def _call(self, method: str, *args: str) -> Any:
         try:
             return getattr(self._keyring, method)(KEYCHAIN_SERVICE, *args)
-        except self._keyring.errors.KeyringError as exc:
+        except self._refusals() as exc:
+            said = NO_LOGON_SESSION if getattr(exc, "winerror", None) == 1312 else exc
             raise CommandError(
-                f"The OS keychain refused: {exc}",
+                f"The OS keychain refused: {said}",
                 next_step="Unlock the keychain and retry, or pass --store file.",
             ) from exc
 
@@ -1644,29 +1654,29 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
 
     def command(
         group: Any, name: str, run: Callable[[argparse.Namespace], int], summary: str, *,
-        auth: bool = True, parents: Sequence[argparse.ArgumentParser] = (),
+        auth: bool = True, parents: Sequence[argparse.ArgumentParser] = (), brief: Optional[str] = None,
     ) -> argparse.ArgumentParser:
-        sub = group.add_parser(name, help=summary, description=summary, parents=[*parents, anywhere])
+        sub = group.add_parser(name, help=brief or summary, description=summary, parents=[*parents, anywhere])
         sub.set_defaults(run=run, auth=auth)
         return sub
 
     groups: Dict[str, Any] = {}
 
-    def group(name: str, summary: str) -> Any:
-        sub = commands.add_parser(name, help=summary, description=summary)
+    def group(name: str, summary: str, *, brief: Optional[str] = None) -> Any:
+        sub = commands.add_parser(name, help=brief or summary, description=summary)
         groups[name] = sub.add_subparsers(dest="subcommand", metavar="<subcommand>", required=True)
         return groups[name]
 
     login = command(commands, "login", cmd_login, "Sign in from a browser and keep the key in your OS keychain "
                                                   "(or a file only you can read where there's none).",
-                    auth=False)
+                    auth=False, brief="Sign in from a browser; the key goes in your keychain.")
     login.add_argument("--store", choices=("auto", "keychain", "file"), default="auto",
                        help="Where to keep the key: the OS keychain, or a file only you can read (default: the "
                             "keychain where this machine has one, else the file).")
     login.add_argument("--no-browser", action="store_true", help="Print the link without opening a browser.")
     command(commands, "whoami", cmd_whoami,
             "Show the account the next command acts in, the key it will use and where that came from.",
-            auth=False, parents=[as_json])
+            auth=False, parents=[as_json], brief="Show the account and key the next command uses.")
     command(commands, "logout", cmd_logout, "Revoke this profile's key and forget it.", auth=False)
 
     agents = group("agents", "List your agents and talk to them.")
@@ -1691,7 +1701,8 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
 
     machines = group("machines", "Reach your machines.")
     ssh = command(machines, "ssh", cmd_machines_ssh,
-                  "Open a shell on a machine NoClick runs, in this terminal: no SSH keys or server needed.")
+                  "Open a shell on a machine NoClick runs, in this terminal: no SSH keys or server needed.",
+                  brief="Open a shell on a machine here, with no SSH keys.")
     ssh.add_argument("name", help="The machine's name.")
 
     move = agents.add_parser("move", help="Carry a coding session from this machine to a NoClick agent.",
@@ -1822,7 +1833,7 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
     mb.add_argument("--region", help="Where its files are kept (default: your account's default region).")
     cli_spend.add_flag(mb, what="it (a month, at the usage NoClick assumes)")
     cp = command(bucket, "cp", cmd_bucket_cp, "Copy files between your machine and a bucket, written bucket:key.",
-                 parents=[user])
+                 parents=[user], brief="Copy files between this machine and a bucket.")
     cp.add_argument("src", help="A local path, - for stdin, or bucket:key.")
     cp.add_argument("dst", help="A local path, - for stdout, or bucket:key (a trailing / keeps the file name).")
     cp.add_argument("-r", "--recursive", action="store_true",
@@ -1864,7 +1875,7 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
 
     priced = command(commands, "estimate", cmd_estimate,
                      "What apps, databases, buckets and repos would cost a month, before you make them.",
-                     parents=[as_json, user])
+                     parents=[as_json, user], brief="Price an app, database or bucket before you make it.")
     priced.add_argument("file", nargs="?", metavar="KIND|FILE",
                         help='A kind (database, live_editing, ... from --kinds), or a JSON file of items (- for '
                              'stdin), like [{"kind": "project", "usage": {"requests": 100000}}, {"kind": "database"}].')
@@ -1982,7 +1993,8 @@ def _main(argv: List[str]) -> int:
         return _first_screen(args.profile)
     try:
         if bare is not None:
-            return generated.run_help(argparse.Namespace(words=bare, json=False))
+            output.line(generated.group_screen(bare, style.OUT))
+            return output.OK
         if getattr(args, "token", None):
             configure(api_key=args.token, base_url=os.environ.get(API_URL_ENV) or DEFAULT_BASE_URL)
         elif args.auth:

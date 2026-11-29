@@ -32,7 +32,8 @@
    "path": [
     "login"
    ],
-   "summary": "Sign in from a browser and keep the key in your OS keychain (or a file only you can read where there's none).",
+   "summary": "Sign in from a browser; the key goes in your keychain.",
+   "description": "Sign in from a browser and keep the key in your OS keychain (or a file only you can read where there's none).",
    "auth": false,
    "args": [],
    "flags": [
@@ -60,7 +61,8 @@
    "path": [
     "whoami"
    ],
-   "summary": "Show the account the next command acts in, the key it will use and where that came from.",
+   "summary": "Show the account and key the next command uses.",
+   "description": "Show the account the next command acts in, the key it will use and where that came from.",
    "auth": false,
    "args": [],
    "flags": [
@@ -807,7 +809,8 @@
     "machines",
     "ssh"
    ],
-   "summary": "Open a shell on a machine NoClick runs, in this terminal: no SSH keys or server needed.",
+   "summary": "Open a shell on a machine here, with no SSH keys.",
+   "description": "Open a shell on a machine NoClick runs, in this terminal: no SSH keys or server needed.",
    "auth": true,
    "args": [
     {
@@ -1112,7 +1115,8 @@
     "bucket",
     "cp"
    ],
-   "summary": "Copy files between your machine and a bucket, written bucket:key.",
+   "summary": "Copy files between this machine and a bucket.",
+   "description": "Copy files between your machine and a bucket, written bucket:key.",
    "auth": true,
    "args": [
     {
@@ -1400,7 +1404,8 @@
    "path": [
     "estimate"
    ],
-   "summary": "What apps, databases, buckets and repos would cost a month, before you make them.",
+   "summary": "Price an app, database or bucket before you make it.",
+   "description": "What apps, databases, buckets and repos would cost a month, before you make them.",
    "auth": true,
    "args": [
     {
@@ -1497,7 +1502,8 @@
     "profile",
     "list"
    ],
-   "summary": "Each stored login, its account and key; * marks the one commands use.",
+   "summary": "Each stored login; * marks the one in use.",
+   "description": "Each stored login, its account and key; * marks the one commands use.",
    "auth": false,
    "args": [],
    "flags": [
@@ -1514,7 +1520,8 @@
     "profile",
     "use"
    ],
-   "summary": "Make a stored login the one commands use (--profile and NOCLICK_PROFILE still win).",
+   "summary": "Make a stored login the one commands use.",
+   "description": "Make a stored login the one commands use (--profile and NOCLICK_PROFILE still win).",
    "auth": false,
    "args": [
     {
@@ -1536,7 +1543,8 @@
     "profile",
     "show"
    ],
-   "summary": "A stored login's account, key and API (default: the active one).",
+   "summary": "A stored login's account, key and API.",
+   "description": "A stored login's account, key and API (default: the active one).",
    "auth": false,
    "args": [
     {
@@ -1585,7 +1593,8 @@
    "path": [
     "dashboard"
    ],
-   "summary": "Open the console in your browser (an app's page when named); prints the URL.",
+   "summary": "Open the console in your browser.",
+   "description": "Open the console in your browser (an app's page when named); prints the URL.",
    "auth": false,
    "args": [
     {
@@ -1607,7 +1616,8 @@
    "path": [
     "changelog"
    ],
-   "summary": "What changed in NoClick lately, newest first, or one change whole (no key needed).",
+   "summary": "What changed in NoClick lately, newest first.",
+   "description": "What changed in NoClick lately, newest first, or one change whole (no key needed).",
    "auth": false,
    "args": [
     {
@@ -1636,7 +1646,8 @@
    "path": [
     "live"
    ],
-   "summary": "Edit the app live: a dev server with its real bindings, then ship what was edited.",
+   "summary": "Edit the app live, then ship what you edited.",
+   "description": "Edit the app live: a dev server with its real bindings, then ship what was edited.",
    "auth": true,
    "args": [],
    "flags": [
@@ -1675,7 +1686,8 @@
     "live",
     "start"
    ],
-   "summary": "Start the session (what plain noclick live does) and print its link.",
+   "summary": "Start the session and print its link.",
+   "description": "Start the session (what plain noclick live does) and print its link.",
    "auth": true,
    "args": [
     {
@@ -1773,7 +1785,8 @@
     "live",
     "push"
    ],
-   "summary": "Push the commit you're on to noclick-live: it shows in the session at once.",
+   "summary": "Push this commit to the session; it shows at once.",
+   "description": "Push the commit you're on to noclick-live: it shows in the session at once.",
    "auth": true,
    "args": [
     {
@@ -1811,7 +1824,8 @@
     "live",
     "end"
    ],
-   "summary": "End it: build, check and deploy what was edited (production stays on a failure).",
+   "summary": "Build, check and deploy what was edited.",
+   "description": "End it: build, check and deploy what was edited (production stays on a failure).",
    "auth": true,
    "args": [
     {
@@ -1868,7 +1882,8 @@
    "path": [
     "wait"
    ],
-   "summary": "Wait for an operation and print its result; exits 3 when it waits on a person.",
+   "summary": "Wait for an operation and print its result.",
+   "description": "Wait for an operation and print its result; exits 3 when it waits on a person.",
    "auth": true,
    "args": [
     {
@@ -1906,7 +1921,8 @@
    "path": [
     "resources"
    ],
-   "summary": "What your account has, by kind: websites, machines, databases, buckets, repos, domains, numbers, inboxes, sandboxes and volumes, each with its cost where it has one.",
+   "summary": "Everything your account has, by kind, with its cost.",
+   "description": "What your account has, by kind: websites, machines, databases, buckets, repos, domains, numbers, inboxes, sandboxes and volumes, each with its cost where it has one.",
    "auth": true,
    "args": [],
    "flags": [
@@ -1948,7 +1964,8 @@
    "path": [
     "shell"
    ],
-   "summary": "A terminal (or one command) in a sandbox, on a machine or in an agent's sandbox.",
+   "summary": "A shell in a sandbox, a machine or an agent's sandbox.",
+   "description": "A terminal (or one command) in a sandbox, on a machine or in an agent's sandbox.",
    "auth": true,
    "args": [
     {
@@ -2207,7 +2224,8 @@
    "path": [
     "status"
    ],
-   "summary": "Everything about the app on one screen: URLs, the live release and its health, errors, bindings, secrets, settings and spend.",
+   "summary": "Everything about the app: URLs, health, errors, spend.",
+   "description": "Everything about the app on one screen: URLs, the live release and its health, errors, bindings, secrets, settings and spend.",
    "auth": true,
    "args": [],
    "flags": [
@@ -2330,7 +2348,8 @@
    "path": [
     "rollback"
    ],
-   "summary": "Serve an earlier release again, without rebuilding (default: the one before the live one).",
+   "summary": "Serve an earlier release again, without rebuilding.",
+   "description": "Serve an earlier release again, without rebuilding (default: the one before the live one).",
    "auth": true,
    "args": [
     {
@@ -2436,7 +2455,8 @@
    "path": [
     "delete"
    ],
-   "summary": "Delete the app to the trash: says what goes first, and deletes only with --yes.",
+   "summary": "Delete the app to the trash (only with --yes).",
+   "description": "Delete the app to the trash: says what goes first, and deletes only with --yes.",
    "auth": true,
    "args": [],
    "flags": [
@@ -2753,7 +2773,8 @@
    "path": [
     "bind"
    ],
-   "summary": "Give the app a database, bucket, dict, queue or Durable Object class, made if it's missing.",
+   "summary": "Give the app a database, bucket, dict, queue or class.",
+   "description": "Give the app a database, bucket, dict, queue or Durable Object class, made if it's missing.",
    "auth": true,
    "args": [
     {
@@ -2833,7 +2854,8 @@
    "path": [
     "signup"
    ],
-   "summary": "No account and no person to sign in: make one for yourself, as an agent, and get the link your person claims it with.",
+   "summary": "Make an account as an agent, for your person to claim.",
+   "description": "No account and no person to sign in: make one for yourself, as an agent, and get the link your person claims it with.",
    "auth": false,
    "args": [],
    "flags": [
@@ -2887,7 +2909,8 @@
    "path": [
     "setup"
    ],
-   "summary": "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser.",
+   "summary": "Trade a setup code from the console for a key.",
+   "description": "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser.",
    "auth": false,
    "args": [
     {
@@ -2917,7 +2940,8 @@
    "path": [
     "init"
    ],
-   "summary": "Make a folder an app: from a template, or drafted from what you describe. Links the folder.",
+   "summary": "Make this folder an app, from a template or a prompt.",
+   "description": "Make a folder an app: from a template, or drafted from what you describe. Links the folder.",
    "auth": true,
    "args": [
     {
@@ -2978,7 +3002,8 @@
    "path": [
     "docs"
    ],
-   "summary": "Print a guide as Markdown (no key needed), list them, or search every doc.",
+   "summary": "Read, list or search NoClick's guides.",
+   "description": "Print a guide as Markdown (no key needed), list them, or search every doc.",
    "auth": false,
    "args": [
     {
@@ -3032,7 +3057,8 @@
    "path": [
     "skill"
    ],
-   "summary": "Print a skill, a task's playbook, as Markdown (no key needed), or list them.",
+   "summary": "Print a task's playbook, or list them.",
+   "description": "Print a skill, a task's playbook, as Markdown (no key needed), or list them.",
    "auth": false,
    "args": [
     {
@@ -3058,7 +3084,8 @@
    "path": [
     "mcp"
    ],
-   "summary": "Print, or --install, NoClick's MCP server for a coding agent's harness.",
+   "summary": "Add NoClick's MCP server to a coding agent.",
+   "description": "Print, or --install, NoClick's MCP server for a coding agent's harness.",
    "auth": false,
    "args": [
     {
@@ -3112,6 +3139,7 @@
     "api"
    ],
    "summary": "Call any /v1 route: the raw escape hatch.",
+   "description": "Call any /v1 route with your key, its answer printed as JSON.",
    "auth": true,
    "args": [
     {
@@ -3175,6 +3203,7 @@
     "describe"
    ],
    "summary": "An API operation's fields, risk and an example.",
+   "description": "Describe an operation: by its command (describe agents create), its name (describe agents_create) or its route (describe POST /v1/agents).",
    "auth": false,
    "args": [
     {
@@ -3200,7 +3229,8 @@
    "path": [
     "help"
    ],
-   "summary": "Every command, its arguments and flags (--json for all of it).",
+   "summary": "Every command, with its arguments and flags.",
+   "description": "Every command: the curated ones and one per /v1 operation.",
    "auth": false,
    "args": [
     {
@@ -3225,6 +3255,56 @@
    ]
   }
  ],
+ "groups": {
+  "agents": {
+   "summary": "List your agents and talk to them.",
+   "description": "List your agents and talk to them."
+  },
+  "agents move": {
+   "summary": "Carry a coding session from this machine to a NoClick agent.",
+   "description": "Carry what a coding session chose to a NoClick agent, with the move's own key (the guide: https://noclick.com/move.md)."
+  },
+  "machines": {
+   "summary": "Reach your machines.",
+   "description": "Reach your machines."
+  },
+  "users": {
+   "summary": "List and create users.",
+   "description": "List and create users."
+  },
+  "db": {
+   "summary": "Query a database.",
+   "description": "Query a database."
+  },
+  "bucket": {
+   "summary": "List and copy files in storage buckets.",
+   "description": "List and copy files in storage buckets."
+  },
+  "domains": {
+   "summary": "Search for and buy domains.",
+   "description": "Search for and buy domains."
+  },
+  "webhooks": {
+   "summary": "Receive events on your machine.",
+   "description": "Receive events on your machine."
+  },
+  "profile": {
+   "summary": "List stored logins and choose the one to use.",
+   "description": "List the logins this machine keeps and choose the one commands use."
+  },
+  "live": {
+   "summary": "Edit the app live, then ship what you edited.",
+   "description": "Edit the app live: a dev server with its real bindings, then ship what was edited."
+  },
+  "secret": {
+   "summary": "Set the app's secrets: values never echo, never in argv.",
+   "description": "Set the app's secrets: values never echo, never in argv."
+  },
+  "env": {
+   "summary": "Set the app's plain settings (secrets: noclick secret).",
+   "description": "Set the app's plain settings (they read back; keep secrets in noclick secret)."
+  }
+ },
  "templates": {
   "static": {
    "about": "A site of files: HTML and CSS, served as they are.",
@@ -3259,19 +3339,19 @@
     "commands": [
      [
       "signup",
-      "No account and no person to sign in: make one for yourself, as an agent, and get the link your person claims it with."
+      "Make an account as an agent, for your person to claim."
      ],
      [
       "setup",
-      "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser."
+      "Trade a setup code from the console for a key."
      ],
      [
       "login",
-      "Sign in from a browser and keep the key in your OS keychain (or a file only you can read where there's none)."
+      "Sign in from a browser; the key goes in your keychain."
      ],
      [
       "whoami",
-      "Show the account the next command acts in, the key it will use and where that came from."
+      "Show the account and key the next command uses."
      ],
      [
       "logout",
@@ -3279,11 +3359,11 @@
      ],
      [
       "profile",
-      "List the logins this machine keeps and choose the one commands use."
+      "List stored logins and choose the one to use."
      ],
      [
       "init",
-      "Make a folder an app: from a template, or drafted from what you describe. Links the folder."
+      "Make this folder an app, from a template or a prompt."
      ],
      [
       "link",
@@ -3304,7 +3384,7 @@
      ],
      [
       "status",
-      "Everything about the app on one screen: URLs, the live release and its health, errors, bindings, secrets, settings and spend."
+      "Everything about the app: URLs, health, errors, spend."
      ],
      [
       "open",
@@ -3316,7 +3396,7 @@
      ],
      [
       "rollback",
-      "Serve an earlier release again, without rebuilding (default: the one before the live one)."
+      "Serve an earlier release again, without rebuilding."
      ],
      [
       "promote",
@@ -3324,11 +3404,11 @@
      ],
      [
       "delete",
-      "Delete the app to the trash: says what goes first, and deletes only with --yes."
+      "Delete the app to the trash (only with --yes)."
      ],
      [
       "live",
-      "Edit the app live: a dev server with its real bindings, then ship what was edited."
+      "Edit the app live, then ship what you edited."
      ]
     ]
    },
@@ -3341,11 +3421,11 @@
      ],
      [
       "env",
-      "Set the app's plain settings (they read back; keep secrets in noclick secret)."
+      "Set the app's plain settings (secrets: noclick secret)."
      ],
      [
       "bind",
-      "Give the app a database, bucket, dict, queue or Durable Object class, made if it's missing."
+      "Give the app a database, bucket, dict, queue or class."
      ],
      [
       "domains",
@@ -3358,7 +3438,7 @@
     "commands": [
      [
       "resources",
-      "What your account has, by kind: websites, machines, databases, buckets, repos, domains, numbers, inboxes, sandboxes and volumes, each with its cost where it has one."
+      "Everything your account has, by kind, with its cost."
      ],
      [
       "logs",
@@ -3374,11 +3454,11 @@
      ],
      [
       "wait",
-      "Wait for an operation and print its result; exits 3 when it waits on a person."
+      "Wait for an operation and print its result."
      ],
      [
       "estimate",
-      "What apps, databases, buckets and repos would cost a month, before you make them."
+      "Price an app, database or bucket before you make it."
      ],
      [
       "agents",
@@ -3394,7 +3474,7 @@
      ],
      [
       "shell",
-      "A terminal (or one command) in a sandbox, on a machine or in an agent's sandbox."
+      "A shell in a sandbox, a machine or an agent's sandbox."
      ],
      [
       "webhooks",
@@ -3402,7 +3482,7 @@
      ],
      [
       "dashboard",
-      "Open the console in your browser (an app's page when named); prints the URL."
+      "Open the console in your browser."
      ]
     ]
    },
@@ -3419,7 +3499,7 @@
      ],
      [
       "help",
-      "Every command, its arguments and flags (--json for all of it)."
+      "Every command, with its arguments and flags."
      ],
      [
       "completion",
@@ -3427,7 +3507,7 @@
      ],
      [
       "changelog",
-      "What changed in NoClick lately, newest first, or one change whole (no key needed)."
+      "What changed in NoClick lately, newest first."
      ]
     ]
    },
@@ -3436,22 +3516,22 @@
     "commands": [
      [
       "docs",
-      "Print a guide as Markdown (no key needed), list them, or search every doc."
+      "Read, list or search NoClick's guides."
      ],
      [
       "skill",
-      "Print a skill, a task's playbook, as Markdown (no key needed), or list them."
+      "Print a task's playbook, or list them."
      ],
      [
       "mcp",
-      "Print, or --install, NoClick's MCP server for a coding agent's harness."
+      "Add NoClick's MCP server to a coding agent."
      ]
     ]
    }
   ],
   "areas": [
    "<area> <operation>",
-   "Every /v1 operation; noclick --help --all lists the areas, noclick <area> --help its operations."
+   "Every /v1 operation (noclick --help --all lists areas)."
   ],
   "first": [
    [

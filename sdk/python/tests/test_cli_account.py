@@ -3,6 +3,7 @@ the console in a browser, the changelog, and the once-a-day update notice."""
 
 import json
 import os
+import subprocess
 
 import pytest
 
@@ -116,25 +117,62 @@ def test_the_hidden_command_answers_one_line_a_candidate(home, capsys):
     assert capsys.readouterr().out == "bash\t\nzsh\t\nfish\t\npowershell\t\n"
 
 
+def _powershells(monkeypatch, said):
+    """Stand-ins for the PowerShells ``said`` names: each answers where its profile is and its policy (None: none)."""
+    real = subprocess.run
+    monkeypatch.setattr(completion, "POWERSHELLS", tuple(said))
+
+    def run(argv, **kwargs):
+        if argv[0] not in said:
+            return real(argv, **kwargs)
+        assert argv[-1] == completion.ASK_POWERSHELL
+        if said[argv[0]] is None:
+            raise FileNotFoundError(argv[0])
+        profile, policy = said[argv[0]]
+        return subprocess.CompletedProcess(argv, 0, f"{profile}\r\n{policy}\r\n", "")
+    monkeypatch.setattr(completion.subprocess, "run", run)
+
+
 @pytest.mark.parametrize("shell", completion.SHELLS)
 def test_completion_install_puts_the_script_in_place_once(home, tmp_path, monkeypatch, capsys, shell):
     monkeypatch.setenv("HOME", str(tmp_path))
     for var in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "ZDOTDIR"):
         monkeypatch.delenv(var, raising=False)
+    _powershells(monkeypatch, {"pwsh": (tmp_path / ".config" / "powershell" / "Microsoft.PowerShell_profile.ps1",
+                                        "RemoteSigned")})
     assert cli.main(["completion", shell]) == 0
     printed = capsys.readouterr().out
     assert printed == completion.SCRIPTS[shell] and "noclick __complete" in printed
     assert cli.main(["completion", shell, "--install"]) == 0
     first = capsys.readouterr().out
-    script, rc, _ = completion.places(shell)
+    script, rcs, _ = completion.places(shell)
     assert script.read_text() == completion.SCRIPTS[shell] and str(script) in first
     assert cli.main(["completion", shell, "--install"]) == 0
     again = capsys.readouterr().out
-    if rc is None:
+    if not rcs:
         assert "fish loads it by itself." in again
-    else:
+    for rc in rcs:
         assert f"{rc} loads it (added a line)." in first and f"{rc} already loads it." in again
         assert rc.read_text().count(completion.MARK) == 1
+
+
+def test_powershell_completion_goes_where_each_powershell_says_and_says_when_it_runs_no_scripts(
+        home, tmp_path, monkeypatch, capsys):
+    """Windows PowerShell (5.1) and PowerShell 7 load different profiles, and OneDrive can move Documents: --install
+    wrote PowerShell 7's path, which the PowerShell Windows ships never reads (2026-11-29). Each says its own now; under
+    Windows' default policy (Restricted) it loads no profile, which --install says, with the fix."""
+    windows = tmp_path / "OneDrive" / "Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
+    seven = tmp_path / "OneDrive" / "Documents" / "PowerShell" / "Microsoft.PowerShell_profile.ps1"
+    _powershells(monkeypatch, {"powershell.exe": (windows, "Restricted"), "pwsh.exe": (seven, "RemoteSigned")})
+    assert cli.main(["completion", "powershell", "--install"]) == 0
+    said = capsys.readouterr().out
+    for profile in (windows, seven):
+        assert f"{profile} loads it (added a line)." in said and profile.read_text().count(completion.MARK) == 1
+    assert ("PowerShell runs no scripts here (its policy is Restricted), so it won't load the profile: "
+            "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned lets it.") in said
+    _powershells(monkeypatch, {"powershell.exe": None, "pwsh.exe": None})
+    assert cli.main(["completion", "powershell", "--install"]) == 1
+    assert "No PowerShell here says where its profile is" in capsys.readouterr().err
 
 
 def test_dashboard_opens_the_console_at_a_terminal_and_prints_its_url_otherwise(home, api, capsys, monkeypatch):

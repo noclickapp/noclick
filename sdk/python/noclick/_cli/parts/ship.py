@@ -1396,7 +1396,8 @@ def register(kit: Any) -> None:
 
     command(commands, "status", cmd_status,
             "Everything about the app on one screen: URLs, the live release and its health, errors, bindings, "
-            "secrets, settings and spend.", parents=[as_json, user, app])
+            "secrets, settings and spend.", parents=[as_json, user, app],
+            brief="Everything about the app: URLs, health, errors, spend.")
     opened = command(commands, "open", cmd_open, "Print the app's URL, and open it at a terminal.",
                      parents=[as_json, user, app])
     opened.add_argument("--preview", nargs="?", const="", metavar="BRANCH", help="A preview's URL instead.")
@@ -1407,7 +1408,7 @@ def register(kit: Any) -> None:
     releases.add_argument("--limit", type=int, default=10, help="At most this many (default 10).")
     rollback = command(commands, "rollback", cmd_rollback,
                        "Serve an earlier release again, without rebuilding (default: the one before the live one).",
-                       parents=[as_json, user, app, wait])
+                       parents=[as_json, user, app, wait], brief="Serve an earlier release again, without rebuilding.")
     rollback.add_argument("release", nargs="?", help="Its id, or its commit (7+ characters).")
     promote = command(commands, "promote", cmd_promote, "Put a preview live in production, after its checks.",
                       parents=[as_json, user, app, wait])
@@ -1415,7 +1416,7 @@ def register(kit: Any) -> None:
     promote.add_argument("--force", action="store_true", help="Promote it without the app's checks.")
     delete = command(commands, "delete", cmd_delete,
                      "Delete the app to the trash: says what goes first, and deletes only with --yes.",
-                     parents=[as_json, user, app])
+                     parents=[as_json, user, app], brief="Delete the app to the trash (only with --yes).")
     delete.add_argument("--yes", action="store_true", help="Delete it (without it, nothing is deleted).")
     delete.add_argument("--delete-data", action="store_true",
                         help="Its repo, and each database and bucket no other app binds, go to the trash too.")
@@ -1435,7 +1436,8 @@ def register(kit: Any) -> None:
     rm = command(secret, "rm", cmd_secret_rm, "Delete secrets.", parents=[as_json, user, app, environment])
     rm.add_argument("names", nargs="+", metavar="NAME")
 
-    env = group("env", "Set the app's plain settings (they read back; keep secrets in noclick secret).")
+    env = group("env", "Set the app's plain settings (they read back; keep secrets in noclick secret).",
+                brief="Set the app's plain settings (secrets: noclick secret).")
     put = command(env, "set", cmd_env_set, "Set settings, each KEY=value.", parents=[as_json, user, app])
     put.add_argument("pairs", nargs="+", type=_pair, metavar="KEY=value")
     command(env, "ls", cmd_env_ls, "List the settings and their values.", parents=[as_json, user, app])
@@ -1444,7 +1446,7 @@ def register(kit: Any) -> None:
 
     bind = command(commands, "bind", cmd_bind,
                    "Give the app a database, bucket, dict, queue or Durable Object class, made if it's missing.",
-                   parents=[as_json, user, app])
+                   parents=[as_json, user, app], brief="Give the app a database, bucket, dict, queue or class.")
     bind.add_argument("kind", choices=sorted(_BIND_KINDS), help="db, bucket, dict, queue, or objects (a Durable "
                                                                 "Object class, declared in the wrangler config).")
     bind.add_argument("resource", metavar="NAME", help="The resource's name (for objects, the class's).")

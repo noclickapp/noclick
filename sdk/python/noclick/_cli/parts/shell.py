@@ -112,7 +112,7 @@ def _run(what: str, where: str, command: Sequence[str], args: argparse.Namespace
 def register(kit: Any) -> None:
     shell = kit.command(kit.commands, "shell", cmd_shell,
                         "A terminal (or one command) in a sandbox, on a machine or in an agent's sandbox.",
-                        parents=[kit.as_json])
+                        parents=[kit.as_json], brief="A shell in a sandbox, a machine or an agent's sandbox.")
     shell.epilog = ("A terminal needs one (on Windows, use WSL); a command after -- doesn't, and exits with the "
                     "command's own exit code.")
     shell.add_argument("words", nargs="*", metavar="sandbox [-- command]",

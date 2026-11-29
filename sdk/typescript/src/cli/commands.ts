@@ -14,6 +14,7 @@ import { Operation, TERMINAL_STATUSES } from "../operation.ts";
 import { asUser } from "../scope.ts";
 import { type ArgSpec, type FlagSpec, type Values, UsageError, helpText, parse } from "./args.ts";
 import { MEANINGS } from "./exits.ts";
+import { screen } from "./helpscreen.ts";
 import * as output from "./output.ts";
 import type { Io } from "./output.ts";
 import { type Op, type Param, type Spec, load } from "./spec.ts";
@@ -23,6 +24,8 @@ const RESERVED = new Set(["json", "data", "wait", "no_wait", "user", "timeout", 
 export const WAIT_WINDOW_S = { value: 20 };
 /** The verbs a group lists first, in this order; its other commands follow. */
 export const COMMON_VERBS = ["list", "get", "create", "update", "delete"];
+/** An area's line in a list: how many API operations it has. */
+export const operations = (count: number) => `${count} API operation${count === 1 ? "" : "s"}`;
 /** An id NoClick made: anything else given where one goes is a name, read from the list of what it names. */
 const ID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 /** How many pages of a list a name is looked for in, when the list can't be narrowed to the name. */
@@ -357,12 +360,36 @@ function wrap(text: string, width: number): string[] {
   return lines;
 }
 
-/** A group's commands: the common verbs first, in `COMMON_VERBS`'s order, then the rest as they came. */
-export function grouped(rows: [string, string][]): [string, string][][] {
+/** The common verbs, in `COMMON_VERBS`'s order, and the rest as they came. */
+function byVerb(rows: [string, string][]): [[string, string][], [string, string][]] {
   const verb = (name: string) => name.split(" ").at(-1)!;
   const common = rows.filter(([name]) => COMMON_VERBS.includes(verb(name))).sort(([a], [b]) => COMMON_VERBS.indexOf(verb(a)) - COMMON_VERBS.indexOf(verb(b)));
-  const rest = rows.filter(([name]) => !COMMON_VERBS.includes(verb(name)));
-  return [common, rest].filter((group) => group.length);
+  return [common, rows.filter(([name]) => !COMMON_VERBS.includes(verb(name)))];
+}
+
+/** A group's commands: the common verbs first, in `COMMON_VERBS`'s order, then the rest as they came. */
+export function grouped(rows: [string, string][]): [string, string][][] {
+  return byVerb(rows).filter((group) => group.length);
+}
+
+/** `noclick <group>` and its `--help`: its usage, what it's for, then its commands by their own names, the common
+ *  verbs first (`noclick help <group>` writes each out whole). */
+export function groupScreen(words: string[], s: style.Style): string {
+  const spec = load();
+  const said = words.join(" ");
+  const groups = spec.manifest.groups ?? {};
+  const rows = new Map<string, string>(); // a subgroup is one row (agents move), as its own screen lists its commands
+  for (const c of spec.commands) {
+    if (c.path.length <= words.length || !words.every((w, i) => c.path[i] === w)) continue;
+    const name = c.path[words.length]!;
+    const sub = c.path.length > words.length + 1 ? groups[[...words, name].join(" ")] : undefined;
+    if (!rows.has(name)) rows.set(name, sub ? sub.summary : c.summary);
+  }
+  if (words.length === 1) for (const op of spec.operations) if (op.area === words[0] && !rows.has(op.command)) rows.set(op.command, op.summary);
+  const [common, rest] = byVerb([...rows]);
+  const sections: [string, [string, string][]][] = common.length ? [["Commands", common], ["More commands", rest]] : [["Commands", rest]];
+  const shown = screen(s, { usage: `noclick ${said} <command> [OPTIONS]`, description: groups[said]?.description ?? "", sections });
+  return `${shown}\n\n${s.dim(`Each command says more: noclick ${said} <command> --help`)}`;
 }
 
 export function runHelp(io: Io, values: Values): number {
@@ -386,7 +413,7 @@ export function runHelp(io: Io, values: Values): number {
     groups = grouped(rows);
   } else {
     const areas = [...spec.areas()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    groups = [rows, areas.map(([area, ops]) => [`noclick ${area}`, `${ops.length} API operations`] as [string, string])];
+    groups = [rows, areas.map(([area, ops]) => [`noclick ${area}`, operations(ops.length)] as [string, string])];
   }
   for (const line of listing(groups, style.OUT.width(), style.OUT)) io.out(line);
   io.out("Details: noclick <command> --help; every command as JSON: noclick help --json");

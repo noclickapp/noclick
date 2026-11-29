@@ -7,6 +7,7 @@ from __future__ import annotations
 import difflib
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from .commands import operations
 from .style import Style, clip
 
 PLAIN = Style()
@@ -24,7 +25,7 @@ SECTIONS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("Teach", ("docs", "skill", "mcp")),
 )
 AREAS = ("<area> <operation>",
-         "Every /v1 operation; noclick --help --all lists the areas, noclick <area> --help its operations.")
+         "Every /v1 operation (noclick --help --all lists areas).")
 
 FIRST: Tuple[Tuple[str, str], ...] = (
     ("noclick login", "Sign in from a browser (or noclick setup <code>, with a code from the console's Quickstart)."),
@@ -234,7 +235,7 @@ def commands(summaries: Dict[str, str], areas: Optional[Dict[str, int]], s: Styl
             if areas is None:
                 lines += _rows([AREAS], width, s)
             else:
-                lines += _rows(((area, f"{count} API operation{'' if count == 1 else 's'}: noclick {area} --help lists them.")
+                lines += _rows(((area, f"{operations(count)}: noclick {area} --help lists them.")
                                 for area, count in sorted(areas.items())), width, s)
         lines.append("")
     return "\n".join(lines).rstrip()

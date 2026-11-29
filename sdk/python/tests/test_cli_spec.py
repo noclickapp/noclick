@@ -278,7 +278,7 @@ def test_a_command_is_named_for_what_it_does_and_its_old_name_still_runs_it(monk
     assert capsys.readouterr().out.startswith("noclick usage charges   (usage_charges_create)")
     assert cli.main(["usage"]) == 0
     listed = capsys.readouterr().out
-    assert "noclick usage charges " in listed and "charges-create" not in listed
+    assert "\n  charges " in listed and "charges-create" not in listed
     with pytest.raises(SystemExit):
         cli.main(["usage", "chargez"])
     assert "Did you mean: usage charges?" in capsys.readouterr().err

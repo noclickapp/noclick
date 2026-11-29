@@ -13,10 +13,11 @@ import { asUser } from "../scope.ts";
 import { VERSION } from "../version.ts";
 import { type ArgSpec, type FlagSpec, type Values, UsageError, parse } from "./args.ts";
 import { commandScreen, invocation, screen, usageOf } from "./helpscreen.ts";
-import { commandsFor, runApi, runDescribe, runHelp, runOperation } from "./commands.ts";
+import { commandsFor, groupScreen, runApi, runDescribe, runHelp, runOperation } from "./commands.ts";
 import * as output from "./output.ts";
 import type { Io } from "./output.ts";
 import { host } from "./host.ts";
+import { forgetKeychain } from "./keychain.ts";
 import { forTheTerminal } from "./said.ts";
 import { find as findLink } from "./link.ts";
 import * as screens from "./screens.ts";
@@ -170,6 +171,7 @@ async function run(argv: string[], given: Io, options: { signIn?: (profile: stri
   // A note for a person (stderr) reads as what it is: a check for what's done, an arrow for a step, the rest dim.
   const io: Io = style.ERR.on ? { ...given, err: (line) => given.err(style.ERR.note(line)) } : given;
   const signIn = options.signIn ?? signInWith;
+  forgetKeychain(); // each command looks at the OS keychain afresh, once
   const spec = load();
   let flagged: string | undefined;
   const rest = [...argv];
@@ -227,8 +229,11 @@ async function run(argv: string[], given: Io, options: { signIn?: (profile: stri
       if (!rest.slice(2).some((w) => w === "-h" || w === "--help")) signIn(profile);
       return await runOperation(io, op, rest.slice(2));
     }
-    if (spec.areas().has(area!) && (!name || name.startsWith("-"))) return runHelp(io, { words: [area!] });
-    if (isGroup(words)) return runHelp(io, { words });
+    const group = spec.areas().has(area!) && (!name || name.startsWith("-")) ? [area!] : isGroup(words) ? words : null;
+    if (group) {
+      io.out(groupScreen(group, style.OUT));
+      return output.OK;
+    }
     return unknownCommand(io, words);
   } catch (err) {
     if (err instanceof NoClickError) {

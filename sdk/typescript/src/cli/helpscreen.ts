@@ -67,7 +67,7 @@ export function screen(s: Style, help: HelpScreen): string {
 export function invocation(flag: Flag): string {
   const names = flag.short ? `${flag.short}, ${flag.flag}` : flag.flag;
   if (flag.type === "bool") return names;
-  const value = flag.choices?.length ? `{${flag.choices.join(",")}}` : (flag.metavar ?? flag.dest.toUpperCase());
+  const value = flag.metavar ?? (flag.choices?.length ? `{${flag.choices.join(",")}}` : flag.dest.toUpperCase());
   return "const" in flag ? `${names} [${value}]` : `${names} ${value}`;
 }
 
@@ -89,7 +89,7 @@ export function globalFlags(globals: Flag[]): [string, string][] {
 /** A curated command's help, from the manifest: what the Python CLI's `helpscreen.command_screen` draws for it. */
 export function commandScreen(command: Command, globals: Flag[], s: Style): string {
   return screen(s, {
-    usage: usageOf(command), description: command.summary,
+    usage: usageOf(command), description: command.description ?? command.summary,
     sections: [
       ["Arguments", command.args.map((a) => [a.metavar ?? a.name, a.help ?? ""] as [string, string])],
       ["Options", command.flags.map((f) => [invocation(f), f.help ?? ""] as [string, string])],

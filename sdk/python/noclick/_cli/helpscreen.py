@@ -92,8 +92,8 @@ def invocation(flag: Dict[str, Any]) -> str:
     names = f"{flag['short']}, {flag['flag']}" if flag.get("short") else flag["flag"]
     if flag["type"] == "bool":
         return names
-    value = ("{" + ",".join(str(c) for c in flag["choices"]) + "}" if flag.get("choices")
-             else flag.get("metavar") or flag["dest"].upper())
+    value = flag.get("metavar") or ("{" + ",".join(str(c) for c in flag["choices"]) + "}" if flag.get("choices")
+                                    else flag["dest"].upper())
     return f"{names} [{value}]" if "const" in flag else f"{names} {value}"
 
 
@@ -118,7 +118,8 @@ def global_flags(globals_: Sequence[Dict[str, Any]]) -> List[Tuple[str, str]]:
 
 def command_screen(command: Dict[str, Any], globals_: Sequence[Dict[str, Any]], s: Style) -> str:
     """A curated command's help, from the manifest: what ``helpscreen.ts`` draws for it."""
-    return render(s, usage=usage_of(command), description=command.get("summary", ""), sections=(
+    description = command.get("description") or command.get("summary", "")
+    return render(s, usage=usage_of(command), description=description, sections=(
         ("Arguments", [(a.get("metavar") or a["name"], a.get("help", "")) for a in command["args"]]),
         ("Options", [(invocation(f), f.get("help", "")) for f in command["flags"]]),
         ("Global flags", global_flags(globals_)),

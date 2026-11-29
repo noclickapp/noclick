@@ -142,7 +142,7 @@ def cmd_mcp(args: argparse.Namespace) -> int:
 def register(kit: Any) -> None:
     docs = kit.command(kit.commands, "docs", cmd_docs,
                        "Print a guide as Markdown (no key needed), list them, or search every doc.",
-                       auth=False, parents=[kit.as_json])
+                       auth=False, parents=[kit.as_json], brief="Read, list or search NoClick's guides.")
     docs.add_argument("topic", nargs="?", help="A doc's id or a guide's name (apps, databases, cli...).")
     docs.add_argument("--search", metavar="WORDS", help="Search the guides, skills, reference and API.")
     docs.add_argument("--kind", choices=("guide", "skill", "reference", "example", "event", "api"),
@@ -150,10 +150,11 @@ def register(kit: Any) -> None:
     docs.add_argument("--limit", type=int, default=10, help="With --search: at most this many (default 10).")
     skill = kit.command(kit.commands, "skill", cmd_skill,
                         "Print a skill, a task's playbook, as Markdown (no key needed), or list them.",
-                        auth=False, parents=[kit.as_json])
+                        auth=False, parents=[kit.as_json], brief="Print a task's playbook, or list them.")
     skill.add_argument("name", nargs="?", help="The skill's name, like ship-an-app.")
     mcp = kit.command(kit.commands, "mcp", cmd_mcp,
-                      "Print, or --install, NoClick's MCP server for a coding agent's harness.", auth=False)
+                      "Print, or --install, NoClick's MCP server for a coding agent's harness.", auth=False,
+                      brief="Add NoClick's MCP server to a coding agent.")
     mcp.add_argument("harness", nargs="?", choices=("claude", "codex", "cursor"),
                      help="Claude Code (.mcp.json here), Codex (~/.codex/config.toml) or Cursor (.cursor/mcp.json "
                           "here); none prints the server's URL and how it signs in.")
