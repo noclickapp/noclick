@@ -148,6 +148,43 @@ test("a command is named for what it does, and its old name still runs it", asyn
   assert.ok(io.stderr.join("\n").includes("Did you mean: usage charges?"));
 });
 
+test("in every area, an argument naming something that has a name takes the name, read from its list", async () => {
+  // What the CLI guide promises (noclick machines get build-box): each generated read whose path names things by
+  // their ids takes their names instead, each read from its list (its parent's id first).
+  const spec = load();
+  const named = spec.operations.filter((op) => {
+    const path = op.params.filter((p) => p.in === "path");
+    return op.method === "GET" && path.length > 0 && path.every((p) => p.lookup) && !spec.shadowed(op)
+      && !op.params.some((p) => p.in !== "path" && p.required);
+  });
+  assert.ok(named.some((op) => op.area === "machines" && op.command === "get") && named.length > 50);
+  for (const op of named) {
+    const { api } = setup();
+    const ids: Record<string, string> = {};
+    const words: string[] = [];
+    const lists: { route: ReturnType<typeof api.on>; name: string; query?: string }[] = [];
+    op.params.filter((p) => p.in === "path").forEach((param, i) => {
+      const lookup = param.lookup!;
+      const made = `3b9e2c71-4f0d-4a68-9c15-7e2a8d1f6b${50 + i}`;
+      let listed = spec.named(lookup.list)!.path;
+      for (const parent of spec.named(lookup.list)!.params.filter((p) => p.in === "path")) listed = listed.replace(`{${parent.name}}`, ids[parent.name]!);
+      const name = `my ${lookup.noun}`;
+      const route = api.on("GET", listed, json({ object: "list", data: [{ id: made, name: `${name} 2` }, { id: made, name }], next_cursor: null }));
+      lists.push({ route, name, query: lookup.query });
+      ids[param.name] = made;
+      words.push(name);
+    });
+    let path = op.path;
+    for (const [key, value] of Object.entries(ids)) path = path.replace(`{${key}}`, value);
+    const got = api.on("GET", path, json({ object: "thing", id: "found" }));
+    const io = captured();
+    assert.equal(await main([op.area, op.command, ...words, "--json"], io, signedIn), OK, `${op.area} ${op.command}: ${io.stderr.join(" ")}`);
+    assert.equal(got.count, 1, `${op.area} ${op.command}`);
+    for (const { route, name, query } of lists) if (query) assert.equal(route.last.query.get(query), name);
+    assert.equal(JSON.parse(io.stdout.join("\n")).id, "found");
+  }
+});
+
 test("a name given for an id is read from its list", async () => {
   const { api } = setup();
   const machine = (id: string, name: string, status = "running") => ({ object: "machine", id, name, status });

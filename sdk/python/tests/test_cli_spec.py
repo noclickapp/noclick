@@ -284,6 +284,41 @@ def test_a_command_is_named_for_what_it_does_and_its_old_name_still_runs_it(monk
     assert "Did you mean: usage charges?" in capsys.readouterr().err
 
 
+def _named_commands():
+    """Every generated command that reads something by the names of what its path names (each with a list of its
+    names, read parent first): its area's ``get`` and the reads under it. Commands needing a flag are left out."""
+    for op in load().operations:
+        path = [p for p in op["params"] if p["in"] == "path"]
+        flags = [p for p in op["params"] if p["in"] != "path" and p.get("required")]
+        if op["method"] == "GET" and path and all(p.get("lookup") for p in path) and not flags and not shadowed(op):
+            yield op
+
+
+@pytest.mark.parametrize("op", list(_named_commands()), ids=lambda op: f"{op['area']} {op['command']}")
+def test_every_argument_that_names_something_takes_its_name(home, api, capsys, op):
+    """What the CLI guide promises (noclick machines get build-box): in every area, each argument naming a thing
+    that has a name takes the name, read from that thing's list, its parent's id first."""
+    spec, ids, words = load(), {}, []
+    for i, param in enumerate(p for p in op["params"] if p["in"] == "path"):
+        lookup, made = param["lookup"], f"3b9e2c71-4f0d-4a68-9c15-7e2a8d1f6b{50 + i}"
+        listing = spec.named(lookup["list"])
+        listed = listing["path"]
+        for parent in (p for p in listing["params"] if p["in"] == "path"):
+            listed = listed.replace("{" + parent["name"] + "}", ids[parent["name"]])
+        name = f"my {lookup['noun']}"
+        api.get(listed, params={lookup["query"]: name} if lookup.get("query") else None).respond(json={
+            "object": "list", "data": [{"id": made, "name": f"{name} 2"}, {"id": made, "name": name}],
+            "next_cursor": None})
+        ids[param["name"]] = made
+        words.append(name)
+    path = op["path"]
+    for key, value in ids.items():
+        path = path.replace("{" + key + "}", value)
+    got = api.get(path).respond(json={"object": "thing", "id": "found"})
+    assert cli.main([op["area"], op["command"], *words, "--json"]) == output.OK, capsys.readouterr().err
+    assert got.called and json.loads(capsys.readouterr().out)["id"] == "found"
+
+
 def test_a_name_given_for_an_id_is_read_from_its_list(home, api, capsys):
     machines = api.get("/v1/machines", params={"name": "build box"}).respond(json={"object": "list", "data": [
         {"object": "machine", "id": AGENT, "name": "build box", "status": "running"},
