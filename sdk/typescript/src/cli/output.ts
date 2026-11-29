@@ -80,9 +80,15 @@ export const processIo: Io = {
   out: (line) => process.stdout.write(`${line}\n`),
   write: (data) => process.stdout.write(data),
   err: (line) => process.stderr.write(`${line}\n`),
-  terminal: () => ({ out: Boolean(process.stdout.isTTY), err: Boolean(process.stderr.isTTY), columns: process.stdout.columns || 100 }),
+  terminal: () => ({ out: Boolean(process.stdout.isTTY), err: Boolean(process.stderr.isTTY), columns: terminalColumns() }),
   errWrite: (text) => process.stderr.write(text),
 };
+
+/** The width output wraps to, as the Python CLI's `shutil.get_terminal_size`: COLUMNS, else the terminal's, else 100. */
+export function terminalColumns(env: Record<string, string | undefined> = process.env, tty: number | undefined = process.stdout.columns): number {
+  const set = Number(env.COLUMNS);
+  return Number.isInteger(set) && set > 0 ? set : tty || 100;
+}
 
 /** A size as a person reads it (1.8 GB), as the Python CLI's `output.size`. */
 export function size(n: number): string {

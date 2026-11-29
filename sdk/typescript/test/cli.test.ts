@@ -385,6 +385,15 @@ test("at a terminal it is styled; piped, or told not to, it prints plain text", 
   }
 });
 
+test("output wraps to COLUMNS when it's set, as the Python CLI does, else the terminal's width, else 100", async () => {
+  const { terminalColumns } = await import("../src/cli/output.ts");
+  assert.equal(terminalColumns({ COLUMNS: "60" }, undefined), 60);
+  assert.equal(terminalColumns({ COLUMNS: "60" }, 132), 60);
+  assert.equal(terminalColumns({}, 132), 132);
+  assert.equal(terminalColumns({}, undefined), 100);
+  for (const unusable of ["", "0", "-5", "8.5", "wide"]) assert.equal(terminalColumns({ COLUMNS: unusable }, 90), 90);
+});
+
 for (const columns of [80, 120]) {
   test(`a table fits ${columns} columns, cutting prose before ids`, async () => {
     const { Style, visible } = await import("../src/cli/style.ts");
