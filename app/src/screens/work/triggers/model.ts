@@ -167,6 +167,8 @@ export function whenOf(item: TriggerItem, names: Names): string {
             return `When ${platformEvent(text(s, 'type'))?.when ?? text(s, 'type')}`;
         case 'queue':
             return `When something lands on my “${text(s, 'queue')}” queue`;
+        case 'listener':
+            return `When my “${text(s, 'name')}” listener sees something change`;
         case 'email':
             return `When ${text(s, 'senders') === 'owner' ? 'you email' : 'someone emails'} ${text(s, 'address') || 'my inbox'}`;
         case 'call':

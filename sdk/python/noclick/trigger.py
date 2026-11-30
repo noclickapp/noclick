@@ -23,17 +23,20 @@ continue one conversation, and the turn's operation records the key as
 
 from __future__ import annotations
 
+import hashlib
 import json
+import posixpath
 from dataclasses import dataclass, field as dc_field
 from typing import Any, Dict, List, Optional
 
 from ._object import compact, parse_time
 from .connection import Connection
 from .cron import Cron
+from .listener import ListenerStatus
 from .queues import Queue
 
 # The kinds your code defines; ``email`` and ``call`` come from an inbox or a number.
-DEFINED_KINDS = ("cron", "webhook", "event", "platform", "queue")
+DEFINED_KINDS = ("cron", "webhook", "event", "platform", "queue", "listener")
 
 
 @dataclass(frozen=True)
@@ -266,6 +269,115 @@ class OnQueue:
                 **compact(message=self.message, conversation=self.conversation)}
 
 
+class Listener:
+    """A script NoClick runs that wakes the agent when something changes: something no app's webhook tells
+    NoClick about (a mailbox, a price stream, a page, a feed). Its code is ``files`` (a path in its folder to the
+    file's text) or a ``repo`` of yours (the folder ``path`` in it, at ``ref``), run with ``command`` in its folder.
+
+    With ``every_minutes`` it's **recurring**: every 1 to 30 minutes or 1 to 24 hours it runs once in a NoClick
+    sandbox (Python and Node, the network open), up to ``timeout_s`` (120 by default), billed by the second as any
+    sandbox. With ``always_on=True`` it keeps running on one of your machines (holding a connection open: IMAP IDLE,
+    a WebSocket, MQTT); NoClick picks the least busy one, restarts the script if it dies, and moves it when that
+    machine goes away. ``machine`` pins it there (it then never moves, and stops if that machine is removed).
+
+    It's handed, in its environment, ``NOCLICK_WAKE_URL``, ``NOCLICK_CURSOR_URL`` and ``NOCLICK_LISTENER_TOKEN``,
+    and the keys of its ``secrets`` (your secrets, by name or ``Secret``); nothing else of your account's. It
+    wakes the agent with ``POST $NOCLICK_WAKE_URL`` (``Authorization: Bearer $NOCLICK_LISTENER_TOKEN``, a JSON body
+    of what changed; ``NoClick-Dedupe-Key`` makes a repeat a no-op), at most 20 times in 5 minutes, and keeps its
+    place with ``GET``/``PUT $NOCLICK_CURSOR_URL`` (``{"cursor": ...}``). ``message`` and ``conversation`` work as an
+    ``OnWebhook``'s.
+
+    Usage:
+        Check Hacker News for posts about you every 15 minutes, waking the agent only for new ones::
+
+            watcher = '''
+            import json, os, urllib.request
+            def call(method, url, body=None):
+                request = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
+                    headers={"Authorization": "Bearer " + os.environ["NOCLICK_LISTENER_TOKEN"],
+                             "Content-Type": "application/json"})
+                return json.load(urllib.request.urlopen(request))
+            seen = call("GET", os.environ["NOCLICK_CURSOR_URL"])["cursor"] or 0
+            hits = json.load(urllib.request.urlopen(
+                "https://hn.algolia.com/api/v1/search_by_date?query=acme&tags=story"))["hits"]
+            new = [h for h in hits if h["created_at_i"] > seen]
+            if new:
+                call("POST", os.environ["NOCLICK_WAKE_URL"], {"posts": [h["title"] for h in new]})
+                call("PUT", os.environ["NOCLICK_CURSOR_URL"], {"cursor": max(h["created_at_i"] for h in new)})
+            '''
+            scout = noclick.Agent.from_name("scout")
+            scout.add_trigger(noclick.Listener("hn", every_minutes=15, command="python3 watch.py",
+                                               files={"watch.py": watcher}, message="New posts mention us."))
+
+        Keep a mailbox open on one of your machines, its code in a repo::
+
+            triage = noclick.Agent.from_name("inbox-triage")
+            triage.add_trigger(noclick.Listener("inbox", always_on=True, command="python3 idle.py",
+                                                repo="listeners", path="inbox", secrets=["imap"]))
+    """
+
+    name: str
+    command: str
+    files: Optional[Dict[str, str]]
+    repo: Any
+    path: Optional[str]
+    ref: Optional[str]
+    every_minutes: Optional[int]
+    always_on: bool
+    machine: Any
+    secrets: List[Any]
+    timeout_s: Optional[int]
+    message: Optional[str]
+    conversation: Optional[str]
+
+    def __init__(
+        self, name: str, *, command: str, files: Optional[Dict[str, str]] = None, repo: Any = None,
+        path: Optional[str] = None, ref: Optional[str] = None, every_minutes: Optional[int] = None,
+        always_on: bool = False, machine: Any = None, secrets: Optional[List[Any]] = None,
+        timeout_s: Optional[int] = None, message: Optional[str] = None, conversation: Optional[str] = None,
+    ) -> None:
+        if (every_minutes is None) == (not always_on):
+            raise ValueError("A Listener runs every_minutes=N (recurring) or always_on=True: give one of them")
+        if (files is None) == (repo is None):
+            raise ValueError("A Listener's code is files= (inline) or repo= (a repo of yours): give one of them")
+        if machine is not None and not always_on:
+            raise ValueError("machine= pins an always_on listener; a recurring one runs in a NoClick sandbox")
+        if (path is not None or ref is not None) and repo is None:
+            raise ValueError("path= and ref= name where a repo's code is: pass repo= too")
+        self.name, self.command, self.files = name, command, dict(files) if files is not None else None
+        self.repo, self.path, self.ref = repo, path, ref
+        self.every_minutes, self.always_on, self.machine = every_minutes, always_on, machine
+        self.secrets = list(secrets or [])
+        self.timeout_s = timeout_s if timeout_s is not None or always_on else LISTENER_TIMEOUT_S
+        self.message, self.conversation = message, conversation
+
+    def __repr__(self) -> str:
+        how = "always_on=True" if self.always_on else f"every_minutes={self.every_minutes!r}"
+        return f"Listener({self.name!r}, {how})"
+
+    async def _wire_async(self) -> Dict[str, Any]:
+        from ._object import ref_id
+
+        body: Dict[str, Any] = {"kind": "listener", "name": self.name,
+                                "run": "always_on" if self.always_on else "recurring", "command": self.command}
+        if self.files is not None:
+            body["files"] = self.files
+        else:
+            body["repo"] = {"repo": await ref_id(self.repo), **compact(path=self.path, ref=self.ref)}
+        if self.secrets:
+            body["secrets"] = [s if isinstance(s, str) else s._known("name") or (await s._ensure())["name"]
+                               for s in self.secrets]
+        if self.always_on:
+            body.update(compact(machine=await ref_id(self.machine)))
+        else:
+            body.update(every_minutes=self.every_minutes, timeout_s=self.timeout_s)
+        return {**body, **compact(message=self.message, conversation=self.conversation)}
+
+
+# How long a recurring listener's run may take when it names no timeout_s.
+LISTENER_TIMEOUT_S = 120
+
+
 @dataclass(frozen=True)
 class AgentTrigger:
     """One thing that wakes an agent, as ``agent.triggers()`` reads it.
@@ -324,6 +436,8 @@ class AgentTrigger:
     # ``groups``, ``status`` (``connected``, ``pending``, ``disconnected`` or ``missing``), and ``problem`` and
     # ``remedy`` while it isn't linked. None for other kinds.
     summary: Optional[Dict[str, Any]] = None
+    # A listener's: where it runs, its state and why, where it moved from, its last run (None for other kinds).
+    listener: Optional[ListenerStatus] = None
 
     @classmethod
     def _from(cls, raw: Dict[str, Any]) -> "AgentTrigger":
@@ -336,6 +450,7 @@ class AgentTrigger:
             set_by=dict(raw.get("set_by") or {"kind": "person", "agent_id": None}),
             read_only=raw.get("read_only") is True, actions=list(raw.get("actions") or []),
             title=raw.get("title"), summary=raw.get("summary"),
+            listener=ListenerStatus._from(raw["listener"]) if raw.get("listener") else None,
         )
 
     @property
@@ -352,10 +467,19 @@ async def trigger_wire(trigger: Any) -> Dict[str, Any]:
         return {"kind": "cron", **trigger._wire()}
     if isinstance(trigger, (OnWebhook, OnPlatformEvent)):
         return trigger._wire()
-    if isinstance(trigger, (OnEvent, OnQueue)):
+    if isinstance(trigger, (OnEvent, OnQueue, Listener)):
         return await trigger._wire_async()
-    raise TypeError(
-        f"A trigger is a noclick.Cron, OnWebhook, OnEvent, OnPlatformEvent or OnQueue, not {type(trigger).__name__}")
+    raise TypeError(f"A trigger is a noclick.Cron, OnWebhook, OnEvent, OnPlatformEvent, OnQueue or Listener, not "
+                    f"{type(trigger).__name__}")
+
+
+def as_shown(definition: Dict[str, Any]) -> Dict[str, Any]:
+    """A definition as the agent's trigger shows it: a listener's files as each one's sha256."""
+    files = definition.get("files")
+    if definition.get("kind") != "listener" or not isinstance(files, dict):
+        return definition
+    return {**definition, "files": {posixpath.normpath(p): hashlib.sha256(t.encode()).hexdigest()
+                                    for p, t in sorted(files.items())}}
 
 
 def spec_key(spec: Dict[str, Any]) -> str:
@@ -364,6 +488,7 @@ def spec_key(spec: Dict[str, Any]) -> str:
 
 
 def named_by(spec: Dict[str, Any]) -> str:
-    """Which of an agent's triggers a definition names: a webhook by its name, unique on an agent; any other by
-    its whole definition (``spec_key``)."""
-    return spec_key({"kind": "webhook", "name": spec.get("name")} if spec.get("kind") == "webhook" else spec)
+    """Which of an agent's triggers a definition names: a webhook or a listener by its name, unique on an agent; any
+    other by its whole definition (``spec_key``)."""
+    named = spec.get("kind") in ("webhook", "listener")
+    return spec_key({"kind": spec.get("kind"), "name": spec.get("name")} if named else spec)

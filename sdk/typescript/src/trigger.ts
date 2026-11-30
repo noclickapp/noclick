@@ -20,8 +20,10 @@
 
 import { Connection } from "./connection.ts";
 import type { Cron } from "./cron.ts";
-import { compact, parseTime, str } from "./object.ts";
-import type { JsonObject } from "./object.ts";
+import { toListenerStatus } from "./listener.ts";
+import type { ListenerStatus } from "./listener.ts";
+import { compact, parseTime, refId, str } from "./object.ts";
+import type { ApiObject, JsonObject } from "./object.ts";
 import { Queue } from "./queue.ts";
 
 /**
@@ -179,8 +181,141 @@ export class OnQueue {
   }
 }
 
-/** What an agent's `triggers` take: a schedule, a webhook, an app event or a queue. */
-export type TriggerDefinition = Cron | OnWebhook | OnEvent | OnPlatformEvent | OnQueue;
+/**
+ * A script NoClick runs that wakes the agent when something changes: something no app's webhook tells NoClick about
+ * (a mailbox, a price stream, a page, a feed). Its code is `files` (a path in its folder to the file's text) or a
+ * `repo` of yours (the folder `path` in it, at `ref`), run with `command` in its folder.
+ *
+ * With `everyMinutes` it's recurring: every 1 to 30 minutes or 1 to 24 hours it runs once in a NoClick sandbox
+ * (Python and Node, the network open), up to `timeoutS` (120 by default), billed by the second as any sandbox. With
+ * `alwaysOn: true` it keeps running on one of your machines (holding a connection open: IMAP IDLE, a WebSocket,
+ * MQTT); NoClick picks the least busy one, restarts the script if it dies, and moves it when that machine goes away.
+ * `machine` pins it there (it then never moves, and stops if that machine is removed).
+ *
+ * It's handed, in its environment, `NOCLICK_WAKE_URL`, `NOCLICK_CURSOR_URL` and `NOCLICK_LISTENER_TOKEN`, and the
+ * keys of its `secrets` (your secrets, by name or `Secret`); nothing else of your account's. It wakes the agent with
+ * `POST $NOCLICK_WAKE_URL` (`Authorization: Bearer $NOCLICK_LISTENER_TOKEN`, a JSON body of what changed;
+ * `NoClick-Dedupe-Key` makes a repeat a no-op), at most 20 times in 5 minutes, and keeps its place with `GET`/`PUT
+ * $NOCLICK_CURSOR_URL` (`{"cursor": ...}`). `message` and `conversation` work as an `OnWebhook`'s.
+ *
+ *     await scout.addTrigger(new Listener("hn", {
+ *       everyMinutes: 15, command: "python3 watch.py", files: { "watch.py": watcher }, message: "New posts mention us.",
+ *     }));
+ *     await triage.addTrigger(new Listener("inbox", {
+ *       alwaysOn: true, command: "python3 idle.py", repo: "listeners", path: "inbox", secrets: ["imap"],
+ *     }));
+ */
+export class Listener {
+  readonly name: string;
+  readonly command: string;
+  readonly files: Record<string, string> | null;
+  readonly repo: string | ApiObject | null;
+  readonly path: string | null;
+  readonly ref: string | null;
+  readonly everyMinutes: number | null;
+  readonly alwaysOn: boolean;
+  readonly machine: string | ApiObject | null;
+  readonly secrets: (string | ApiObject)[];
+  readonly timeoutS: number | null;
+  readonly message: string | null;
+  readonly conversation: string | null;
+
+  constructor(name: string, options: ListenerOptions) {
+    const alwaysOn = options.alwaysOn === true;
+    if ((options.everyMinutes === undefined) === !alwaysOn) {
+      throw new TypeError("A Listener runs everyMinutes (recurring) or alwaysOn: give one of them");
+    }
+    if ((options.files === undefined) === (options.repo === undefined)) {
+      throw new TypeError("A Listener's code is files (inline) or repo (a repo of yours): give one of them");
+    }
+    if (options.machine !== undefined && !alwaysOn) {
+      throw new TypeError("machine pins an alwaysOn listener; a recurring one runs in a NoClick sandbox");
+    }
+    this.name = name;
+    this.command = options.command;
+    this.files = options.files ? { ...options.files } : null;
+    this.repo = options.repo ?? null;
+    this.path = options.path ?? null;
+    this.ref = options.ref ?? null;
+    this.everyMinutes = options.everyMinutes ?? null;
+    this.alwaysOn = alwaysOn;
+    this.machine = options.machine ?? null;
+    this.secrets = [...(options.secrets ?? [])];
+    this.timeoutS = options.timeoutS ?? (alwaysOn ? null : LISTENER_TIMEOUT_S);
+    this.message = options.message ?? null;
+    this.conversation = options.conversation ?? null;
+  }
+
+  /** @internal */
+  async toWire(): Promise<JsonObject> {
+    const body: JsonObject = {
+      kind: "listener", name: this.name, run: this.alwaysOn ? "always_on" : "recurring", command: this.command,
+    };
+    if (this.files) body.files = this.files;
+    else body.repo = { repo: (await refId(this.repo ?? undefined)) ?? null, ...compact({ path: this.path, ref: this.ref }) };
+    if (this.secrets.length) {
+      body.secrets = await Promise.all(this.secrets.map(async (s) => {
+        if (typeof s === "string") return s;
+        const known = s._known("name");
+        return typeof known === "string" ? known : String((await s._ensure()).name);
+      }));
+    }
+    if (this.alwaysOn) Object.assign(body, compact({ machine: (await refId(this.machine ?? undefined)) ?? null }));
+    else Object.assign(body, { every_minutes: this.everyMinutes, timeout_s: this.timeoutS });
+    return { ...body, ...compact({ message: this.message, conversation: this.conversation }) };
+  }
+}
+
+/** How long a recurring listener's run may take when it names no `timeoutS`. */
+export const LISTENER_TIMEOUT_S = 120;
+
+/** What a `Listener` is defined with. */
+export interface ListenerOptions {
+  /** What runs, in its folder: `python3 watch.py`. */
+  command: string;
+  /** Its code inline: a path in its folder to the file's text (100 files, 1 MB in all). */
+  files?: Record<string, string>;
+  /** Its code from a repo of yours (a `Repo`, its id or name), the folder `path` in it at `ref`. */
+  repo?: string | ApiObject;
+  path?: string;
+  ref?: string;
+  /** Recurring: how often it runs (1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30 minutes, or 1 to 24 hours in minutes). */
+  everyMinutes?: number;
+  /** Always on: it keeps running on one of your machines. */
+  alwaysOn?: boolean;
+  /** An always-on one's machine (a `Machine`, its id or name): pinned there. */
+  machine?: string | ApiObject;
+  /** Your secrets (by name, or `Secret`s) whose keys its script is given. */
+  secrets?: (string | ApiObject)[];
+  /** How long one recurring run may take, 10 to 900 seconds. */
+  timeoutS?: number;
+  message?: string;
+  conversation?: string;
+}
+
+/**
+ * @internal A definition as the agent's trigger shows it: a listener's files as each one's sha256, so code that set
+ * it up tells unchanged code from changed code.
+ */
+export async function asShown(definition: JsonObject): Promise<JsonObject> {
+  const files = definition.files;
+  if (definition.kind !== "listener" || !files || typeof files !== "object" || Array.isArray(files)) return definition;
+  const digests: JsonObject = {};
+  for (const path of Object.keys(files).sort()) {
+    const bytes = new TextEncoder().encode(String((files as JsonObject)[path]));
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    digests[normalPath(path)] = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return { ...definition, files: digests };
+}
+
+/** A relative path with `.` and empty segments taken out, as the API keeps a listener's files. */
+function normalPath(path: string): string {
+  return path.split("/").filter((part) => part && part !== ".").join("/");
+}
+
+/** What an agent's `triggers` take: a schedule, a webhook, an app event, a queue or a listener. */
+export type TriggerDefinition = Cron | OnWebhook | OnEvent | OnPlatformEvent | OnQueue | Listener;
 
 /** What `agent.updateTrigger` changes; `null` clears `message`, `conversation` or `filters`. */
 export interface TriggerChanges {
@@ -197,10 +332,13 @@ export interface TriggerChanges {
    * every agent in it). It's the channel's, so every agent in it hears it that way; your key needs `channels`.
    */
   mode?: "mentions" | "all";
+  /** A listener's new definition, of the same name and kind: its code, secrets, schedule or machine, all of it. */
+  listener?: Listener;
 }
 
 export type AgentTriggerKind =
-  "cron" | "webhook" | "event" | "platform" | "queue" | "email" | "call" | "approval" | "app" | "channel" | "routine";
+  "cron" | "webhook" | "event" | "platform" | "queue" | "listener" | "email" | "call" | "approval" | "app" | "channel"
+  | "routine";
 
 /**
  * What makes a trigger that isn't live wake its agent again: `resume_agent` (`agent.resume()`), `resume`
@@ -243,7 +381,8 @@ export interface TriggerSetBy {
 export type TriggerAction = "pause" | "resume" | "test" | "update" | "remove";
 
 /** The kinds an agent's definition (`triggers=`) owns; `email` and `call` are set on the inbox or number. */
-export const DEFINED_TRIGGER_KINDS: ReadonlySet<string> = new Set(["cron", "webhook", "event", "platform", "queue"]);
+export const DEFINED_TRIGGER_KINDS: ReadonlySet<string> = new Set(["cron", "webhook", "event", "platform", "queue",
+                                                                   "listener"]);
 
 /**
  * One thing that wakes an agent, as `agent.triggers()` reads it. `kind` is `cron`, `webhook`, `event`,
@@ -272,6 +411,8 @@ export interface AgentTrigger {
   title: string | null;
   /** What an app event hears through; null for other kinds. */
   summary: TriggerSummary | null;
+  /** A listener's: where it runs, its state and why, where it moved from, its last run (null for other kinds). */
+  listener: ListenerStatus | null;
   status: "active" | "paused" | "error";
   /** The URL a webhook trigger listens at (null for other kinds). */
   url: string | null;
@@ -305,6 +446,7 @@ export function toAgentTrigger(raw: JsonObject): AgentTrigger {
     spec: raw.spec && typeof raw.spec === "object" ? { ...(raw.spec as JsonObject) } : {},
     title: str(raw.title),
     summary: toTriggerSummary(raw.summary),
+    listener: raw.listener && typeof raw.listener === "object" ? toListenerStatus(raw.listener as JsonObject) : null,
     status: (str(raw.status) ?? "active") as AgentTrigger["status"],
     url: str(raw.url),
     nextRun: parseTime(raw.next_run),
@@ -357,5 +499,5 @@ export function triggerKey(spec: JsonObject): string {
  * by its whole definition (`triggerKey`).
  */
 export function namedBy(spec: JsonObject): string {
-  return triggerKey(spec.kind === "webhook" ? { kind: "webhook", name: spec.name } : spec);
+  return triggerKey(spec.kind === "webhook" || spec.kind === "listener" ? { kind: spec.kind, name: spec.name } : spec);
 }

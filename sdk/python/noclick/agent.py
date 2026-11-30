@@ -27,7 +27,7 @@ from .operation import Operation, register_result
 from .sandbox import network_wire
 from .secret import secret_ids, secret_refs
 from .terminal import Terminal
-from .trigger import DEFINED_KINDS, AgentTrigger, named_by, spec_key, trigger_wire
+from .trigger import DEFINED_KINDS, AgentTrigger, Listener, as_shown, named_by, spec_key, trigger_wire
 from .volume import volume_ids, volume_refs
 from .memory import memory_links, memory_refs
 from .skill import skill_links, skill_refs
@@ -2256,7 +2256,7 @@ class Agent(_Object):
     async def _converge_triggers(self, agent_id: str, definitions: Sequence[Any]) -> bool:
         """Add the triggers your code lists and the agent lacks, remove the defined ones it no longer
         lists; mail and call triggers are left alone. Whether anything changed."""
-        wanted = {spec_key(w): w for w in [await trigger_wire(t) for t in definitions]}
+        wanted = {spec_key(as_shown(w)): w for w in [await trigger_wire(t) for t in definitions]}
         response = await self._request("GET", f"/v1/agents/{agent_id}/triggers") or {}
         have = {
             spec_key({"kind": row["kind"], **(row.get("spec") or {})}): row
@@ -3650,7 +3650,7 @@ class Agent(_Object):
     @synced
     async def update_trigger(self, trigger: Any, *, cron: Optional[Cron] = None, message: Any = UNSET,
                              conversation: Any = UNSET, filters: Any = UNSET,
-                             mode: Optional[str] = None) -> AgentTrigger:
+                             mode: Optional[str] = None, listener: Optional[Listener] = None) -> AgentTrigger:
         """Change a trigger in place: it keeps its id, its history, and a webhook its URL. ``cron``, a
         ``noclick.Cron``, moves a schedule to its time in its ``tz`` at once (and changes its
         ``message`` when the ``Cron`` has one); ``message`` changes what any trigger's turn is
@@ -3658,7 +3658,9 @@ class Agent(_Object):
         conversations by (``None`` clears either); ``filters`` replaces an app event's or a NoClick
         event's filters (it hears by them from the next delivery); ``mode`` (``"mentions"`` or
         ``"all"``) changes the mode of a channel the agent sits in, for every agent in it (your key
-        needs ``channels``). A webhook's name, an event's connection and event, and a queue stay:
+        needs ``channels``); ``listener``, a ``noclick.Listener`` of the same name and kind, replaces a
+        listener's code, secrets, schedule or machine, and starts it again. A webhook's name, an event's
+        connection and event, and a queue stay:
         remove it and add another for that. ``trigger`` is an ``AgentTrigger``, its id, or the
         definition you added, as for ``remove_trigger``. Checked and registered as ``add_trigger``
         does; a paused schedule takes its new time when it resumes.
@@ -3675,12 +3677,21 @@ class Agent(_Object):
         if cron is not None and not isinstance(cron, Cron):
             raise TypeError(f"cron is a noclick.Cron, not {type(cron).__name__}")
         changes: Dict[str, Any] = dict(cron._wire()) if cron is not None else {}
+        if listener is not None:
+            if not isinstance(listener, Listener):
+                raise TypeError(f"listener is a noclick.Listener, not {type(listener).__name__}")
+            wired = await listener._wire_async()
+            # A pin left out is taken off; a recurring one's code given as files or a repo replaces the other.
+            changes.update({k: v for k, v in wired.items() if k not in ("kind", "name", "run")})
+            changes.setdefault("secrets", [])
+            if listener.always_on:
+                changes.setdefault("machine", None)
         changes.update({k: v for k, v in (("message", message), ("conversation", conversation), ("filters", filters))
                         if v is not UNSET})
         if mode is not None:
             changes["mode"] = mode
         if not changes:
-            raise ValueError("Nothing to change: pass cron=, message=, conversation=, filters= or mode=")
+            raise ValueError("Nothing to change: pass cron=, message=, conversation=, filters=, mode= or listener=")
         raw = await self._ensure()
         path = f"/v1/agents/{raw['id']}/triggers/{await self._trigger_id(trigger)}"
         return AgentTrigger._from(await self._request("PATCH", path, json=changes))

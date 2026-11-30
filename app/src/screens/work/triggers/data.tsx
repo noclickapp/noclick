@@ -3,7 +3,7 @@
 // cancel a wake-up, the fix a stopped one names), each saying what it did and reading the agent again.
 import { useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
-import { AlarmClock, AtSign, Bell, Clock, ListOrdered, Mail, Phone, ShieldCheck, Webhook, Workflow, Zap } from 'lucide-react';
+import { AlarmClock, AtSign, Bell, Clock, ListOrdered, Mail, Phone, RadioTower, ShieldCheck, Webhook, Workflow, Zap } from 'lucide-react';
 import { Agent, Connection, Cron, OnEvent, OnPlatformEvent, OnQueue, OnWebhook, type TriggerChanges, type TriggerDefinition, type JsonObject } from 'noclick';
 import { invalidateV1 } from '@/sdk/useV1';
 import { useWork } from '../context';
@@ -108,6 +108,7 @@ const GLYPH: Record<Exclude<TriggerKind, 'event'>, typeof Clock> = {
     webhook: Webhook,
     platform: Bell,
     queue: ListOrdered,
+    listener: RadioTower,
     email: Mail,
     call: Phone,
     channel: AtSign,

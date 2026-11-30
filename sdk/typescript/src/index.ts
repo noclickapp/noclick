@@ -676,6 +676,17 @@ export type {
   SetupCode,
 } from "./key.ts";
 export {
+  listeners,
+} from "./listener.ts";
+export type {
+  ListenerItem,
+  ListenerMachine,
+  ListenerMove,
+  ListenerRun,
+  ListenerStatus,
+  ListenersOptions,
+} from "./listener.ts";
+export {
   ProjectLive,
 } from "./live.ts";
 export type {
@@ -1067,6 +1078,7 @@ export type {
   TrashListOptions,
 } from "./trash.ts";
 export {
+  Listener,
   OnEvent,
   OnPlatformEvent,
   OnQueue,
@@ -1075,6 +1087,7 @@ export {
 export type {
   AgentTrigger,
   AgentTriggerKind,
+  ListenerOptions,
   TriggerAction,
   TriggerChanges,
   TriggerDefinition,

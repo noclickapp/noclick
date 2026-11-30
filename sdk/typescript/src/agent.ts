@@ -44,7 +44,7 @@ import type { UserFilter, UserOption, UserRef } from "./scope.ts";
 import type { RegionName } from "./region.ts";
 import type { RepoCheckout } from "./repo.ts";
 import type { NetworkAccess } from "./sandbox.ts";
-import { DEFINED_TRIGGER_KINDS, namedBy, toAgentTrigger, triggerKey } from "./trigger.ts";
+import { DEFINED_TRIGGER_KINDS, Listener, asShown, namedBy, toAgentTrigger, triggerKey } from "./trigger.ts";
 import type { AgentTrigger, TriggerChanges, TriggerDefinition } from "./trigger.ts";
 import { volumeMountIds } from "./volume.ts";
 import type { VolumeRef } from "./volume.ts";
@@ -1693,7 +1693,7 @@ export interface AgentCreateOptions extends AgentFields, CallOptions {
 async function triggerWire(trigger: TriggerDefinition): Promise<JsonObject> {
   if (trigger instanceof Cron) return { kind: "cron", ...trigger.toWire() };
   if (isTriggerClass(trigger)) return await trigger.toWire();
-  throw new TypeError("A trigger is a Cron, OnWebhook, OnEvent, OnPlatformEvent or OnQueue");
+  throw new TypeError("A trigger is a Cron, OnWebhook, OnEvent, OnPlatformEvent, OnQueue or Listener");
 }
 
 function isTriggerClass(value: unknown): value is { toWire(): JsonObject | Promise<JsonObject> } {
@@ -2513,7 +2513,7 @@ export class Agent extends ApiObject {
    * lists; mail and call triggers are left alone. Whether anything changed.
    */
   private async convergeTriggers(agentId: string, definitions: JsonObject[]): Promise<boolean> {
-    const wanted = new Map(definitions.map((d) => [triggerKey(d), d]));
+    const wanted = new Map(await Promise.all(definitions.map(async (d) => [triggerKey(await asShown(d)), d] as const)));
     const rows = asList(await this._request("GET", `/v1/agents/${agentId}/triggers`)) as JsonObject[];
     const have = new Map(
       rows.filter((r) => DEFINED_TRIGGER_KINDS.has(String(r.kind))).map((r) => [triggerKey({ kind: r.kind, ...asObject(r.spec) }), r]),
@@ -3165,8 +3165,14 @@ export class Agent extends ApiObject {
       ...(changes.filters !== undefined ? { filters: changes.filters } : {}),
       ...(changes.mode !== undefined ? { mode: changes.mode } : {}),
     };
+    if (changes.listener !== undefined) {
+      if (!(changes.listener instanceof Listener)) throw new TypeError("listener is a Listener");
+      const { kind: _kind, name: _name, run: _run, ...wired } = await changes.listener.toWire();
+      // Its secrets and pin as given, all of them: one left out is taken off.
+      Object.assign(json, { secrets: [], ...(changes.listener.alwaysOn ? { machine: null } : {}), ...wired });
+    }
     if (!Object.keys(json).length) {
-      throw new TypeError("Nothing to change: pass cron, message, conversation, filters or mode.");
+      throw new TypeError("Nothing to change: pass cron, message, conversation, filters, mode or listener.");
     }
     const raw = await this._ensure();
     const path = `/v1/agents/${raw.id}/triggers/${await this.triggerId(trigger)}`;
