@@ -16,7 +16,7 @@ import { BACKSTOP_POLL_MS } from '@/sdk/staleReads';
 import { asPage, invalidateV1, keepRead, useV1, type V1State } from '@/sdk/useV1';
 import { KINDS, type KindId } from './kinds';
 import type { ResourceItem } from './model';
-import { PlatformResourcesContext, type PlatformResources } from './platform';
+import { deletePreviewer, PlatformResourcesContext, type PlatformResources } from './platform';
 import { MORE_KINDS, NUMBERS, type MoreKinds, type NumbersRead } from './slots';
 import { useAppsWeek } from './useAppTraffic';
 import { WorkKinds } from './workKinds';
@@ -26,7 +26,6 @@ import {
     awaitingCertificate,
     bucketItem,
     databaseItem,
-    deletePreviewer,
     domainItem,
     inboxItem,
     mailDomains,

@@ -13,8 +13,10 @@ import {
     within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { refusedToAccountKey } from '@/screens/console/ownerOnly';
 import { fakeWork, id, NOW } from '../agents/fixtures/workAgents';
 import { WorkProviders } from '../agents/fixtures/providers';
+import { workFixtureClient } from '../fixtures/client';
 import { ownMac, sampleDisk } from './fixtures/machineWorld';
 import { MachineDetail } from './MachineDetail';
 
@@ -213,10 +215,53 @@ describe('a NoClick machine', () => {
         });
     });
 
-    it('deletes it saying what goes, and its agents move back to their own sandboxes', async () => {
+    it('deletes it saying what goes as the platform previews it, and its agents move back to their own sandboxes', async () => {
         const { fake, onDeleted } = open();
         fireEvent.click(await screen.findByRole('button', { name: 'Delete…' }));
         const dialog = await screen.findByTestId('delete-machine');
+        await waitFor(() =>
+            expect(dialog.textContent).toContain(
+                'Deletes ops-box, a machine NoClick runs for you: its server is destroyed, with its disk.'
+            )
+        );
+        expect(
+            sent(fake, 'POST', '/v1/delete_previews').map((r) => r.body)
+        ).toEqual([{ method: 'DELETE', path: '/v1/machines/m-ops-box' }]);
+        const impact = within(dialog).getByTestId('delete-machine-impact');
+        expect(
+            [...impact.querySelectorAll('li')].map((li) => li.textContent)
+        ).toEqual([
+            'Deletes ops-box, a machine NoClick runs for you: its server is destroyed, with its disk.',
+            "Its 80 GB disk (31 GB in use) and everything only on it, the noclick user's home folder included.",
+            "Infra goes back to running in its own cloud sandbox, with its files; its conversation running here ends, losing the turn it's answering now.",
+            'Its public address ops-box-3000.noclick.test stops answering.',
+            'Its $31.20 a month ($1.04 a day): no day after today is charged. This month it has come to $16.64.',
+        ]);
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Delete ops-box' })
+        );
+        await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+        expect(sent(fake, 'DELETE', '/v1/machines/m-ops-box')).toHaveLength(1);
+        expect(fake.agents.find((a) => a.id === id(4))!.machine_id).toBeNull();
+    });
+
+    it('says it couldn’t check when the preview is refused, and still deletes', async () => {
+        const { fake, onDeleted } = open('m-ops-box', (f) =>
+            f.failNext(
+                'POST',
+                '/v1/delete_previews',
+                403,
+                'This key can’t preview deletions.'
+            )
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete…' }));
+        const dialog = await screen.findByTestId('delete-machine');
+        await waitFor(() =>
+            expect(dialog.textContent).toContain(
+                'Couldn’t check what else goes with it: This key can’t preview deletions.'
+            )
+        );
+        // The dialog's own account of a delete, in place of the platform's.
         expect(dialog.textContent).toContain(
             'Its disk and everything on it: 31 GB of files.'
         );
@@ -231,7 +276,51 @@ describe('a NoClick machine', () => {
         );
         await waitFor(() => expect(onDeleted).toHaveBeenCalled());
         expect(sent(fake, 'DELETE', '/v1/machines/m-ops-box')).toHaveLength(1);
-        expect(fake.agents.find((a) => a.id === id(4))!.machine_id).toBeNull();
+    });
+
+    it('previews the delete as one of the account’s keys, asking nothing only its owner may', async () => {
+        const fake = fakeWork();
+        const refused: string[] = [];
+        // As the API answers a key: what only the signed-in owner may do is refused.
+        const asKey: typeof window.fetch = (input, init) => {
+            const url = new URL(
+                typeof input === 'string'
+                    ? input
+                    : input instanceof URL
+                      ? input.href
+                      : input.url
+            );
+            const method = init?.method ?? 'GET';
+            if (refusedToAccountKey(method, url.pathname)) {
+                refused.push(`${method} ${url.pathname}`);
+                return Promise.resolve(
+                    Response.json(
+                        {
+                            error: {
+                                type: 'permission_denied',
+                                message: 'Only the account’s owner may.',
+                            },
+                        },
+                        { status: 403 }
+                    )
+                );
+            }
+            return fake.fetch(input, init);
+        };
+        render(
+            <WorkProviders client={workFixtureClient(asKey)}>
+                <MachineDetail id="m-ops-box" now={NOW} onDeleted={vi.fn()} />
+            </WorkProviders>
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete…' }));
+        const dialog = await screen.findByTestId('delete-machine');
+        await waitFor(() =>
+            expect(dialog.textContent).toContain(
+                'Infra goes back to running in its own cloud sandbox, with its files;'
+            )
+        );
+        expect(dialog.textContent).not.toContain('Couldn’t check');
+        expect(refused).toEqual([]);
     });
 
     it('says what a stopped machine means, with Start as its one action', async () => {
@@ -284,6 +373,26 @@ describe('your own Mac', () => {
             'Freeyour own machine'
         );
         expect(await screen.findByText('Wirefern')).toBeTruthy(); // its agents load beside the machine
+    });
+
+    it('says removing it keeps the Mac yours and what goes with NoClick’s VM there', async () => {
+        open('m-own-mbp', withMac);
+        fireEvent.click(await screen.findByRole('button', { name: 'Remove…' }));
+        const dialog = await screen.findByTestId('delete-machine');
+        await waitFor(() =>
+            expect(dialog.textContent).toContain(
+                'Removes rowan-mbp, your Mac, from NoClick. The Mac stays yours: NoClick uninstalls itself from it within a minute, and its VM on the Mac is removed.'
+            )
+        );
+        expect(dialog.textContent).toContain(
+            "NoClick's VM on this Mac, with everything in it: the noclick user's home folder."
+        );
+        expect(dialog.textContent).toContain(
+            "Wirefern goes back to running in its own cloud sandbox, with its files; its conversation running here ends, losing the turn it's answering now."
+        );
+        expect(
+            within(dialog).getByRole('button', { name: 'Remove rowan-mbp' })
+        ).toBeTruthy();
     });
 
     it('opens a shell in NoClick’s VM on it, as a NoClick machine does', async () => {

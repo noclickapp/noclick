@@ -4,7 +4,7 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type { NumberPurchaseTransport } from '@/screens/numbers/usePhoneNumberPurchase';
 import type { DomainRegistrar } from '@/screens/domains/useDomainPurchase';
-import type { DeletionImpact as PreviewedImpact } from 'noclick';
+import { previewDelete, type DeletionImpact as PreviewedImpact, type NoClick } from 'noclick';
 import type { KindId } from './kinds';
 import type { ResourceItem, ResourceOwner } from './model';
 
@@ -30,6 +30,15 @@ export function impactOf(impact: PreviewedImpact): DeletionImpact {
         reversible: impact.reversible,
         undo: impact.undo,
     };
+}
+
+/** What the platform says `DELETE path` would do (`POST /v1/delete_previews`), asked as `user` (null: the account): a
+ * user's resource is reached only by a call acting for that user. */
+export type DeletePreviewer = (path: string, user: string | null) => Promise<DeletionImpact>;
+
+/** The platform's own deletion preview, through `client`. */
+export function deletePreviewer(client: NoClick): DeletePreviewer {
+    return async (path, user) => impactOf((await previewDelete('DELETE', path, { client, user })).impact);
 }
 
 /** Something of a kind deleted to the trash, restorable until `purgeAfter`. */

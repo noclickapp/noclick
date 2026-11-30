@@ -19,12 +19,12 @@ import { AddMachine, CreateMemory, CreateSkill, MachinesNotice, MachineWays, WOR
 import { MEMORIES_KEY, SKILLS_KEY } from '@/screens/work/resources/knowledge/store';
 import { MachineResourcePage } from '@/screens/work/resources/machinePage';
 import { AGENTS_ENABLED_KEY, AGENTS_NOT_ENABLED, COMPUTE_KEY, OWN_KEY } from '@/screens/work/resources/machines';
-import { deletePreviewer, withOwner } from './items';
+import { withOwner } from './items';
 import type { KindId } from './kinds';
 import type { ResourceItem } from './model';
 import { agentRef, agentsOnMachines, listCompute, listMemories, listOwnComputers, listSkills, toMemory, type Knowledge } from './knowledge';
 import { knowledgeRemoval, memoryItem, placeItem, placeRemoval, skillItem } from './knowledgeItems';
-import type { Removal } from './platform';
+import { deletePreviewer, type Removal } from './platform';
 import { listSecrets, secretItem, secretRemoval, SECRETS_KEY } from './secrets';
 import type { MoreKinds } from './slots';
 

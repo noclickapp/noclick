@@ -418,6 +418,8 @@ export function fakeWork(options: { empty?: boolean; noclick?: boolean; joined?:
         }
         if (method === 'POST' && path === '/v1/delete_previews') {
             const [, kind, rid] = String(b.path).match(/^\/v1\/(channels|workspaces)\/([^/]+)$/) ?? [];
+            // Another kind's preview is its own fixture's to answer.
+            if (!kind) return notFound(`No route for ${method} ${path} of ${String(b.path)}`);
             const row = kind === 'channels' ? channelOf(rid) : workspaces.find((w) => w.id === rid);
             if (!row) return notFound('Nothing there to preview.');
             return json({ object: 'delete_preview', impact: PREVIEWS[kind === 'channels' ? 'channel' : 'workspace'](row) });

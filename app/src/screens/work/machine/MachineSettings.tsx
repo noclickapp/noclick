@@ -1,7 +1,8 @@
 // A machine's settings in four plain groups: Settings (its name, its size, and on your own computer what NoClick uses
 // of it and whether agents run apps and test databases), Power (stop, start, restart; your own you switch on and off
 // yourself), Advanced (its public web addresses and the most it may cost a month), and Delete, which says exactly what
-// goes and moves its agents back to their own cloud sandboxes. Sizes are priced a month and a day, as machines are.
+// goes as the platform previews it and moves its agents back to their own cloud sandboxes. Sizes are priced a month and
+// a day, as machines are.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
@@ -18,6 +19,10 @@ import {
     type MachineSizeName,
 } from 'noclick';
 import type { OwnComputer } from '@/screens/resources/knowledge';
+import {
+    deletePreviewer,
+    type DeletionImpact,
+} from '@/screens/resources/platform';
 import {
     BUTTON_DANGER,
     BUTTON_GHOST,
@@ -796,7 +801,11 @@ export function ResizeDialog({
     );
 }
 
-/** What goes and what happens, then the delete: its agents move back to their own sandboxes first, server-side. */
+/** What the platform says a machine's delete would do (`POST /v1/delete_previews`), or why it couldn't say. */
+type Checked = { impact: DeletionImpact } | { failed: string };
+
+/** What goes and what happens, as the platform previews the delete, then the delete: its agents move back to their own
+ *  sandboxes first, server-side. A preview that can't be read leaves the dialog's own account of a delete, saying so. */
 function DeleteDialog({
     view,
     onIt,
@@ -810,29 +819,50 @@ function DeleteDialog({
 }) {
     const client = useWorkClient();
     const [busy, setBusy] = useState(false);
+    const [checked, setChecked] = useState<Checked | null>(null);
+    useEffect(() => {
+        let live = true;
+        deletePreviewer(client)(`/v1/machines/${view.id}`, view.userId).then(
+            (impact) => live && setChecked({ impact }),
+            (error: unknown) =>
+                live &&
+                setChecked({
+                    failed:
+                        error instanceof Error ? error.message : String(error),
+                })
+        );
+        return () => {
+            live = false;
+        };
+    }, [client, view.id, view.userId]);
     const own = view.kind === 'own';
     const verb = own ? 'Remove' : 'Delete';
-    const goes = own
-        ? [
-              `NoClick’s part of it: ${ownDevice(view.os).what === 'Mac' ? 'its VM and ' : ''}the agents’ sealed containers.`,
-          ]
+    const impact = checked && 'impact' in checked ? checked.impact : null;
+    const goes = impact
+        ? [impact.deletes, ...impact.data_lost]
+        : own
+          ? [
+                `NoClick’s part of it: ${ownDevice(view.os).what === 'Mac' ? 'its VM and ' : ''}the agents’ sealed containers.`,
+            ]
+          : [
+                `Its disk and everything on it${view.health ? `: ${Math.round(view.health.diskUsedGb)} GB of files` : ''}.`,
+                ...view.ports.map(
+                    (p) =>
+                        `Its public address ${p.url.replace(/^https:\/\//, '')}.`
+                ),
+            ];
+    const happens = impact
+        ? [...impact.depends_on_it, ...impact.stops_billing]
         : [
-              `Its disk and everything on it${view.health ? `: ${Math.round(view.health.diskUsedGb)} GB of files` : ''}.`,
-              ...view.ports.map(
-                  (p) =>
-                      `Its public address ${p.url.replace(/^https:\/\//, '')}.`
-              ),
+              ...(onIt.length
+                  ? [
+                        `${andList(onIt)} ${onIt.length === 1 ? 'moves back to its own cloud sandbox, with its files' : 'move back to their own cloud sandboxes, with their files'}.`,
+                    ]
+                  : []),
+              own
+                  ? 'NoClick uninstalls itself the next time it’s on. Your own files on it stay.'
+                  : `The charge stops today. This month comes to ${usd(view.spentUsdThisMonth)}.`,
           ];
-    const happens = [
-        ...(onIt.length
-            ? [
-                  `${andList(onIt)} ${onIt.length === 1 ? 'moves back to its own cloud sandbox, with its files' : 'move back to their own cloud sandboxes, with their files'}.`,
-              ]
-            : []),
-        own
-            ? 'NoClick uninstalls itself the next time it’s on. Your own files on it stay.'
-            : `The charge stops today. This month comes to ${usd(view.spentUsdThisMonth)}.`,
-    ];
     const run = async () => {
         setBusy(true);
         try {
@@ -896,7 +926,7 @@ function DeleteDialog({
                     </button>
                     <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !checked}
                         onClick={() => void run()}
                         className={BUTTON_DANGER}
                     >
@@ -907,19 +937,40 @@ function DeleteDialog({
                 </>
             }
         >
-            <div className="grid gap-4 pb-2">
-                <div>
-                    <p className="text-[12.5px] font-medium text-muted-foreground">
-                        What goes
+            <div className="grid gap-4 pb-2" data-testid="delete-machine-impact">
+                {!checked ? (
+                    <p className="text-[13.5px] text-muted-foreground">
+                        Checking what goes with it…
                     </p>
-                    {list(goes)}
-                </div>
-                <div>
-                    <p className="text-[12.5px] font-medium text-muted-foreground">
-                        What happens
-                    </p>
-                    {list(happens)}
-                </div>
+                ) : (
+                    <>
+                        {'failed' in checked && (
+                            <p
+                                role="status"
+                                className="text-[12.5px] text-muted-foreground"
+                            >
+                                Couldn’t check what else goes with it:{' '}
+                                {checked.failed}
+                            </p>
+                        )}
+                        {goes.length > 0 && (
+                            <div>
+                                <p className="text-[12.5px] font-medium text-muted-foreground">
+                                    What goes
+                                </p>
+                                {list(goes)}
+                            </div>
+                        )}
+                        {happens.length > 0 && (
+                            <div>
+                                <p className="text-[12.5px] font-medium text-muted-foreground">
+                                    What happens
+                                </p>
+                                {list(happens)}
+                            </div>
+                        )}
+                    </>
+                )}
             </div>
         </ShellDialog>
     );

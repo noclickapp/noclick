@@ -184,6 +184,59 @@ function entryView(path: string, e: DiskEntry): Json {
     };
 }
 
+/** What deleting the machine does, as the platform words its preview (`POST /v1/delete_previews`): each agent on it back
+ *  to its own cloud sandbox (a turn under way there lost), its public addresses, what's on it alone and its charge. */
+function machineDeletion(world: MachineWorld, m: Json): Json {
+    const name = String(m.name);
+    const working = new Set(
+        ((m.agent_states as Json[] | undefined) ?? [])
+            .filter((s) => s.working)
+            .map((s) => s.agent_id)
+    );
+    const agents = world.agents
+        .filter((a) => a.machine_id === m.id)
+        .map((a) =>
+            working.has(a.id)
+                ? `${a.name} goes back to running in its own cloud sandbox, with its files; its conversation running here ends, losing the turn it's answering now.`
+                : `${a.name} goes back to running in its own cloud sandbox, with its files.`
+        );
+    const ports = ((m.ports as Json[] | undefined) ?? []).map(
+        (p) =>
+            `Its public address ${String(p.url).replace(/^https:\/\//, '')} stops answering.`
+    );
+    if (m.kind === 'own') {
+        const mac = String(m.os ?? '').includes('(VM on macOS');
+        return {
+            deletes: mac
+                ? `Removes ${name}, your Mac, from NoClick. The Mac stays yours: NoClick uninstalls itself from it within a minute, and its VM on the Mac is removed.`
+                : `Removes ${name}, your own computer, from NoClick. The computer stays yours: NoClick uninstalls itself from it within a minute, taking off only what it installed (Docker and gVisor stay).`,
+            depends_on_it: agents,
+            data_lost: [
+                mac
+                    ? "NoClick's VM on this Mac, with everything in it: the noclick user's home folder."
+                    : "The noclick user's home folder on it (/home/noclick): NoClick removes it with that user.",
+            ],
+            stops_billing: [],
+            reversible: false,
+            undo: null,
+        };
+    }
+    const health = m.health as Json | null;
+    const monthly = Number(m.monthly_usd);
+    return {
+        deletes: `Deletes ${name}, a machine NoClick runs for you: its server is destroyed, with its disk.`,
+        depends_on_it: [...agents, ...ports],
+        data_lost: [
+            `Its ${m.disk_gb} GB disk${health ? ` (${health.disk_used_gb} GB in use)` : ''} and everything only on it, the noclick user's home folder included.`,
+        ],
+        stops_billing: [
+            `Its $${monthly.toFixed(2)} a month ($${(monthly / 30).toFixed(2)} a day): no day after today is charged. This month it has come to $${Number(m.spent_usd_this_month).toFixed(2)}.`,
+        ],
+        reversible: false,
+        undo: null,
+    };
+}
+
 /** The company check, a held machine (bought before NoClick approved the company) and the page's verbs; undefined for
  *  any other request. */
 export function machineWorldRoutes(
@@ -248,6 +301,22 @@ export function machineWorldRoutes(
             };
             return reply(world.vetting.value);
         }
+    }
+    if (method === 'POST' && path === '/v1/delete_previews') {
+        const target = String(body.path ?? '').match(/^\/v1\/machines\/([^/?]+)$/);
+        if (!target) return undefined;
+        const m = world.machines.find((x) => x.id === target[1]);
+        if (!m) return refuse(404, 'not_found', 'No such machine.');
+        return reply({
+            object: 'delete_preview',
+            operation: 'machines_delete',
+            method: 'DELETE',
+            path: body.path,
+            title: `Delete machine ${m.name}`,
+            impact: machineDeletion(world, m),
+            confirm_token: 'dc_test',
+            expires_in_s: 600,
+        });
     }
     const at = path.match(/^\/v1\/machines\/([^/]+)(\/.*)?$/);
     if (!at || at[1] === 'sizes' || at[1] === 'own') return undefined;

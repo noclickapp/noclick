@@ -7,7 +7,7 @@
 // repo also gets the reader its page browses it with, and every kind the way its
 // page removes it.
 import type { KindId } from './kinds';
-import { impactOf, type DeletionImpact, type Removal, type TrashEntry } from './platform';
+import type { DeletePreviewer, Removal, TrashEntry } from './platform';
 import type { RepoReader, RepoSummary } from './RepoBrowser';
 import type { DnsRecordRow } from './ResourceDetail';
 import type { ResourceItem, ResourceOwner, ResourceUser } from './model';
@@ -15,7 +15,7 @@ import type { WorkflowRef } from './files';
 import { countOf, fmtBytes } from '@/ui/primitives';
 import { servedNames, type ServedName } from '@/screens/console/pages/resources/appDomains';
 import { dayLabel, registeredHere, sourceLabel } from '@/screens/console/pages/resources/DomainsParts';
-import { NoClickError, previewDelete, type Bucket, type NoClick, type Database, type DnsRecord, type Domain, type Inbox, type Project, type Repo, type TrashItem, type UsedBy } from 'noclick';
+import { NoClickError, type Bucket, type Database, type DnsRecord, type Domain, type Inbox, type Project, type Repo, type TrashItem, type UsedBy } from 'noclick';
 import { authorName, decodeText, isBinaryPath, refFor } from '@/lib/repoText';
 
 
@@ -385,15 +385,6 @@ export function trashByKind(items: TrashItem[], names: ReadonlyMap<string, strin
         (out[kind] ??= []).push({ id: item.id, name: item.name ?? item.resourceId, trashedAt: iso(item.trashedAt), purgeAfter: iso(item.purgeAfter), ...(owner ? { owner } : {}) });
     }
     return out;
-}
-
-/** What the platform says `DELETE path` would do (`POST /v1/delete_previews`), asked as `user` (null: the account): a
- * user's resource is reached only by a call acting for that user. */
-export type DeletePreviewer = (path: string, user: string | null) => Promise<DeletionImpact>;
-
-/** The platform's own deletion preview, through `client`. */
-export function deletePreviewer(client: NoClick): DeletePreviewer {
-    return async (path, user) => impactOf((await previewDelete('DELETE', path, { client, user })).impact);
 }
 
 /** How a kind's page removes it, the way the platform API does: a connected domain is disconnected (it stays

@@ -578,7 +578,7 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
             states.splice(back.at, 0, back.state);
             return json(back.agent);
         }
-        if (method === 'POST' && path === '/v1/delete_previews') {
+        if (method === 'POST' && path === '/v1/delete_previews' && String(body.path).startsWith('/v1/secrets/')) {
             const id = String(body.path).split('/').at(-1);
             const named = secrets.find((x) => x.id === id);
             // As the platform words it (secrets/service.py deletion, moves/carry.py derived_sign_ins).
