@@ -13,10 +13,31 @@ from ._sync import synced
 
 
 @dataclass(frozen=True)
+class DeletionEffect:
+    """One line of a deletion's ``depends_on_it`` said as data, for a page that groups what happens: what it's about
+    (``kind``, ``id`` and ``name``, None where you can't see it), what happens to it (``outcome``, the area's own
+    word: a listener ``moves``, ``stops`` or ``waits``), where it goes (``to``: ``{"kind", "id", "name"}``) and the
+    ``line`` that says it, word for word. Several may share a line."""
+
+    kind: str
+    id: Optional[str]
+    name: Optional[str]
+    outcome: str
+    to: Optional[Dict[str, str]]
+    line: str
+
+    @classmethod
+    def _from(cls, raw: Dict[str, Any]) -> "DeletionEffect":
+        to = raw.get("to")
+        return cls(raw.get("kind") or "", raw.get("id"), raw.get("name"), raw.get("outcome") or "",
+                   dict(to) if isinstance(to, dict) else None, raw.get("line") or "")
+
+
+@dataclass(frozen=True)
 class DeletionImpact:
     """What a deletion does, in words a person reads before agreeing: what it ``deletes``, what has to go first or
     stops working with it (``depends_on_it``), the data it loses, what stops billing, and whether it can be taken back
-    (``reversible``; ``undo`` says how)."""
+    (``reversible``; ``undo`` says how). ``effects`` says some of ``depends_on_it`` as data too."""
 
     deletes: str
     depends_on_it: List[str]
@@ -24,6 +45,7 @@ class DeletionImpact:
     stops_billing: List[str]
     reversible: bool
     undo: Optional[str]
+    effects: List[DeletionEffect] = dc_field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -66,5 +88,6 @@ async def preview_delete(method: str, path: str, *, body: Any = None, user: Any 
         raw.get("operation") or "", raw.get("method") or method, raw.get("path") or path, raw.get("title"),
         DeletionImpact(impact.get("deletes") or "", list(impact.get("depends_on_it") or []),
                        list(impact.get("data_lost") or []), list(impact.get("stops_billing") or []),
-                       impact.get("reversible") is True, impact.get("undo")),
+                       impact.get("reversible") is True, impact.get("undo"),
+                       [DeletionEffect._from(e) for e in impact.get("effects") or [] if isinstance(e, dict)]),
         raw.get("confirm_token") or "", int(raw.get("expires_in_s") or 0), raw)

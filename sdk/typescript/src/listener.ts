@@ -30,10 +30,11 @@ export interface ListenerRun {
   woke: number;
 }
 
-/** A machine a listener runs on or is pinned to. */
+/** A machine a listener runs on or is pinned to, and its status (`running`; `offline`: it stopped answering). */
 export interface ListenerMachine {
   id: string;
   name: string;
+  status: string | null;
 }
 
 /**
@@ -84,7 +85,7 @@ export interface ListenerItem {
 function toMachine(raw: unknown): ListenerMachine | null {
   if (!raw || typeof raw !== "object") return null;
   const m = raw as JsonObject;
-  return { id: String(m.id), name: String(m.name) };
+  return { id: String(m.id), name: String(m.name), status: str(m.status) };
 }
 
 /** @internal A listener's status block, as a trigger and `listeners()` carry it. */

@@ -1,11 +1,13 @@
 // A machine's settings in four plain groups: Settings (its name, its size, and on your own computer what NoClick uses
 // of it and whether agents run apps and test databases), Power (stop, start, restart; your own you switch on and off
 // yourself), Advanced (its public web addresses and the most it may cost a month), and Delete, which says exactly what
-// goes as the platform previews it and moves its agents back to their own cloud sandboxes. Sizes are priced a month and
-// a day, as machines are.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// goes as the platform previews it and moves its agents back to their own cloud sandboxes: the listeners that stop
+// with it apart, and where none can move, that they wait for a machine, with the way to get one. Sizes are priced a
+// month and a day, as machines are.
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
+    ArrowRight,
     ChevronDown,
     Pencil,
     Power,
@@ -49,6 +51,9 @@ import {
 } from './machineView';
 import { HOST_NAMES } from './offers';
 import { rereadMachine, OWN_KEY, useMachineSizes } from './reads';
+
+// Adding a machine is the dialog Resources' Machines opens; loaded when it's asked for.
+const AddMachine = lazy(() => import('./AddMachine').then((m) => ({ default: m.AddMachine })));
 import { ShareChoice } from './ShareChoice';
 import { invalidateV1 } from '@/sdk/useV1';
 
@@ -145,6 +150,7 @@ export function MachineSettings({
     }, [askingName]);
     const [advanced, setAdvanced] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [adding, setAdding] = useState(false);
     const [testing, setTesting] = useState<AppTesting | null>(null);
     const onIt = useAgentsOn(view.id);
     const noclick = view.kind === 'noclick';
@@ -423,7 +429,16 @@ export function MachineSettings({
                     onIt={onIt}
                     onClose={() => setDeleting(false)}
                     onDeleted={onDeleted}
+                    onGetMachine={() => {
+                        setDeleting(false);
+                        setAdding(true);
+                    }}
                 />
+            )}
+            {adding && (
+                <Suspense>
+                    <AddMachine onDone={() => setAdding(false)} />
+                </Suspense>
             )}
         </>
     );
@@ -805,17 +820,21 @@ export function ResizeDialog({
 type Checked = { impact: DeletionImpact } | { failed: string };
 
 /** What goes and what happens, as the platform previews the delete, then the delete: its agents move back to their own
- *  sandboxes first, server-side. A preview that can't be read leaves the dialog's own account of a delete, saying so. */
+ *  sandboxes first, server-side. What the preview says stops with it (a listener pinned here) is a group of its own,
+ *  and what waits for a machine (none other can run it) leads what happens, with the way to get one. A preview that
+ *  can't be read leaves the dialog's own account of a delete, saying so. */
 function DeleteDialog({
     view,
     onIt,
     onClose,
     onDeleted,
+    onGetMachine,
 }: {
     view: MachineView;
     onIt: string[];
     onClose: () => void;
     onDeleted: () => void;
+    onGetMachine: () => void;
 }) {
     const client = useWorkClient();
     const [busy, setBusy] = useState(false);
@@ -851,8 +870,22 @@ function DeleteDialog({
                         `Its public address ${p.url.replace(/^https:\/\//, '')}.`
                 ),
             ];
+    // How the preview says its lines as data: one that only stops, and one that only waits for a machine.
+    const effects = impact?.effects ?? [];
+    const only = (outcome: string) => (line: string) => {
+        const said = effects.filter((e) => e.line === line);
+        return said.length > 0 && said.every((e) => e.outcome === outcome);
+    };
+    const stops = impact ? impact.depends_on_it.filter(only('stops')) : [];
+    const waits = impact ? impact.depends_on_it.filter(only('waits')) : [];
     const happens = impact
-        ? [...impact.depends_on_it, ...impact.stops_billing]
+        ? [
+              ...waits,
+              ...impact.depends_on_it.filter(
+                  (l) => !stops.includes(l) && !waits.includes(l)
+              ),
+              ...impact.stops_billing,
+          ]
         : [
               ...(onIt.length
                   ? [
@@ -967,6 +1000,29 @@ function DeleteDialog({
                                     What happens
                                 </p>
                                 {list(happens)}
+                                {waits.length > 0 && (
+                                    <button
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={onGetMachine}
+                                        data-testid="get-a-machine"
+                                        className={cn(SMALL_SECONDARY, 'mt-3')}
+                                    >
+                                        Get a machine
+                                        <ArrowRight
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2}
+                                        />
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                        {stops.length > 0 && (
+                            <div data-testid="delete-machine-stops">
+                                <p className="text-[12.5px] font-medium text-muted-foreground">
+                                    These stop
+                                </p>
+                                {list(stops)}
                             </div>
                         )}
                     </>

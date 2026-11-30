@@ -19,11 +19,13 @@ import { ROBLOX_CHANNEL, forAppsRoutes, type AgentForAppsState } from '../fixtur
 import { seedTemplateWelcome, templateRoutes } from '../templates/fixtures';
 
 /** Where a scene's agents come from: the spaces' own three (`spaces`), five at work (`agents`; `agents_raced`, where
- *  NoClick changes the first one's instructions while you edit them), one mid-turn (`session`), or the spaces' with the
- *  agent an agents page made in its channel of your own (`agent_for_apps`, waiting on what it needs;
- *  `agent_for_apps_ready`, saying hello), or the spaces' with a space template just added (`template_added`: its
- *  space, its channels and #noclick's welcome post). Any world answers a template's dry run and add. */
-export type LabWorld = 'spaces' | 'agents' | 'agents_raced' | 'session' | 'agent_for_apps' | 'agent_for_apps_ready' | 'template_added';
+ *  NoClick changes the first one's instructions while you edit them; `listeners`, their listeners in every state over
+ *  two machines; `listeners_last`, two listeners on the account's one machine that runs them), one mid-turn
+ *  (`session`), or the spaces' with the agent an agents page made in its channel of your own (`agent_for_apps`,
+ *  waiting on what it needs; `agent_for_apps_ready`, saying hello), or the spaces' with a space template just added
+ *  (`template_added`: its space, its channels and #noclick's welcome post). Any world answers a template's dry run and
+ *  add. */
+export type LabWorld = 'spaces' | 'agents' | 'agents_raced' | 'listeners' | 'listeners_last' | 'session' | 'agent_for_apps' | 'agent_for_apps_ready' | 'template_added';
 
 export interface Lab {
     client: NoClick;
@@ -36,7 +38,7 @@ type Fetch = typeof window.fetch;
 type Json = Record<string, unknown>;
 
 /** The calls that concern an account's agents and what they work with: asked of the scene's agent fixture first. */
-const AGENT_PATHS = /^\/v1\/(agents|harnesses|connections|integrations|account|secrets|skills|memories|machines|compute|browsers|operations|humans|usage|inboxes)(\/|$)/;
+const AGENT_PATHS = /^\/v1\/(agents|harnesses|connections|integrations|account|secrets|skills|memories|machines|compute|browsers|listeners|operations|humans|usage|inboxes)(\/|$)/;
 
 /** A fixture's answer to a call it has no route for (the console's fixtures say "No fixture for"). */
 async function unrouted(response: Response): Promise<boolean> {
@@ -152,12 +154,17 @@ export function labWorld(world: LabWorld, actsAs: 'owner' | 'key' = 'owner', obs
         const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Json) : {};
         return template.answer(init?.method ?? 'GET', url.pathname, body) ?? Response.json({ error: { type: 'not_found', message: `No route for ${url.pathname}` } }, { status: 404 });
     };
-    const agents = fakeWorkAgents({ coordinator: true, now: Date.now(), instructionsRaced: world === 'agents_raced' });
+    const agents = fakeWorkAgents({
+        coordinator: true,
+        now: Date.now(),
+        instructionsRaced: world === 'agents_raced',
+        listeners: world === 'listeners' ? 'spread' : world === 'listeners_last' ? 'last' : undefined,
+    });
     const session = world === 'session' ? agentMidTurn() : null;
     const parts = sessionParts(agents);
     const account = makeFixtureFetch({ set: 'populated', actsAs });
     const appState: AgentForAppsState | null = world === 'agent_for_apps' ? 'waiting' : world === 'agent_for_apps_ready' ? 'ready' : null;
-    const owner: Fetch | null = world === 'agents' || world === 'agents_raced' ? agents.fetch : (session?.fetch ?? null);
+    const owner: Fetch | null = ['agents', 'agents_raced', 'listeners', 'listeners_last'].includes(world) ? agents.fetch : (session?.fetch ?? null);
     const answer: Fetch = (input, init) => {
         const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
         // An agent's channels are the agent fixture's; a space's are the spaces'.

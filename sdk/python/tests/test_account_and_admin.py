@@ -114,3 +114,19 @@ def test_a_deletion_is_previewed_with_what_it_takes(api):
     assert body(previewed.calls.last.request) == {"method": "DELETE", "path": "/v1/agents/ag_1"}
     assert (preview.impact.depends_on_it, preview.impact.reversible, preview.confirm_token) == (
         ["2 channels"], True, "ct_1")
+    assert preview.impact.effects == []
+
+
+def test_a_deletions_preview_says_some_of_its_lines_as_data_too(api):
+    moves = "The listener inbox (triage's) moves to office."
+    api.post("/v1/delete_previews").respond(201, json={
+        "object": "delete_preview", "operation": "machines_delete", "method": "DELETE", "path": "/v1/machines/mc_1",
+        "title": "home-pc", "impact": {
+            "deletes": "Removes home-pc", "depends_on_it": [moves], "data_lost": [], "stops_billing": [],
+            "reversible": False, "undo": None,
+            "effects": [{"kind": "listener", "id": "tr_1", "name": "inbox", "outcome": "moves",
+                         "to": {"kind": "machine", "id": "mc_2", "name": "office"}, "line": moves}]},
+        "confirm_token": "ct_1", "expires_in_s": 600})
+    [effect] = nc.preview_delete("DELETE", "/v1/machines/mc_1").impact.effects
+    assert (effect.name, effect.outcome, effect.to, effect.line) == (
+        "inbox", "moves", {"kind": "machine", "id": "mc_2", "name": "office"}, moves)

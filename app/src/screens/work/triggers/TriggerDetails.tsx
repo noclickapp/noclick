@@ -1,7 +1,7 @@
 // One trigger opened in its row: its whole sentence, what stopped it and the fix, its own setup (changed in place
 // where its view takes `update`: a schedule's time, an app event's filters, a channel's mode, what it does then), then
 // Try it now, Pause or Resume, and Remove. What's changed where it lives (its inbox, its number, an automation's step,
-// what it set itself) says so.
+// what it set itself) says so; a listener says where it runs, how it last ran and its last lines.
 import { useState } from 'react';
 import { CircleAlert, Pause, Play, Trash2, Workflow } from 'lucide-react';
 import { Cron, type JsonObject, type TriggerChanges } from 'noclick';
@@ -10,6 +10,7 @@ import { cn } from '@/ui/utils';
 import { eventLabel, platformEvent, readSchedule, sentenceOf, whenOf, type Names, type TriggerItem } from './model';
 import { useEventDetails, useIntegrationOf, type TriggerActions } from './data';
 import { Copyable, LABEL, NOTE, Pills, ScheduleField, ThenField, localZone } from './parts';
+import { ListenerFacts } from '../listeners/ListenerFacts';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 /** The kinds whose `message` a person changes here. */
@@ -67,6 +68,7 @@ export function TriggerDetails({ item, names, actions, agentName }: { item: Trig
                     )}
                 </div>
             )}
+            {item.listener && <ListenerFacts status={item.listener} notLive={item.state !== 'live'} />}
             {item.kind === 'cron' &&
                 (editable ? (
                     <div>

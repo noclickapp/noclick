@@ -18,7 +18,7 @@ import { WorkMotion } from '../agents/AgentRing';
 import { PickerSheetHost } from '../newAgent/ModelPicker';
 import { nameOf, useSpaceNoClicks } from '../agents/reads';
 import { KindIcon, useTriggerActions, useTriggerFrames, useTriggerItems, useTriggerNames } from './data';
-import { byAttention, nextRun, shortWhen, whenOf, type TriggerItem } from './model';
+import { byAttention, nextRun, shortWhen, stoppedWithError, whenOf, type TriggerItem } from './model';
 import { TriggerRow } from './TriggerRow';
 
 const FOOT =
@@ -43,7 +43,7 @@ export function TriggersChip({ agent, className, fold, folded = false }: { agent
     const ordered = byAttention(items);
     const shown = ordered.slice(0, phone || n > 4 ? 3 : 4);
     const more = n - shown.length;
-    const stopped = items.filter((i) => i.state === 'stopped').length;
+    const stopped = items.filter(stoppedWithError).length;
     const next = nextRun(items);
     const running = items.some((i) => i.running);
     const go = (trigger?: string) => {
@@ -56,7 +56,7 @@ export function TriggersChip({ agent, className, fold, folded = false }: { agent
             {shown.slice(0, 2).map((t) => (
                 <span key={t.id} className={cn('relative grid h-4 w-4 place-items-center', t.state === 'paused' && 'opacity-50')}>
                     <KindIcon item={t} className="h-3.5 w-3.5 text-current" />
-                    {t.state === 'stopped' && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-[1.5px] ring-background" />}
+                    {stoppedWithError(t) && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-[1.5px] ring-background" />}
                 </span>
             ))}
         </span>
@@ -67,12 +67,12 @@ export function TriggersChip({ agent, className, fold, folded = false }: { agent
                     <TooltipTrigger asChild>
                         <span className={cn('relative grid h-4 w-4 place-items-center', t.state === 'paused' && 'opacity-50')}>
                             <KindIcon item={t} className="h-3.5 w-3.5 text-current" />
-                            {t.state === 'stopped' && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-[1.5px] ring-background" />}
+                            {stoppedWithError(t) && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-[1.5px] ring-background" />}
                         </span>
                     </TooltipTrigger>
                     <TooltipContent side="top">
                         {whenOf(t, names)}
-                        {t.state === 'stopped' ? ' · stopped' : t.state === 'paused' ? ' · paused' : ''}
+                        {t.listener?.state === 'waiting' ? ' · waiting for a machine' : t.state === 'stopped' ? ' · stopped' : t.state === 'paused' ? ' · paused' : ''}
                     </TooltipContent>
                 </Tooltip>
             ))}

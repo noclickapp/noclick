@@ -96,7 +96,7 @@ test("listeners() reads every listener of the account, by machine", async () => 
     object: "listener", id: "tr_9", name: "inbox", agent: { id: "ag_1", name: "triage" },
     spec: { name: "inbox", run: "always_on" }, created_at: "2026-12-01T09:00:00Z",
     ...status({
-      run: "always_on", state: "reconnecting", machine: { id: "mc_1", name: "home-pc" },
+      run: "always_on", state: "reconnecting", machine: { id: "mc_1", name: "home-pc", status: "offline" },
       moved: { from_machine_id: "mc_0", from_machine: "office", at: "2026-12-01T09:30:00Z", why: "office stopped answering" },
     }),
   }])));
@@ -104,5 +104,5 @@ test("listeners() reads every listener of the account, by machine", async () => 
   assert.equal(route.last.query.get("machine_id"), "mc_1");
   assert.deepEqual([item.name, item.agentName, item.status.state], ["inbox", "triage", "reconnecting"]);
   assert.equal(item.status.moved?.fromMachine, "office");
-  assert.equal(item.status.machine?.name, "home-pc");
+  assert.deepEqual(item.status.machine, { id: "mc_1", name: "home-pc", status: "offline" });
 });

@@ -10,7 +10,7 @@ import { asList, asObject, num, str } from "./object.ts";
 import type { JsonObject } from "./object.ts";
 import type { UserOption } from "./scope.ts";
 
-/** What a deletion does, in words a person reads before agreeing. */
+/** What a deletion does, in words a person reads before agreeing; `effects` says some of `dependsOnIt` as data too. */
 export interface DeletionImpact {
   deletes: string;
   /** What has to go first, or stops working with it. */
@@ -20,6 +20,31 @@ export interface DeletionImpact {
   /** Whether it can be taken back (`undo` says how). */
   reversible: boolean;
   undo: string | null;
+  effects: DeletionEffect[];
+}
+
+/**
+ * One line of a deletion's `dependsOnIt` said as data, for a page that groups what happens: what it's about (`kind`,
+ * `id` and `name`, null where you can't see it), what happens to it (`outcome`, the area's own word: a listener
+ * `moves`, `stops` or `waits`), where it goes (`to`) and the `line` that says it, word for word. Several may share a
+ * line.
+ */
+export interface DeletionEffect {
+  kind: string;
+  id: string | null;
+  name: string | null;
+  outcome: string;
+  to: { kind: string; id: string; name: string } | null;
+  line: string;
+}
+
+function toEffect(value: unknown): DeletionEffect {
+  const raw = asObject(value);
+  const to = raw.to && typeof raw.to === "object" ? asObject(raw.to) : null;
+  return {
+    kind: str(raw.kind) ?? "", id: str(raw.id), name: str(raw.name), outcome: str(raw.outcome) ?? "",
+    to: to ? { kind: str(to.kind) ?? "", id: str(to.id) ?? "", name: str(to.name) ?? "" } : null, line: str(raw.line) ?? "",
+  };
 }
 
 /** A deletion previewed: its `operation`, `method` and `path`, what it's called (`title`), its `impact`, and the
@@ -57,6 +82,7 @@ export async function previewDelete(
     impact: {
       deletes: str(impact.deletes) ?? "", dependsOnIt: texts(impact.depends_on_it), dataLost: texts(impact.data_lost),
       stopsBilling: texts(impact.stops_billing), reversible: impact.reversible === true, undo: str(impact.undo),
+      effects: asList(impact.effects).map(toEffect),
     },
     confirmToken: str(raw.confirm_token) ?? "", expiresInS: num(raw.expires_in_s) ?? 0, raw,
   };

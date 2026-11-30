@@ -95,4 +95,24 @@ test("a deletion is previewed with what it takes", async () => {
   const preview = await nc.previewDelete("DELETE", "/v1/agents/ag_1");
   assert.deepEqual(previewed.last.body, { method: "DELETE", path: "/v1/agents/ag_1" });
   assert.deepEqual([preview.impact.dependsOnIt, preview.impact.reversible, preview.confirmToken], [["2 channels"], true, "ct_1"]);
+  assert.deepEqual(preview.impact.effects, []);
+});
+
+test("a deletion's preview says some of its lines as data too", async () => {
+  const { api } = setup();
+  const moves = "The listener inbox (triage's) moves to office.";
+  const stops = "The listener home (house's) is pinned here, so it stops.";
+  api.on("POST", "/v1/delete_previews", json({
+    object: "delete_preview", operation: "machines_delete", method: "DELETE", path: "/v1/machines/mc_1", title: "home-pc",
+    impact: {
+      deletes: "Removes home-pc", depends_on_it: [moves, stops], data_lost: [], stops_billing: [], reversible: false, undo: null,
+      effects: [
+        { kind: "listener", id: "tr_1", name: "inbox", outcome: "moves", to: { kind: "machine", id: "mc_2", name: "office" }, line: moves },
+        { kind: "listener", id: "tr_2", name: "home", outcome: "stops", to: null, line: stops },
+      ],
+    },
+    confirm_token: "ct_1", expires_in_s: 600,
+  }, { status: 201 }));
+  const { impact } = await nc.previewDelete("DELETE", "/v1/machines/mc_1");
+  assert.deepEqual(impact.effects.map((e) => [e.name, e.outcome, e.to?.name ?? null, e.line]), [["inbox", "moves", "office", moves], ["home", "stops", null, stops]]);
 });

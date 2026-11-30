@@ -4,7 +4,7 @@
 import { createContext, useContext, type ComponentType } from 'react';
 import type { NumberPurchaseTransport } from '@/screens/numbers/usePhoneNumberPurchase';
 import type { DomainRegistrar } from '@/screens/domains/useDomainPurchase';
-import { previewDelete, type DeletionImpact as PreviewedImpact, type NoClick } from 'noclick';
+import { previewDelete, type DeletionEffect, type DeletionImpact as PreviewedImpact, type NoClick } from 'noclick';
 import type { KindId } from './kinds';
 import type { ResourceItem, ResourceOwner } from './model';
 
@@ -18,6 +18,9 @@ export interface DeletionImpact {
     reversible: boolean;
     /** How it's taken back, when it can be: "Restorable from the trash for 30 days." */
     undo?: string | null;
+    /** Some of `depends_on_it` said as data: what each line is about and what happens to it (a listener that moves,
+     *  stops or waits), for a dialog that groups them. */
+    effects?: DeletionEffect[];
 }
 
 /** What `previewDelete` (the SDK's) says a deletion does, as Resources reads it. */
@@ -29,6 +32,7 @@ export function impactOf(impact: PreviewedImpact): DeletionImpact {
         stops_billing: impact.stopsBilling,
         reversible: impact.reversible,
         undo: impact.undo,
+        effects: impact.effects,
     };
 }
 

@@ -2,7 +2,7 @@
 // in the agent's own words, grouped by what needs you, its status in a few words and what you can do with it. The
 // platform's view says each one's state, fix and actions; a view from before it said them is read from its `status`
 // and `error`, and offers only what its definition takes. Plus the plain-words schedule reader the add flow uses.
-import type { AgentTrigger, TriggerAction, TriggerFix, TriggerSummary, Wakeup } from 'noclick';
+import type { AgentTrigger, ListenerStatus, TriggerAction, TriggerFix, TriggerSummary, Wakeup } from 'noclick';
 import { describeCronIn } from '@/lib/scheduleFormat';
 import { agoText } from '../agents/states';
 
@@ -34,6 +34,8 @@ export interface TriggerItem {
     url: string | null;
     /** A turn it started is queued or running. */
     running: boolean;
+    /** A listener's: where it runs and how it stands (listeners/model.ts reads it). */
+    listener: ListenerStatus | null;
     trigger?: AgentTrigger;
     wakeup?: Wakeup;
 }
@@ -54,13 +56,15 @@ export function itemOf(t: AgentTrigger, agentPaused: boolean): TriggerItem {
         pausedItself: t.paused,
         reason: said ? t.reason : t.error,
         fix: said ? t.fix : agentPaused ? { action: 'resume_agent' } : null,
-        nextAt: t.nextRunAt ?? t.nextRun,
+        // A listener's own next run isn't when its agent wakes.
+        nextAt: t.kind === 'listener' ? null : (t.nextRunAt ?? t.nextRun),
         lastAt: t.lastFiredAt,
         setBy: said ? t.setBy.kind : 'person',
         readOnly: said ? t.readOnly : !t.defined,
         actions: Array.isArray(t.raw.actions) ? t.actions : t.defined ? ['test', 'update', 'remove'] : [],
         url: t.url,
         running: t.raw.running === true,
+        listener: t.listener,
         trigger: t,
     };
 }
@@ -85,9 +89,13 @@ export function wakeupItem(w: Wakeup, agentPaused: boolean): TriggerItem {
         actions: ['cancel'],
         url: null,
         running: false,
+        listener: null,
         wakeup: w,
     };
 }
+
+/** Stopped by an error: not a listener waiting for a machine, which starts by itself on the next one. */
+export const stoppedWithError = (item: TriggerItem) => item.state === 'stopped' && item.listener?.state !== 'waiting';
 
 /** What needs you first (stopped), then the rest as they were. */
 export const byAttention = (items: readonly TriggerItem[]) => [...items].sort((a, b) => Number(b.state === 'stopped') - Number(a.state === 'stopped'));

@@ -516,6 +516,7 @@ export {
   previewDelete,
 } from "./deletion.ts";
 export type {
+  DeletionEffect,
   DeletionImpact,
   DeletionPreview,
 } from "./deletion.ts";

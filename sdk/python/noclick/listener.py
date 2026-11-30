@@ -53,7 +53,8 @@ class ListenerStatus:
     run: str
     state: str
     reason: Optional[str]
-    #: Where an always-on one runs now (``{"id", "name"}``), and the machine it's pinned to.
+    #: Where an always-on one runs now (``{"id", "name", "status"}``; ``offline``: it stopped answering), and the
+    #: machine it's pinned to.
     machine: Optional[Dict[str, Any]]
     pinned: bool
     pinned_machine: Optional[Dict[str, Any]]

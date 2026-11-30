@@ -1,8 +1,8 @@
 // A machine's own page, a NoClick machine or a computer of yours: the agent page's sibling header (its lead, name, kind
 // and three figures: this month's cost, who's working, how long it's been up), a state that isn't plain running saying
-// what it means with its one action, then what's on it, its health as a verdict with the fix, a shell in the page (and
-// SSH from a terminal), its user's home folder's files, and its settings, for your own computer as for a NoClick
-// machine. Read from `GET /v1/machines/{id}`.
+// what it means with its one action, then what's on it and what listens there, its health as a verdict with the fix, a
+// shell in the page (and SSH from a terminal), its user's home folder's files, and its settings, for your own computer
+// as for a NoClick machine. Read from `GET /v1/machines/{id}`.
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, Laptop, Server, SquareTerminal } from 'lucide-react';
 import { getMachineAccess } from '@/sdk/owner';
@@ -36,10 +36,11 @@ import {
     upLine,
     verdictOf,
     type MachineView,
-    type Tone,
 } from './machineView';
+import { MachineListeners } from '../listeners/MachineListeners';
 import { machineKey, VETTING_KEY } from './reads';
 import { ShellDrawer } from './ShellDrawer';
+import { StateDot } from './StateDot';
 
 const SMALL_SECONDARY = BUTTON_SECONDARY.replace('h-9', 'h-8').replace(
     'px-4',
@@ -47,12 +48,6 @@ const SMALL_SECONDARY = BUTTON_SECONDARY.replace('h-9', 'h-8').replace(
 );
 const STAT =
     'min-w-0 rounded-2xl border border-border bg-card px-4 py-3 dark:border-foreground/[0.08] dark:bg-foreground/[0.02]';
-const DOT: Record<Tone, string> = {
-    ok: 'bg-emerald-500',
-    busy: 'bg-foreground/50 animate-pulse motion-reduce:animate-none',
-    off: 'ring-[1.5px] ring-inset ring-foreground/40',
-    bad: 'bg-red-500',
-};
 /** An inline action inside a sentence, as the page's other links are. */
 export const INLINE_ACT =
     'font-medium text-foreground underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:decoration-foreground';
@@ -65,25 +60,6 @@ export function useMachineView(id: string) {
     const read = useMachine(id);
     useMachineFrames(id, machineKey(id));
     return { view: read.data ? toMachineView(read.data.raw) : null, read };
-}
-
-export function StateDot({
-    tone,
-    className,
-}: {
-    tone: Tone;
-    className?: string;
-}) {
-    return (
-        <span
-            aria-hidden
-            className={cn(
-                'h-2 w-2 shrink-0 rounded-full',
-                DOT[tone],
-                className
-            )}
-        />
-    );
 }
 
 /** The lead, name and kind; then the state when it isn't plain running, and the three figures. */
@@ -486,6 +462,7 @@ export function MachineSections({
     return (
         <div data-testid="machine-sections">
             <MachineAgents view={view} />
+            <MachineListeners view={view} />
             <Health
                 view={view}
                 now={now}

@@ -1,8 +1,10 @@
 // A fake of a machine's own page over Work's fixtures: its view as `GET /v1/machines/{id}` reads it now (this month's
 // spend, uptime, who's working, its last check-in's health), the company check before a first machine, its shell's
 // token, its home folder's files, and the verbs its page sends (rename, resize, stop, start, restart, ports, delete,
-// which moves its agents back to their sandboxes). The routes answer as the platform does; anything else is left to
-// the fixture that called them.
+// which moves its agents back to their sandboxes, and its listeners to another machine). The routes answer as the
+// platform does; anything else is left to the fixture that called them.
+import { listenerDeletion, type ListenerFixture } from '../../fixtures/listeners';
+
 type Json = Record<string, unknown>;
 
 const MIN = 60_000;
@@ -38,6 +40,10 @@ export interface MachineWorld {
     agents: Json[];
     vetting: { value: Json };
     disks: Map<string, Map<string, DiskEntry>>;
+    /** The agents' listeners, where the world has any: what a machine's delete moves, stops or leaves waiting; and the
+     *  machines that run listeners, by id. */
+    listeners?: ListenerFixture[];
+    listenerMachines?: string[];
     now: () => number;
 }
 
@@ -185,8 +191,14 @@ function entryView(path: string, e: DiskEntry): Json {
 }
 
 /** What deleting the machine does, as the platform words its preview (`POST /v1/delete_previews`): each agent on it back
- *  to its own cloud sandbox (a turn under way there lost), its public addresses, what's on it alone and its charge. */
+ *  to its own cloud sandbox (a turn under way there lost), its listeners moved, stopped or waiting (said as data too,
+ *  `effects`), its public addresses, what's on it alone and its charge. */
 function machineDeletion(world: MachineWorld, m: Json): Json {
+    const listening = listenerDeletion(world.listeners ?? [], world.machines, world.listenerMachines ?? [], String(m.id));
+    return { ...machineImpact(world, m, listening.lines), effects: listening.effects };
+}
+
+function machineImpact(world: MachineWorld, m: Json, listening: string[]): Json {
     const name = String(m.name);
     const working = new Set(
         ((m.agent_states as Json[] | undefined) ?? [])
@@ -210,7 +222,7 @@ function machineDeletion(world: MachineWorld, m: Json): Json {
             deletes: mac
                 ? `Removes ${name}, your Mac, from NoClick. The Mac stays yours: NoClick uninstalls itself from it within a minute, and its VM on the Mac is removed.`
                 : `Removes ${name}, your own computer, from NoClick. The computer stays yours: NoClick uninstalls itself from it within a minute, taking off only what it installed (Docker and gVisor stay).`,
-            depends_on_it: agents,
+            depends_on_it: [...agents, ...listening],
             data_lost: [
                 mac
                     ? "NoClick's VM on this Mac, with everything in it: the noclick user's home folder."
@@ -225,7 +237,7 @@ function machineDeletion(world: MachineWorld, m: Json): Json {
     const monthly = Number(m.monthly_usd);
     return {
         deletes: `Deletes ${name}, a machine NoClick runs for you: its server is destroyed, with its disk.`,
-        depends_on_it: [...agents, ...ports],
+        depends_on_it: [...agents, ...listening, ...ports],
         data_lost: [
             `Its ${m.disk_gb} GB disk${health ? ` (${health.disk_used_gb} GB in use)` : ''} and everything only on it, the noclick user's home folder included.`,
         ],
@@ -335,9 +347,19 @@ export function machineWorldRoutes(
         );
 
     if (rest === '' && method === 'DELETE') {
-        // Its agents go back to their own sandboxes, then it's gone (the charge stops today).
+        // Its agents go back to their own sandboxes and its listeners move, stop or wait, then it's gone (the charge
+        // stops today).
         for (const a of world.agents)
             if (a.machine_id === id) a.machine_id = null;
+        const at = new Date(world.now()).toISOString();
+        const moved = { from_machine_id: id, from_machine: m.name, at, why: 'it was deleted' };
+        for (const e of listenerDeletion(world.listeners ?? [], world.machines, world.listenerMachines ?? [], id).effects as Json[]) {
+            const l = world.listeners!.find((x) => x.id === e.id)!;
+            const to = e.to as Json | null;
+            if (e.outcome === 'moves') Object.assign(l, { machine: { id: to!.id, name: to!.name, status: 'running' }, state: 'starting', moved });
+            else if (e.outcome === 'stops') Object.assign(l, { machine: null, state: 'stopped', reason: `Its machine ${m.name}, which it's pinned to, was removed, so it stopped. Pin it to another machine (or none) to start it again.` });
+            else Object.assign(l, { machine: null, state: 'waiting', moved, reason: 'Waiting for a machine: none of yours that it can run on is running listeners. It starts by itself on the next one.' });
+        }
         world.machines.splice(world.machines.indexOf(m), 1);
         return new Response(null, { status: 204 });
     }

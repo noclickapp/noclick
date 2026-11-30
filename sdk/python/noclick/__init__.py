@@ -336,6 +336,7 @@ from .database import (
     Table,
 )
 from .deletion import (
+    DeletionEffect,
     DeletionImpact,
     DeletionPreview,
     preview_delete,
@@ -1115,6 +1116,7 @@ __all__ = [
     "preview_delete",
     "DeletionPreview",
     "DeletionImpact",
+    "DeletionEffect",
     "Docs",
     "Doc",
     "DocHit",

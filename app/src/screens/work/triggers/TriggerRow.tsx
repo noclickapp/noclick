@@ -3,14 +3,17 @@
 // place (only what the trigger's view lists). A stopped one holds its fix there and a second line, the provider's words.
 // An app event the platform titles reads as two lines instead: its app's mark, what arrives where ("Messages to +91 …"),
 // then what it hears, or, when it can't hear, what's wrong and what fixes it beside the fix itself ("Reconnect"); paused
-// on its own, Resume. It never says "Live": its group does. Opened, it expands under itself (the tab) or opens the tab
-// (the popover, `onOpen`).
+// on its own, Resume. A listener reads as its name, then a dot and one line saying how it runs and where (its status
+// is that line, so the right holds only what you can do). It never says "Live": its group does. Opened, it expands
+// under itself (the tab) or opens the tab (the popover, `onOpen`).
 import { useState, type ReactNode } from 'react';
 import { MoreHorizontal, Pause, Play, Zap } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { cn } from '@/ui/utils';
 import { WorkMotion } from '../agents/AgentRing';
+import { ListenerLine } from '../listeners/ListenerLine';
+import { listenerLine } from '../listeners/model';
 import { KindIcon, type TriggerActions } from './data';
 import { sentenceOf, sourceLine, statusOf, type Names, type TriggerItem } from './model';
 
@@ -48,10 +51,14 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
           : statusOf(item);
     const showActions = !phone && (hover || menu);
     const line = sourceLine(item);
+    const listening = item.listener ? listenerLine(item.listener, { on: 'agent', agentPaused: item.fix?.action === 'resume_agent', pausedItself: item.pausedItself }) : null;
+    const titled = !!line || !!listening;
+    // A listener's line is its status: the right holds only what you can do, or a turn it started.
+    const quietRight = !!listening && status.tone !== 'running';
     // Beside its own words for what's wrong, reconnecting needs no app's name.
     const fixLabel = item.state !== 'live' ? (line && item.fix?.action === 'connect' ? 'Reconnect' : actions.label(item)) : null;
     const stopped = item.state === 'stopped';
-    const resumable = !!line && item.state === 'paused' && item.pausedItself && can('resume');
+    const resumable = titled && item.state === 'paused' && item.pausedItself && can('resume');
     const openInApp = item.kind === 'app';
     const menuItems = [
         (can('update') || openInApp) && (
@@ -125,11 +132,18 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <button type="button" onClick={onOpen} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2.5 self-stretch text-left focus-visible:outline-none">
-                            <span className={cn('relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-foreground/[0.06]', line && item.state === 'paused' && 'opacity-60')}>
-                                <KindIcon item={item} className={line ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+                            <span className={cn('relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-foreground/[0.06]', titled && item.state === 'paused' && 'opacity-60')}>
+                                <KindIcon item={item} className={titled ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
                                 {running && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-background" />}
                             </span>
-                            {line ? (
+                            {listening ? (
+                                <span className={cn('flex min-w-0 flex-1 flex-col py-1.5', item.state === 'paused' && 'opacity-60')}>
+                                    <span data-sentence className="truncate text-[13.5px] text-foreground/90 max-sm:text-[14.5px]">
+                                        {String(item.spec.name ?? '')}
+                                    </span>
+                                    <ListenerLine line={listening} />
+                                </span>
+                            ) : line ? (
                                 <span className={cn('flex min-w-0 flex-1 flex-col py-1.5', item.state === 'paused' && 'opacity-60')}>
                                     <span data-sentence className="truncate text-[13.5px] text-foreground/90 max-sm:text-[14.5px]">
                                         {item.title}
@@ -152,6 +166,7 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
                     </TooltipTrigger>
                     <TooltipContent side="top" align="start" className="max-w-[300px] leading-snug">
                         {sentence}
+                        {listening && item.listener?.reason ? <span className="mt-1 block opacity-80">{item.listener.reason}</span> : null}
                     </TooltipContent>
                 </Tooltip>
                 {/* Opened, its fix is in what's under it. */}
@@ -169,7 +184,7 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
                         {!phone && more && <span className={cn('transition-opacity', showActions ? 'opacity-100' : 'pointer-events-none opacity-0')}>{more}</span>}
                     </span>
                 ) : (
-                    <span className={cn('relative flex shrink-0 items-center justify-end', !phone && 'min-w-[88px]')}>
+                    <span className={cn('relative flex shrink-0 items-center justify-end', !phone && !quietRight && 'min-w-[88px]')}>
                         <span
                             data-status
                             className={cn(
@@ -178,12 +193,17 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
                                 showActions && 'opacity-0'
                             )}
                         >
-                            {status.tone === 'running' && <Zap className="work-bolt h-3 w-3" strokeWidth={2.25} />}
-                            {status.tone === 'paused' && <Pause className="h-3 w-3" strokeWidth={2.25} />}
-                            {status.text}
+                            {!quietRight && (
+                                <>
+                                    {status.tone === 'running' && <Zap className="work-bolt h-3 w-3" strokeWidth={2.25} />}
+                                    {status.tone === 'paused' && <Pause className="h-3 w-3" strokeWidth={2.25} />}
+                                    {status.text}
+                                </>
+                            )}
                         </span>
                         {!phone && (
-                            <span className={cn('absolute inset-y-0 right-0 flex items-center transition-opacity', showActions ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+                            // With nothing on the right, a listener's line has the room, and its actions take it while hovered.
+                            <span className={cn(quietRight ? (showActions ? 'flex items-center' : 'hidden') : cn('absolute inset-y-0 right-0 flex items-center transition-opacity', showActions ? 'opacity-100' : 'pointer-events-none opacity-0'))}>
                                 {can('resume') && item.pausedItself ? (
                                     quick('Resume', <Play className="h-3.5 w-3.5" strokeWidth={2} />, () => actions.resume(item))
                                 ) : (
@@ -199,7 +219,7 @@ export function TriggerRow({ item, names, actions, phone, open = false, onOpen, 
                 )}
                 {phone && more}
             </div>
-            {stopped && !open && item.reason && !line && (
+            {stopped && !open && item.reason && !titled && (
                 <p className="-mt-1 pb-2.5 pl-[46px] pr-2 text-[12px] leading-snug text-red-600 dark:text-red-400" data-reason>
                     {item.reason}
                 </p>

@@ -170,6 +170,7 @@ export function AddTrigger({ agent, name, phone, seed, actions, onCancel, onAdde
               actions: [],
               url: null,
               running: false,
+              listener: null,
           }
         : null;
     // As its row will say it.

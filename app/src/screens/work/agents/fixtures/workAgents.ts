@@ -7,7 +7,8 @@ import type { NoClick } from 'noclick';
 import { firstSentence } from '../reads';
 import { instructionsFixture } from '../../profile/fixtures/instructions';
 import { machineRoutes, machineStock, type MachineStock } from '../../machine/fixtures/machineStock';
-import { machineWorldRoutes, runningNoClick, sampleDisk, type DiskEntry, type VettingStatus } from '../../machine/fixtures/machineWorld';
+import { machineWorldRoutes, ownMac, runningNoClick, sampleDisk, type DiskEntry, type VettingStatus } from '../../machine/fixtures/machineWorld';
+import { listenerFixtures, listenerListing, listenerMachines, listenerTrigger, type ListenerFixture, type ListenerWorld } from '../../fixtures/listeners';
 
 type Json = Record<string, unknown>;
 
@@ -226,6 +227,8 @@ export interface FakeWork {
     vetting: { value: Json };
     /** Each machine's disk, by absolute path, as its Files lists it. */
     disks: Map<string, Map<string, DiskEntry>>;
+    /** The agents' listeners (GET /v1/listeners), each a trigger of its agent; a test may move one on. */
+    listeners: ListenerFixture[];
     /** NoClick changes an agent's instructions, as a chat with NoClick on the owner's word would (`said`). */
     changeInstructions: (agentId: string, text: string, said?: string | null) => void;
     /** Fails the next request matching `method path`, once. */
@@ -337,7 +340,7 @@ export function toolAccessOf(agent: Json): Json {
     };
 }
 
-export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'running' | 'stopped'; now?: number; coordinator?: boolean; spaceNoClick?: boolean; helper?: boolean; machinesEnabled?: boolean; moved?: boolean | 'sign-ins'; pairingForms?: boolean; triggersApi?: 'v2'; machineHosts?: 'two' | 'one'; vetting?: VettingStatus; instructionsRaced?: boolean; answerAfter?: (method: string, path: string, query: URLSearchParams) => Promise<void> | undefined } = {}): FakeWork {
+export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'running' | 'stopped'; now?: number; coordinator?: boolean; spaceNoClick?: boolean; helper?: boolean; machinesEnabled?: boolean; moved?: boolean | 'sign-ins'; pairingForms?: boolean; triggersApi?: 'v2'; machineHosts?: 'two' | 'one'; vetting?: VettingStatus; instructionsRaced?: boolean; listeners?: ListenerWorld; answerAfter?: (method: string, path: string, query: URLSearchParams) => Promise<void> | undefined } = {}): FakeWork {
     // The clock its times are read against: the tests' fixed one, or the preview's own.
     const clock = options.now ?? NOW;
     /** A fresh code's pairing, as the API answers it once (a read later carries neither the code nor its command). */
@@ -462,7 +465,13 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
             ? { object: 'machine_vetting', status: 'not_submitted', policy_version: '2026-10-08' }
             : { object: 'machine_vetting', status: vettingStatus, company_name: 'Example Commerce', website: 'example.com', country: 'GB', use_case: 'Agents keep the shop’s tests green and answer support email.', policy_version: '2026-10-08', submitted_at: ago(60 * MIN), decided_at: null, reason: vettingStatus === 'rejected' ? 'We couldn’t find a company at example.com.' : null }) as Json,
     };
+    // With listeners, the account's own Mac runs some (beside ops-box, or alone).
+    if (options.listeners) machines.push(ownMac(clock, { id: 'm-mac-mini', name: 'mac-mini', hostname: 'mac-mini' }));
     const disks = new Map<string, Map<string, DiskEntry>>([['m-ops-box', sampleDisk(clock)]]);
+    const listeners: ListenerFixture[] = options.listeners
+        ? listenerFixtures(options.listeners, clock, machines, (n) => ({ id: id(n), name: String(agents.find((a) => a.id === id(n))?.name) }))
+        : [];
+    const agentPaused = (agentId: string) => agents.find((a) => a.id === agentId)?.paused === true;
     const fails: { method: string; path: string; status: number; message: string }[] = [];
     const toolServers = new Map<string, Json>([
         [
@@ -630,6 +639,7 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
                 { object: 'skill', id: 'sk-2', name: 'webhook-debugging', description: 'Finds why a webhook stopped delivering', version: 1, attached_to: attached.map((a) => ({ ...a, pin: null })) },
             ]);
         if (method === 'GET' && path === '/v1/memories') return list([{ object: 'memory', id: 'mem-team', name: 'team', description: 'What the team agreed', agent_id: null, attached_to: attached.map((a) => ({ ...a, writes: true })) }]);
+        if (method === 'GET' && path === '/v1/listeners') return list(listenerListing(listeners, query, agentPaused, clock));
         if (method === 'GET' && path === '/v1/machines')
             return json({
                 object: 'list',
@@ -639,7 +649,7 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
             });
         const machineCall =
             machineRoutes({ machines, stock, vetting, id: () => `m-new-${++made}`, now: () => new Date(clock).toISOString() }, method, path, query, body) ??
-            machineWorldRoutes({ machines, agents, vetting, disks, now: () => clock }, method, path, query, body);
+            machineWorldRoutes({ machines, agents, vetting, disks, listeners, listenerMachines: options.listeners ? listenerMachines(options.listeners) : [], now: () => clock }, method, path, query, body);
         if (machineCall) return machineCall;
         if (method === 'POST' && path === '/v1/machines/own') {
             if (!machinesEnabled.value) return notOnMachines();
@@ -789,7 +799,20 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
         }
         if (rest === '/pause' && method === 'POST') return json(Object.assign(agent, { paused: true }));
         if (rest === '/resume' && method === 'POST') return json(Object.assign(agent, { paused: false }));
-        if (rest === '/triggers' && method === 'GET') return list((triggers.get(agentId) ?? []).map((t) => viewOf(agentId, t)));
+        if (rest === '/triggers' && method === 'GET')
+            return list([...(triggers.get(agentId) ?? []).map((t) => viewOf(agentId, t)), ...listeners.filter((l) => l.agentId === agentId).map((l) => listenerTrigger(l, agentPaused(agentId), clock))]);
+        // A listener's trigger: paused, resumed (one that stopped starts again) or removed.
+        const listening = rest.match(/^\/triggers\/([^/]+)(\/pause|\/resume)?$/);
+        const listener = listening && listeners.find((l) => l.id === listening[1] && l.agentId === agentId);
+        if (listener) {
+            if (!listening![2] && method === 'DELETE') {
+                listeners.splice(listeners.indexOf(listener), 1);
+                return new Response(null, { status: 204 });
+            }
+            if (listening![2] === '/pause' && method === 'POST') listener.paused = true;
+            if (listening![2] === '/resume' && method === 'POST') Object.assign(listener, { paused: false }, listener.state === 'stopped' ? { state: 'starting', reason: null, lines: null } : {});
+            return json(listenerTrigger(listener, agentPaused(agentId), clock));
+        }
         if (rest === '/triggers' && method === 'POST') {
             const tid = `t-added-${++made}`;
             const row = { id: tid, kind: body.kind, spec: body, status: 'active', url: body.kind === 'webhook' ? `https://hooks.noclick.test/${tid}` : null, next_run: null, last_fired_at: null, error: null, created_at: new Date(clock).toISOString() };
@@ -936,6 +959,7 @@ export function fakeWork(options: { count?: 5 | 40; keys?: Keys; sandbox?: 'runn
         stock,
         vetting,
         disks,
+        listeners,
         secrets,
         workspaces,
         moveTo: (change) => Object.assign(move!, change),

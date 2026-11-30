@@ -12,7 +12,7 @@ import type { LabWorld } from './worlds';
 export interface LabScene {
     id: string;
     title: string;
-    group: 'Spaces' | 'Members' | 'Space settings' | 'Agents';
+    group: 'Spaces' | 'Members' | 'Space settings' | 'Agents' | 'Listeners';
     world: LabWorld;
     /** Work's place: its params as the address keeps them. */
     place: Record<string, string>;
@@ -28,6 +28,9 @@ const PROFILE = { ...HOME_AGENTS, agent: agentId(1), panel: 'profile' };
 const SPACE_MENU: LabStep = { press: '[data-testid="space-menu"]' };
 const INSTRUCTIONS_EDIT: LabStep = { click: '[data-testid="agent-instructions"] [data-action="edit"]' };
 const EDITED = IN_USE.replace('Answer customers in #support', 'Answer customers in #support and on WhatsApp');
+/** Infra's Triggers, its listeners one in each state; a machine's own page, under your personal space's Resources. */
+const INFRA_TRIGGERS = { ...HOME_AGENTS, agent: agentId(4), panel: 'profile', ptab: 'triggers' };
+const MACHINE_PAGE = (id: string) => ({ space: 'home', show: 'resources', res: 'machines', item: `machines:${id}` });
 
 export const SCENES: readonly LabScene[] = [
     { id: 'home', title: 'Home', group: 'Spaces', world: 'spaces', place: SPACE },
@@ -99,6 +102,28 @@ export const SCENES: readonly LabScene[] = [
     { id: 'profile-activity', title: 'Profile: activity', group: 'Agents', world: 'agents', place: { ...PROFILE, ptab: 'activity' } },
     { id: 'new-agent', title: 'A new agent', group: 'Agents', world: 'agents', place: { ...HOME_AGENTS, agent: 'new' } },
     { id: 'machine', title: 'An agent’s machine', group: 'Agents', world: 'agents', place: { ...HOME_AGENTS, agent: agentId(1), machine: '1' } },
+    { id: 'listeners-triggers', title: 'Listeners in an agent’s triggers, one in each state', group: 'Listeners', world: 'listeners', place: INFRA_TRIGGERS },
+    { id: 'listeners-stopped', title: 'A listener that stopped, opened to its last lines', group: 'Listeners', world: 'listeners', place: { ...INFRA_TRIGGERS, trigger: 'tl-mqtt' } },
+    { id: 'listeners-machine', title: 'Listening here, on a machine’s page', group: 'Listeners', world: 'listeners', place: MACHINE_PAGE('m-mac-mini') },
+    {
+        id: 'listeners-remove',
+        title: 'Removing a machine that runs listeners',
+        group: 'Listeners',
+        world: 'listeners',
+        place: MACHINE_PAGE('m-mac-mini'),
+        steps: [{ button: 'Remove…' }],
+        opens: '[data-testid="delete-machine-stops"]',
+    },
+    {
+        id: 'listeners-last',
+        title: 'Deleting the last machine that runs listeners',
+        group: 'Listeners',
+        world: 'listeners_last',
+        place: MACHINE_PAGE('m-mac-mini'),
+        steps: [{ button: 'Remove…' }],
+        opens: '[data-testid="get-a-machine"]',
+    },
+    { id: 'listeners-moved', title: 'A listener moved off a machine that went offline', group: 'Listeners', world: 'listeners', place: { ...HOME_AGENTS, agent: agentId(2), panel: 'profile', ptab: 'triggers' } },
 ];
 
 /** A scene's address in the lab: the scene, then Work's place. */
