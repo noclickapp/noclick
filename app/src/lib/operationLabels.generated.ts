@@ -43,6 +43,7 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
     "agents_conversations_tool_servers_reconnect": ["Reconnect Tool Server", "POST", "write"],
     "agents_conversations_update": ["Update Conversation", "PATCH", "write"],
     "agents_conversations_usage": ["Conversation Usage", "GET", "read"],
+    "agents_conversations_waiting": ["Waiting Messages", "GET", "read"],
     "agents_conversations_withdraw_question": ["Withdraw Question", "POST", "write"],
     "agents_create": ["Create Agent", "POST", "write"],
     "agents_delete": ["Delete Agent", "DELETE", "destructive"],
