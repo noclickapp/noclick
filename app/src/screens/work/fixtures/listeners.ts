@@ -136,6 +136,7 @@ export function listenerBlock(l: ListenerFixture, agentPaused: boolean): Json {
         last_woke_at: l.lastWokeAt,
         every_minutes: l.everyMinutes,
         timeout_s: l.run === 'recurring' ? 120 : null,
+        wake_limit: { wakes: 20, minutes: 5 },
         next_run_at: null,
         last_run: l.lastRun,
         restarts: l.restarts,

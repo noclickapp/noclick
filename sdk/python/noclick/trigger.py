@@ -283,9 +283,13 @@ class Listener:
     It's handed, in its environment, ``NOCLICK_WAKE_URL``, ``NOCLICK_CURSOR_URL`` and ``NOCLICK_LISTENER_TOKEN``,
     and the keys of its ``secrets`` (your secrets, by name or ``Secret``); nothing else of your account's. It
     wakes the agent with ``POST $NOCLICK_WAKE_URL`` (``Authorization: Bearer $NOCLICK_LISTENER_TOKEN``, a JSON body
-    of what changed; ``NoClick-Dedupe-Key`` makes a repeat a no-op), at most 20 times in 5 minutes, and keeps its
-    place with ``GET``/``PUT $NOCLICK_CURSOR_URL`` (``{"cursor": ...}``). ``message`` and ``conversation`` work as an
-    ``OnWebhook``'s.
+    of what changed; ``NoClick-Dedupe-Key`` makes a repeat a no-op), and keeps its place with ``GET``/``PUT
+    $NOCLICK_CURSOR_URL`` (``{"cursor": ...}``). ``message`` and ``conversation`` work as an ``OnWebhook``'s.
+
+    It wakes the agent at most 20 times in 5 minutes (past that a wake answers 429, every attempt counted), unless
+    ``wake_limit`` says otherwise for a bursty source: ``{"wakes": 120, "minutes": 1}``, ``wakes`` 1 to 600 and
+    ``minutes`` 1 to 60. Wakes that come while the agent is busy ride its next turn together, so a higher limit refuses
+    fewer wakes without starting as many turns.
 
     Usage:
         Check Hacker News for posts about you every 15 minutes, waking the agent only for new ones::
@@ -314,6 +318,13 @@ class Listener:
             triage = noclick.Agent.from_name("inbox-triage")
             triage.add_trigger(noclick.Listener("inbox", always_on=True, command="python3 idle.py",
                                                 repo="listeners", path="inbox", secrets=["imap"]))
+
+        Let a busy chat widget wake its agent up to 120 times a minute::
+
+            support = noclick.Agent.from_name("support")
+            support.add_trigger(noclick.Listener("chat", always_on=True, command="python3 chat.py",
+                                                 repo="listeners", path="chat",
+                                                 wake_limit={"wakes": 120, "minutes": 1}))
     """
 
     name: str
@@ -327,6 +338,8 @@ class Listener:
     machine: Any
     secrets: List[Any]
     timeout_s: Optional[int]
+    #: How often its script may wake the agent, ``{"wakes", "minutes"}``; None: 20 in 5 minutes.
+    wake_limit: Optional[Dict[str, int]]
     message: Optional[str]
     conversation: Optional[str]
 
@@ -335,6 +348,7 @@ class Listener:
         path: Optional[str] = None, ref: Optional[str] = None, every_minutes: Optional[int] = None,
         always_on: bool = False, machine: Any = None, secrets: Optional[List[Any]] = None,
         timeout_s: Optional[int] = None, message: Optional[str] = None, conversation: Optional[str] = None,
+        wake_limit: Optional[Dict[str, int]] = None,
     ) -> None:
         if (every_minutes is None) == (not always_on):
             raise ValueError("A Listener runs every_minutes=N (recurring) or always_on=True: give one of them")
@@ -349,6 +363,7 @@ class Listener:
         self.every_minutes, self.always_on, self.machine = every_minutes, always_on, machine
         self.secrets = list(secrets or [])
         self.timeout_s = timeout_s if timeout_s is not None or always_on else LISTENER_TIMEOUT_S
+        self.wake_limit = dict(wake_limit) if wake_limit is not None else None
         self.message, self.conversation = message, conversation
 
     def __repr__(self) -> str:
@@ -371,7 +386,7 @@ class Listener:
             body.update(compact(machine=await ref_id(self.machine)))
         else:
             body.update(every_minutes=self.every_minutes, timeout_s=self.timeout_s)
-        return {**body, **compact(message=self.message, conversation=self.conversation)}
+        return {**body, **compact(wake_limit=self.wake_limit, message=self.message, conversation=self.conversation)}
 
 
 # How long a recurring listener's run may take when it names no timeout_s.

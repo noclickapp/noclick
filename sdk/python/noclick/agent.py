@@ -3659,7 +3659,8 @@ class Agent(_Object):
         event's filters (it hears by them from the next delivery); ``mode`` (``"mentions"`` or
         ``"all"``) changes the mode of a channel the agent sits in, for every agent in it (your key
         needs ``channels``); ``listener``, a ``noclick.Listener`` of the same name and kind, replaces a
-        listener's code, secrets, schedule or machine, and starts it again. A webhook's name, an event's
+        listener's code, secrets, schedule, machine and ``wake_limit`` (one left out goes back to its
+        default), and starts it again when what runs changed. A webhook's name, an event's
         connection and event, and a queue stay:
         remove it and add another for that. ``trigger`` is an ``AgentTrigger``, its id, or the
         definition you added, as for ``remove_trigger``. Checked and registered as ``add_trigger``
@@ -3681,9 +3682,11 @@ class Agent(_Object):
             if not isinstance(listener, Listener):
                 raise TypeError(f"listener is a noclick.Listener, not {type(listener).__name__}")
             wired = await listener._wire_async()
-            # A pin left out is taken off; a recurring one's code given as files or a repo replaces the other.
+            # A pin or wake limit left out is taken off; a recurring one's code given as files or a repo replaces
+            # the other.
             changes.update({k: v for k, v in wired.items() if k not in ("kind", "name", "run")})
             changes.setdefault("secrets", [])
+            changes.setdefault("wake_limit", None)
             if listener.always_on:
                 changes.setdefault("machine", None)
         changes.update({k: v for k, v in (("message", message), ("conversation", conversation), ("filters", filters))

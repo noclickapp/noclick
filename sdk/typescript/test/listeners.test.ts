@@ -22,7 +22,8 @@ const SPEC = {
 function status(fields: Record<string, unknown> = {}) {
   return {
     run: "recurring", state: "listening", reason: null, machine: null, pinned: false, pinned_machine: null, moved: null,
-    last_woke_at: "2026-12-01T10:00:00Z", every_minutes: 15, timeout_s: 120, next_run_at: "2026-12-01T10:15:00Z",
+    last_woke_at: "2026-12-01T10:00:00Z", every_minutes: 15, timeout_s: 120, wake_limit: { wakes: 20, minutes: 5 },
+    next_run_at: "2026-12-01T10:15:00Z",
     last_run: { at: "2026-12-01T10:00:00Z", exit_code: 0, duration_s: 2.5, woke: 1 }, restarts: 0, lines: null,
     started_at: null, dict_id: "dct_1", wake_url: "https://api.noclick.test/v1/listeners/tr_9/wake",
     cursor_url: "https://api.noclick.test/v1/listeners/tr_9/cursor", ...fields,
@@ -58,6 +59,7 @@ test("adding one sends its definition and reads its status", async () => {
   assert.equal(made.kind, "listener");
   assert.equal(made.listener?.state, "listening");
   assert.equal(made.listener?.lastRun?.woke, 1);
+  assert.deepEqual(made.listener?.wakeLimit, { wakes: 20, minutes: 5 });
 
   const always = api.on("POST", "/v1/agents/ag_1/triggers", json(trigger({ name: "inbox", run: "always_on" })));
   await nc.Agent.fromId("ag_1").addTrigger(new nc.Listener("inbox", {
@@ -67,6 +69,19 @@ test("adding one sends its definition and reads its status", async () => {
     kind: "listener", name: "inbox", run: "always_on", command: "python3 idle.py",
     repo: { repo: "listeners", path: "inbox" }, machine: "home-pc",
   });
+
+  // A bursty source says how often it may wake the agent; the status reads it back.
+  const bursty = api.on("POST", "/v1/agents/ag_1/triggers", json(trigger(
+    { name: "chat", run: "always_on", wake_limit: { wakes: 120, minutes: 1 } },
+    { run: "always_on", wake_limit: { wakes: 120, minutes: 1 } })));
+  const chat = await nc.Agent.fromId("ag_1").addTrigger(new nc.Listener("chat", {
+    alwaysOn: true, command: "python3 chat.py", files: CODE, wakeLimit: { wakes: 120, minutes: 1 },
+  }));
+  assert.deepEqual(bursty.last.body, {
+    kind: "listener", name: "chat", run: "always_on", command: "python3 chat.py", files: CODE,
+    wake_limit: { wakes: 120, minutes: 1 },
+  });
+  assert.deepEqual(chat.listener?.wakeLimit, { wakes: 120, minutes: 1 });
 });
 
 test("changing one sends its new definition, and the same code converges to nothing", async () => {
@@ -78,9 +93,17 @@ test("changing one sends its new definition, and the same code converges to noth
   await nc.Agent.fromId("ag_1").updateTrigger("tr_9", {
     listener: new nc.Listener("hn", { everyMinutes: 30, command: "python3 watch.py", files: { "watch.py": "print(2)" } }),
   });
+  // Its whole definition: a wake limit left out goes back to the default, one given is sent.
   assert.deepEqual(patched.last.body, {
-    secrets: [], command: "python3 watch.py", files: { "watch.py": "print(2)" }, every_minutes: 30, timeout_s: 120,
+    secrets: [], wake_limit: null, command: "python3 watch.py", files: { "watch.py": "print(2)" }, every_minutes: 30,
+    timeout_s: 120,
   });
+  await nc.Agent.fromId("ag_1").updateTrigger("tr_9", {
+    listener: new nc.Listener("hn", {
+      everyMinutes: 15, command: "python3 watch.py", files: CODE, wakeLimit: { wakes: 60, minutes: 10 },
+    }),
+  });
+  assert.deepEqual(patched.last.body.wake_limit, { wakes: 60, minutes: 10 });
 
   const post = api.on("POST", "/v1/agents/ag_1/triggers", json({}));
   await nc.Agent.fromName("scout", {

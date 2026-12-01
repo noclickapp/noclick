@@ -73,6 +73,8 @@ class ListenerStatus:
     wake_url: Optional[str]
     cursor_url: Optional[str]
     raw: Dict[str, Any] = dc_field(repr=False)
+    #: How often its script may wake its agent, ``{"wakes", "minutes"}``: its own, else 20 in 5 minutes.
+    wake_limit: Optional[Dict[str, int]] = None
 
     @classmethod
     def _from(cls, raw: Dict[str, Any]) -> "ListenerStatus":
@@ -88,6 +90,7 @@ class ListenerStatus:
                         int(last.get("woke") or 0)) if last else None,
             int(raw.get("restarts") or 0), raw.get("lines"), parse_time(raw.get("started_at")), raw.get("dict_id"),
             raw.get("wake_url"), raw.get("cursor_url"), raw,
+            wake_limit=dict(raw["wake_limit"]) if isinstance(raw.get("wake_limit"), dict) else None,
         )
 
 

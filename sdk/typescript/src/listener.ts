@@ -30,6 +30,12 @@ export interface ListenerRun {
   woke: number;
 }
 
+/** How often a listener's script may wake its agent: at most `wakes` (1 to 600) in `minutes` (1 to 60). */
+export interface ListenerWakeLimit {
+  wakes: number;
+  minutes: number;
+}
+
 /** A machine a listener runs on or is pinned to, and its status (`running`; `offline`: it stopped answering). */
 export interface ListenerMachine {
   id: string;
@@ -57,6 +63,8 @@ export interface ListenerStatus {
   lastWokeAt: Date | null;
   everyMinutes: number | null;
   timeoutS: number | null;
+  /** How often its script may wake its agent: its own, else 20 in 5 minutes. */
+  wakeLimit: ListenerWakeLimit | null;
   nextRunAt: Date | null;
   lastRun: ListenerRun | null;
   restarts: number;
@@ -92,6 +100,7 @@ function toMachine(raw: unknown): ListenerMachine | null {
 export function toListenerStatus(raw: JsonObject): ListenerStatus {
   const moved = raw.moved && typeof raw.moved === "object" ? (raw.moved as JsonObject) : null;
   const last = raw.last_run && typeof raw.last_run === "object" ? (raw.last_run as JsonObject) : null;
+  const limit = raw.wake_limit && typeof raw.wake_limit === "object" ? (raw.wake_limit as JsonObject) : null;
   return {
     run: (str(raw.run) ?? "recurring") as ListenerStatus["run"],
     state: (str(raw.state) ?? "starting") as ListenerStatus["state"],
@@ -104,6 +113,7 @@ export function toListenerStatus(raw: JsonObject): ListenerStatus {
     lastWokeAt: parseTime(raw.last_woke_at),
     everyMinutes: num(raw.every_minutes),
     timeoutS: num(raw.timeout_s),
+    wakeLimit: limit ? { wakes: num(limit.wakes) ?? 0, minutes: num(limit.minutes) ?? 0 } : null,
     nextRunAt: parseTime(raw.next_run_at),
     lastRun: last ? { at: parseTime(last.at), exitCode: num(last.exit_code), durationS: num(last.duration_s),
                       woke: num(last.woke) ?? 0 } : null,

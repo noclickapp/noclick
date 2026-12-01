@@ -21,7 +21,7 @@
 import { Connection } from "./connection.ts";
 import type { Cron } from "./cron.ts";
 import { toListenerStatus } from "./listener.ts";
-import type { ListenerStatus } from "./listener.ts";
+import type { ListenerStatus, ListenerWakeLimit } from "./listener.ts";
 import { compact, parseTime, refId, str } from "./object.ts";
 import type { ApiObject, JsonObject } from "./object.ts";
 import { Queue } from "./queue.ts";
@@ -195,8 +195,13 @@ export class OnQueue {
  * It's handed, in its environment, `NOCLICK_WAKE_URL`, `NOCLICK_CURSOR_URL` and `NOCLICK_LISTENER_TOKEN`, and the
  * keys of its `secrets` (your secrets, by name or `Secret`); nothing else of your account's. It wakes the agent with
  * `POST $NOCLICK_WAKE_URL` (`Authorization: Bearer $NOCLICK_LISTENER_TOKEN`, a JSON body of what changed;
- * `NoClick-Dedupe-Key` makes a repeat a no-op), at most 20 times in 5 minutes, and keeps its place with `GET`/`PUT
- * $NOCLICK_CURSOR_URL` (`{"cursor": ...}`). `message` and `conversation` work as an `OnWebhook`'s.
+ * `NoClick-Dedupe-Key` makes a repeat a no-op), and keeps its place with `GET`/`PUT $NOCLICK_CURSOR_URL`
+ * (`{"cursor": ...}`). `message` and `conversation` work as an `OnWebhook`'s.
+ *
+ * It wakes the agent at most 20 times in 5 minutes (past that a wake answers 429, every attempt counted), unless
+ * `wakeLimit` says otherwise for a bursty source: `{ wakes: 120, minutes: 1 }`, `wakes` 1 to 600 and `minutes` 1 to
+ * 60. Wakes that come while the agent is busy ride its next turn together, so a higher limit refuses fewer wakes
+ * without starting as many turns.
  *
  *     await scout.addTrigger(new Listener("hn", {
  *       everyMinutes: 15, command: "python3 watch.py", files: { "watch.py": watcher }, message: "New posts mention us.",
@@ -217,6 +222,8 @@ export class Listener {
   readonly machine: string | ApiObject | null;
   readonly secrets: (string | ApiObject)[];
   readonly timeoutS: number | null;
+  /** How often its script may wake the agent; null: 20 in 5 minutes. */
+  readonly wakeLimit: ListenerWakeLimit | null;
   readonly message: string | null;
   readonly conversation: string | null;
 
@@ -242,6 +249,7 @@ export class Listener {
     this.machine = options.machine ?? null;
     this.secrets = [...(options.secrets ?? [])];
     this.timeoutS = options.timeoutS ?? (alwaysOn ? null : LISTENER_TIMEOUT_S);
+    this.wakeLimit = options.wakeLimit ? { ...options.wakeLimit } : null;
     this.message = options.message ?? null;
     this.conversation = options.conversation ?? null;
   }
@@ -262,6 +270,7 @@ export class Listener {
     }
     if (this.alwaysOn) Object.assign(body, compact({ machine: (await refId(this.machine ?? undefined)) ?? null }));
     else Object.assign(body, { every_minutes: this.everyMinutes, timeout_s: this.timeoutS });
+    if (this.wakeLimit) body.wake_limit = { wakes: this.wakeLimit.wakes, minutes: this.wakeLimit.minutes };
     return { ...body, ...compact({ message: this.message, conversation: this.conversation }) };
   }
 }
@@ -289,6 +298,8 @@ export interface ListenerOptions {
   secrets?: (string | ApiObject)[];
   /** How long one recurring run may take, 10 to 900 seconds. */
   timeoutS?: number;
+  /** How often its script may wake the agent: `wakes` (1 to 600) in `minutes` (1 to 60). Left out, 20 in 5. */
+  wakeLimit?: ListenerWakeLimit;
   message?: string;
   conversation?: string;
 }
@@ -332,7 +343,10 @@ export interface TriggerChanges {
    * every agent in it). It's the channel's, so every agent in it hears it that way; your key needs `channels`.
    */
   mode?: "mentions" | "all";
-  /** A listener's new definition, of the same name and kind: its code, secrets, schedule or machine, all of it. */
+  /**
+   * A listener's new definition, of the same name and kind: its code, secrets, schedule, machine and `wakeLimit`, all
+   * of it (one left out goes back to its default). It starts again when what runs changed.
+   */
   listener?: Listener;
 }
 

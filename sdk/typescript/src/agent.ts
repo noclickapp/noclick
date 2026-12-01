@@ -3168,8 +3168,10 @@ export class Agent extends ApiObject {
     if (changes.listener !== undefined) {
       if (!(changes.listener instanceof Listener)) throw new TypeError("listener is a Listener");
       const { kind: _kind, name: _name, run: _run, ...wired } = await changes.listener.toWire();
-      // Its secrets and pin as given, all of them: one left out is taken off.
-      Object.assign(json, { secrets: [], ...(changes.listener.alwaysOn ? { machine: null } : {}), ...wired });
+      // Its secrets, pin and wake limit as given, all of them: one left out is taken off.
+      Object.assign(json, {
+        secrets: [], wake_limit: null, ...(changes.listener.alwaysOn ? { machine: null } : {}), ...wired,
+      });
     }
     if (!Object.keys(json).length) {
       throw new TypeError("Nothing to change: pass cron, message, conversation, filters, mode or listener.");

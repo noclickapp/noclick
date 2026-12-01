@@ -20,7 +20,7 @@ def _digest(text):
 def _status(**extra):
     return {"run": "recurring", "state": "listening", "reason": None, "machine": None, "pinned": False,
             "pinned_machine": None, "moved": None, "last_woke_at": "2026-12-01T10:00:00Z", "every_minutes": 15,
-            "timeout_s": 120, "next_run_at": "2026-12-01T10:15:00Z",
+            "timeout_s": 120, "wake_limit": {"wakes": 20, "minutes": 5}, "next_run_at": "2026-12-01T10:15:00Z",
             "last_run": {"at": "2026-12-01T10:00:00Z", "exit_code": 0, "duration_s": 2.5, "woke": 1},
             "restarts": 0, "lines": None, "started_at": None, "dict_id": "dct_1",
             "wake_url": "https://api.noclick.test/v1/listeners/tr_9/wake",
@@ -60,6 +60,7 @@ def test_adding_one_sends_its_definition_and_reads_its_status(api, client):
         "secrets": ["hn-key"], "every_minutes": 15, "timeout_s": 120, "message": "New posts."}
     assert trigger.kind == "listener" and trigger.listener.state == "listening"
     assert trigger.listener.last_run.woke == 1 and trigger.listener.wake_url.endswith("/tr_9/wake")
+    assert trigger.listener.wake_limit == {"wakes": 20, "minutes": 5}
 
 
 def test_an_always_on_one_names_its_repo_and_its_pin(api, client):
@@ -73,6 +74,19 @@ def test_an_always_on_one_names_its_repo_and_its_pin(api, client):
         "repo": {"repo": "listeners", "path": "inbox"}, "machine": "home-pc"}
 
 
+def test_a_bursty_one_says_how_often_it_may_wake_its_agent(api, client):
+    api.get("/v1/agents/ag_1").respond(json=AGENT)
+    limit = {"wakes": 120, "minutes": 1}
+    added = api.post("/v1/agents/ag_1/triggers").respond(
+        json=_trigger({"name": "chat", "run": "always_on", "wake_limit": limit}, run="always_on", wake_limit=limit))
+    trigger = nc.Agent.from_id("ag_1").add_trigger(
+        nc.Listener("chat", always_on=True, command="python3 chat.py", files=CODE, wake_limit=limit))
+    assert body(added.calls.last.request) == {
+        "kind": "listener", "name": "chat", "run": "always_on", "command": "python3 chat.py", "files": CODE,
+        "wake_limit": limit}
+    assert trigger.listener.wake_limit == limit and trigger.spec["wake_limit"] == limit
+
+
 def test_changing_one_sends_its_new_definition_and_a_definition_that_matches_isnt_added_again(api, client):
     api.get("/v1/agents/ag_1").respond(json=AGENT)
     api.get("/v1/agents/ag_1/triggers").respond(json=listing(_trigger(SPEC)))
@@ -80,8 +94,13 @@ def test_changing_one_sends_its_new_definition_and_a_definition_that_matches_isn
     agent = nc.Agent.from_id("ag_1")
     agent.update_trigger("tr_9", listener=nc.Listener("hn", every_minutes=30, command="python3 watch.py",
                                                       files={"watch.py": "print(2)"}))
+    # Its whole definition: a wake limit left out goes back to the default, one given is sent.
     assert body(patched.calls.last.request) == {"command": "python3 watch.py", "files": {"watch.py": "print(2)"},
-                                                "every_minutes": 30, "timeout_s": 120, "secrets": []}
+                                                "every_minutes": 30, "timeout_s": 120, "secrets": [],
+                                                "wake_limit": None}
+    agent.update_trigger("tr_9", listener=nc.Listener("hn", every_minutes=15, command="python3 watch.py", files=CODE,
+                                                      wake_limit={"wakes": 60, "minutes": 10}))
+    assert body(patched.calls.last.request)["wake_limit"] == {"wakes": 60, "minutes": 10}
 
     # The same code converges to nothing: its files compared by their digests, never removed and added again.
     created = api.post("/v1/agents/ag_1/triggers")

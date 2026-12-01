@@ -685,6 +685,7 @@ export type {
   ListenerMove,
   ListenerRun,
   ListenerStatus,
+  ListenerWakeLimit,
   ListenersOptions,
 } from "./listener.ts";
 export {
