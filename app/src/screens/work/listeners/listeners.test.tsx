@@ -79,6 +79,17 @@ describe('a listener in its agent’s Triggers', () => {
         );
     });
 
+    it('offers no Try it now: a test would hand its agent an empty wake', async () => {
+        await triggers(INFRA, { openId: 'tl-price' });
+        await screen.findByTestId('listener-facts');
+        const listener = row('tl-price').el;
+        expect(within(listener).queryByRole('button', { name: /Try it now/ })).toBeNull();
+        // Its agent's other triggers keep theirs.
+        const tries = screen.getAllByRole('button', { name: /Try it now/ });
+        expect(tries.length).toBeGreaterThan(0);
+        expect(tries.every((b) => !b.closest('[data-trigger^="tl-"]'))).toBe(true);
+    });
+
     it('says a move off a machine that went offline until it next wakes its agent', async () => {
         const { fake, live } = await triggers(SUPPORT);
         expect(row('tl-inbox')).toMatchObject({ text: 'Moved from rowan-mbp 3m ago: it went offline', tone: 'ok' });

@@ -42,6 +42,13 @@ export interface TriggerItem {
 
 const text = (spec: Record<string, unknown>, key: string) => (typeof spec[key] === 'string' ? (spec[key] as string) : '');
 
+/** What a person can do with it here. A listener's test hands its agent an empty wake, which shows nothing of what it
+ *  would do, so a listener has no Try it now. */
+function actionsOf(t: AgentTrigger): TriggerItem['actions'] {
+    const actions: TriggerItem['actions'] = Array.isArray(t.raw.actions) ? t.actions : t.defined ? ['test', 'update', 'remove'] : [];
+    return t.kind === 'listener' ? actions.filter((a) => a !== 'test') : actions;
+}
+
 /** A trigger as the platform's view says it, or (a view from before it said so) as its `status` and `error` say. */
 export function itemOf(t: AgentTrigger, agentPaused: boolean): TriggerItem {
     const said = 'state' in t.raw;
@@ -61,7 +68,7 @@ export function itemOf(t: AgentTrigger, agentPaused: boolean): TriggerItem {
         lastAt: t.lastFiredAt,
         setBy: said ? t.setBy.kind : 'person',
         readOnly: said ? t.readOnly : !t.defined,
-        actions: Array.isArray(t.raw.actions) ? t.actions : t.defined ? ['test', 'update', 'remove'] : [],
+        actions: actionsOf(t),
         url: t.url,
         running: t.raw.running === true,
         listener: t.listener,
