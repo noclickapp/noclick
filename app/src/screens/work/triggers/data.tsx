@@ -127,7 +127,8 @@ export function KindIcon({ item, kind, className = 'h-4 w-4' }: { item?: Trigger
         ) : (
             <Zap className={cn('shrink-0 text-foreground/75', className)} strokeWidth={1.8} />
         );
-    const Icon = GLYPH[k];
+    // A kind this page doesn't know yet (an API newer than the page) draws the event mark, never nothing.
+    const Icon = GLYPH[k as keyof typeof GLYPH] ?? Zap;
     return <Icon className={cn('shrink-0 text-foreground/75', className)} strokeWidth={1.8} />;
 }
 
