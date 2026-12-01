@@ -783,7 +783,8 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
 /** The integrations an agent may call operations of, each by its node type without `automation-` (an agent's
  *  tool for one is named by it, `-` as `_`: `google_drive__…`). */
 export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
-    `123formbuilder
+    `10000ft
+123formbuilder
 1password
 2chat
 46elks
