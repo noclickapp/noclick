@@ -164,16 +164,21 @@ export function UserRow({ entry, mine, onRewind, compact, receipt, chips, source
     );
 }
 
-/** What started a turn no person sent: "Triggered by" a schedule or an event, a wake-up it set, or a run of a loop;
- *  `onOpen` opens it in the agent's Triggers tab. A wake-up's title is the agent's own note of why it set it, a loop's
- *  its prompt, any length: it reads under the divider, wrapped. */
+const TRIGGER_FALLBACK: Record<string, string> = { cron: 'its schedule', listener: 'its listener' };
+
+/** What started a turn no person sent: "Triggered by" a schedule or an event, a wake-up it set, or a run of a loop. A
+ *  wake-up's title is the agent's own note of why it set it, a loop's its prompt, any length: it reads under the
+ *  divider, wrapped. A trigger's opens what came in, as the agent read it, with `onOpen` (its Triggers tab) beside. */
 export function TriggerRow({ entry, onOpen }: { entry: UserEntry; onOpen?: () => void }) {
+    const [open, setOpen] = useState(false);
     const kind = entry.trigger?.kind;
     const wakeup = kind === 'wakeup' || kind === 'loop';
-    const what = kind === 'loop' ? 'A run of its loop' : wakeup ? 'A wake-up it set' : `Triggered by ${entry.trigger?.title || (kind === 'cron' ? 'its schedule' : 'an event')}`;
+    const what = kind === 'loop' ? 'A run of its loop' : wakeup ? 'A wake-up it set' : `Triggered by ${entry.trigger?.title || TRIGGER_FALLBACK[kind ?? ''] || 'an event'}`;
     const why = wakeup ? entry.trigger?.title : null;
-    const label = onOpen ? (
-        <button type="button" onClick={onOpen} className="underline-offset-2 hover:text-foreground hover:underline">
+    const came = wakeup ? null : entry.text.trim() || null;
+    const act = came ? () => setOpen((o) => !o) : onOpen;
+    const label = act ? (
+        <button type="button" onClick={act} aria-expanded={came ? open : undefined} className="underline-offset-2 hover:text-foreground hover:underline">
             {what}
         </button>
     ) : (
@@ -183,6 +188,19 @@ export function TriggerRow({ entry, onOpen }: { entry: UserEntry; onOpen?: () =>
         <div data-row="trigger">
             <SystemDivider label={label} detail={clockOf(entry.at)} />
             {why && <p className="-mt-1 px-1 pb-1 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{why}</p>}
+            {open && came && (
+                <div data-testid="trigger-event" className="mx-1 mb-2 rounded-xl bg-foreground/[0.03] px-3.5 py-3 dark:bg-foreground/[0.05]">
+                    <p className="mb-1.5 text-xs text-muted-foreground">What came in, as the agent read it</p>
+                    <div className="max-h-80 overflow-y-auto [overflow-wrap:anywhere]">
+                        <Words text={came} muted />
+                    </div>
+                    {onOpen && (
+                        <button type="button" onClick={onOpen} className={cn(XS_BUTTON, XS_GHOST, 'mt-2 -ml-2 px-2')}>
+                            Open its trigger
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
