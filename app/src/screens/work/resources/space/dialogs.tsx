@@ -11,6 +11,7 @@ import { ShellDialog } from '@/ui/ShellDialog';
 import { useWork } from '../../context';
 import { cn } from '@/ui/utils';
 import { resourceAddress } from '@/screens/resources/kinds';
+import { installedAs, installedLine, listSecrets } from '@/screens/resources/secrets';
 import { useWorkV1 } from '../../agents/reads';
 import { useWorkClient } from '../../client';
 import { useWorkNav } from '../../nav';
@@ -54,6 +55,9 @@ function useAccountItems(kind: SpaceKind): { loading: boolean; items: Candidate[
             case 'machines':
                 // The account's own: a user's machine is theirs, never a space's.
                 return (await Machine.list({ client })).map((m) => make(m.id, m.name, [m.kind === 'own' ? 'Computer of yours' : 'Machine kept on', m.status].join(' · ')));
+            case 'secrets':
+                // The account's own, by name and where an agent finds it: a user's secret is theirs, never a space's.
+                return (await listSecrets(client)).filter((s) => !s.userId).map((s) => make(s.id, s.name, installedLine(installedAs(s))));
             default:
                 return [];
         }

@@ -22,7 +22,7 @@ import { KnowledgePage } from '../knowledge/KnowledgePage';
 import { AgentFace } from '../knowledge/parts';
 import { MachineBody, placeKind } from '../machines';
 import { addToSpace, removedForGood, shareable, titleFor } from './actions';
-import { appName, kindOf, levelWords, thingKey, type Thing } from './data';
+import { appName, kindOf, levelWords, sharedBy, thingKey, type Thing } from './data';
 import { RunNowButton, runsIt, useAutomationCanvas } from './Automations';
 import { ReconnectButton, sharedLine } from './KindPage';
 import { Crumbs, Facts, LevelMenu, List, markOf, NameInput, PageRow, ThingMenu } from './parts';
@@ -201,16 +201,20 @@ function InSpaceSection({ pane, t }: { pane: Pane; t: Thing }) {
             {link ? (
                 <Facts
                     rows={[
-                        ['Shared', 'With everyone in this space, and anyone who joins'],
+                        ['Shared', t.kind === 'secrets' ? 'With this space, for its agents to hold; no one here sees its value' : 'With everyone in this space, and anyone who joins'],
                         ['People here get', <LevelMenu key="members" spaceId={pane.spaceId} link={link} who="members" />],
                         ['Guests get', <LevelMenu key="guests" spaceId={pane.spaceId} link={link} who="guests" />],
-                        ...((link.addedBy?.name ? [['Shared by', link.addedBy.name]] : []) as [string, string][]),
+                        ...((link.addedBy?.name ? [['Shared by', sharedBy(link) ?? link.addedBy.name]] : []) as [string, string][]),
                     ]}
                 />
             ) : (
                 <Surface className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
                     <p className="min-w-0 flex-1 text-[14px] leading-snug text-foreground/90">
-                        {t.kind === 'machines' ? 'People here don’t see it, and only you put agents on it, until you share it with the space. Its shell stays yours.' : 'Only its agents use it. People here don’t get it until you share it with the space.'}
+                        {t.kind === 'machines'
+                            ? 'People here don’t see it, and only you put agents on it, until you share it with the space. Its shell stays yours.'
+                            : t.kind === 'secrets'
+                              ? 'Only the agents that hold it use it. Share it with this space so its NoClick can give it to the agents it makes here; no one here ever sees its value.'
+                              : 'Only its agents use it. People here don’t get it until you share it with the space.'}
                     </p>
                     {shareable(t) && (
                         <button type="button" onClick={() => void addToSpace(client, pane.spaceId, [t])} className={BUTTON_SECONDARY}>
@@ -278,13 +282,14 @@ function MovedSection({ moved, what }: { moved: MovedFrom; what: string }) {
 }
 
 /** A secret by name: where an agent holding it finds it (never its value), the agents here and elsewhere that hold it,
- *  and where a move carried it from. */
+ *  where a move carried it from, and whether it's shared with this space for its NoClick to give to agents here. */
 function SecretBody(props: Pane & { t: Thing }) {
     const { t } = props;
     const nav = useWorkNav();
     const faces = useAgentFaces();
     const sec = t.secret;
     if (!sec) return null;
+    const inSpace = (t.link || shareable(t)) && <InSpaceSection pane={props} t={t} />;
     const here = new Set(t.usedBy);
     // Named as Work names them (the account's coordinator is NoClick).
     const elsewhere = sec.agents.filter((a) => !here.has(a.id)).map((a) => ({ id: a.id, name: faces.get(a.id)?.name ?? a.name }));
@@ -311,6 +316,7 @@ function SecretBody(props: Pane & { t: Thing }) {
                 </Section>
             )}
             {t.movedFrom && <MovedSection moved={t.movedFrom} what="it" />}
+            {inSpace}
         </>
     );
 }

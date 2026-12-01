@@ -1,9 +1,10 @@
 // What a space can use, as its Resources tab reads it: the space's summary (its agents and how many run, the machines
 // up, and each kind's items with the agents here that use them), the resources shared with it (each at the level its
 // people get), and the account's skills, memories, machines, connections and secrets to draw each one fully: its
-// agents' model keys are among its connections, and the secrets they hold are its secrets, each saying which came over
-// with a move from a computer. Sharing a resource with a space gives it to every person there at the level set;
-// removing it takes it from them while agents that hold it as their own keep it; deleting is account-wide, to the trash.
+// agents' model keys are among its connections, and its secrets are the ones shared with it for its agents to hold
+// and the ones they hold, each by name and keys (never a value), saying which came over with a move from a computer.
+// Sharing a resource with a space gives it to every person there at the level set; removing it takes it from them
+// while agents that hold it as their own keep it; deleting is account-wide, to the trash.
 // Your personal space reads the same way, from its own summary.
 import { useMemo, type ComponentType } from 'react';
 import { BookOpen, Brain, AppWindow, Database, FileText, FolderGit2, Hash, KeyRound, Mail, Phone, Plug, Server, UsersRound, Workflow } from 'lucide-react';
@@ -22,12 +23,12 @@ import { COMPUTE_KEY, OWN_KEY, placeName, placeUp, type Place } from '../machine
 
 export type SpaceKind = 'agents' | 'machines' | 'skills' | 'memories' | 'automations' | 'connections' | 'secrets' | 'channels' | 'code' | 'websites' | 'databases' | 'files' | 'numbers' | 'email';
 export const SPACE_KINDS: readonly SpaceKind[] = ['agents', 'machines', 'skills', 'memories', 'automations', 'connections', 'secrets', 'channels', 'code', 'websites', 'databases', 'files', 'numbers', 'email'];
-/** The kinds the space's summary doesn't list: its machines come apart, its secrets are what its agents hold. */
-type OwnRead = 'agents' | 'machines' | 'secrets';
-const isSummaryKind = (k: SpaceKind): k is Exclude<SpaceKind, OwnRead> => k !== 'agents' && k !== 'machines' && k !== 'secrets';
+/** The kinds the space's summary doesn't list as items: its agents and its machines come apart. */
+type OwnRead = 'agents' | 'machines';
+const isSummaryKind = (k: SpaceKind): k is Exclude<SpaceKind, OwnRead> => k !== 'agents' && k !== 'machines';
 
 /** What a space shares with its people: each kind as a link names it. */
-export type LinkKind = 'connection' | 'app' | 'database' | 'files' | 'repo' | 'skill' | 'memory' | 'machine' | 'automation';
+export type LinkKind = 'connection' | 'app' | 'database' | 'files' | 'repo' | 'skill' | 'memory' | 'machine' | 'automation' | 'secret';
 export const LINK_KIND: Partial<Record<SpaceKind, LinkKind>> = {
     machines: 'machine',
     automations: 'automation',
@@ -38,6 +39,7 @@ export const LINK_KIND: Partial<Record<SpaceKind, LinkKind>> = {
     code: 'repo',
     skills: 'skill',
     memories: 'memory',
+    secrets: 'secret',
 };
 
 /** A kind's mark: a line icon, as the sidebar draws its pages (Automations its own). The coloured automation mark is
@@ -117,6 +119,8 @@ export interface SummaryItem {
     usedBy: string[];
     /** What its people hold through it (the account: its highest). */
     level: string | null;
+    /** A secret's keys: their names, never a value. */
+    keys?: string[];
     /** An automation's last run and next one, where its people read its runs, with its description, when it last
      *  changed and a picture of its graph, as the Automations page's cards draw one. */
     lastRun?: LastRun | null;
@@ -174,6 +178,7 @@ const toItem = (i: Wire): SummaryItem => ({
     guestsLevel: maybe(i.guests_level),
     usedBy: rows(i.used_by).map(String),
     level: maybe(i.level),
+    ...('keys' in i ? { keys: rows(i.keys).map(String) } : {}),
     ...('last_run' in i
         ? {
               lastRun: i.last_run ? toLastRun(obj(i.last_run)) : null,
@@ -242,6 +247,14 @@ export function readSpaceAgain(spaceId: string): void {
     invalidateV1(linksKey(spaceId));
 }
 
+/** Who shared it, where an agent's turn did ("NoClick · 2 Dec"), so every share an agent makes is in plain sight;
+ *  null for a person's own share. */
+export function sharedBy(link: SpaceLink): string | null {
+    if (link.addedBy?.type !== 'agent') return null;
+    const day = link.addedAt ? new Date(link.addedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null;
+    return [link.addedBy.name ?? 'An agent', day].filter(Boolean).join(' · ');
+}
+
 export async function share(client: NoClick, spaceId: string, kind: LinkKind, ref: string): Promise<SpaceLink> {
     return toLink((await workspace(client, spaceId).share(kind as WorkspaceResourceKind, ref)).raw);
 }
@@ -259,6 +272,8 @@ const LEVEL_WORDS: Record<string, string> = { none: 'None', agents: 'Through age
 const MACHINE_WORDS: Record<string, string> = { run: 'See it', use: 'Put agents on it' };
 /** An automation's: its people see its runs, then also run it, then also change it. */
 const AUTOMATION_WORDS: Record<string, string> = { runs: 'See runs', run: 'Run', edit: 'Run and edit' };
+/** A secret's: its agents may be given it, and its people see its name, never a value. */
+const SECRET_WORDS: Record<string, string> = { agents: 'Its agents can hold it' };
 /** The levels of an automation at which its people run it (`run`, `edit`). */
 export const RUNS_IT: readonly string[] = ['run', 'edit'];
 
@@ -266,6 +281,7 @@ export const RUNS_IT: readonly string[] = ['run', 'edit'];
 export function levelWords(kind: LinkKind, level: string): string {
     if (kind === 'machine' && MACHINE_WORDS[level]) return MACHINE_WORDS[level];
     if (kind === 'automation' && AUTOMATION_WORDS[level]) return AUTOMATION_WORDS[level];
+    if (kind === 'secret' && SECRET_WORDS[level]) return SECRET_WORDS[level];
     if (kind === 'database' && level === 'agents') return 'Query through agents';
     return LEVEL_WORDS[level] ?? level;
 }
@@ -484,10 +500,18 @@ export function useSpaceShare(spaceId: string): SpaceShare {
             } else things.push({ key: thingKey('connections', name), kind: 'connections', ref: name, name: appName(name), link: null, usedBy: [a.id] });
         }
         for (const t of things) if (t.kind === 'connections') t.movedFrom = movedFrom(connOf(t.ref)?.raw.moved_from);
-        // The secrets its agents hold, each by name: the account's, in the space through them.
+        // Its secrets, each by name and keys: the ones shared with it and the ones its agents hold, drawn fully from the
+        // account's where it reads them (a person in the space doesn't).
+        const secretRows = things.filter((t) => t.kind === 'secrets');
+        for (const t of secretRows) {
+            const item = s?.items.secrets.find((i) => i.ref === t.ref);
+            t.secret = { id: t.ref, name: t.name, keys: item?.keys ?? [], userId: null, agents: [], movedFrom: null, createdAt: null, updatedAt: null };
+        }
         for (const sec of secrets.data ?? []) {
             const users = sec.agents.filter((a) => here.has(a.id)).map((a) => a.id);
-            if (users.length) things.push({ key: thingKey('secrets', sec.id), kind: 'secrets', ref: sec.id, name: sec.name, link: null, usedBy: users, secret: sec, movedFrom: sec.movedFrom });
+            const row = secretRows.find((t) => t.ref === sec.id);
+            if (row) Object.assign(row, { name: sec.name, usedBy: [...new Set([...row.usedBy, ...users])], secret: sec, movedFrom: sec.movedFrom });
+            else if (users.length) things.push({ key: thingKey('secrets', sec.id), kind: 'secrets', ref: sec.id, name: sec.name, link: null, usedBy: users, secret: sec, movedFrom: sec.movedFrom });
         }
         const byKey = new Map(things.map((t) => [t.key, t]));
         const machinesUp = things.filter((t) => t.kind === 'machines' && (t.place ? placeUp(t.place) : t.machine?.state === 'running'));

@@ -18,7 +18,7 @@ import type { HarnessName } from 'noclick';
 import { installedAs, installedLine } from '@/screens/resources/secrets';
 import { movedLine } from '@/lib/movedFrom';
 import { SpaceAutomations, useAutomationsLayout } from './Automations';
-import { kindOf, levelWords, LINK_KIND, ownMachine, type SpaceKind, type Thing } from './data';
+import { kindOf, levelWords, LINK_KIND, ownMachine, sharedBy, type SpaceKind, type Thing } from './data';
 import { Group } from './Overview';
 import { MovedSignIns } from './SignIns';
 import { Also, Crumbs, Empty, List, Owned, plural, Row, UsedBy, type RowProps } from './parts';
@@ -31,7 +31,7 @@ const ABOUT: Record<SpaceKind, string> = {
     memories: 'What this space’s agents read, and add to where you let them. Each agent also keeps its own.',
     automations: 'Automations shared with this space: its people see how each ran, and run or change it where you let them. Each runs on the account’s accounts and money.',
     connections: 'Accounts shared with everyone here, and the ones only an agent uses.',
-    secrets: 'The keys and tokens this space’s agents hold, by name and where each is installed, and which came over when an agent moved from a computer. A value is never shown.',
+    secrets: 'The keys and tokens this space’s agents hold, and the ones shared with it for its NoClick to give the agents it makes here, by name and where each is installed, and which came over when an agent moved from a computer. A value is never shown.',
     channels: 'Where this space’s people and agents talk.',
     code: 'Repositories shared with this space or checked out on its agents’ machines.',
     websites: 'Sites shared with this space, or that its agents work on.',
@@ -41,10 +41,11 @@ const ABOUT: Record<SpaceKind, string> = {
     email: 'Email addresses this space’s agents answer.',
 };
 
-/** Its line: shared with everyone here (at what level), or only its agents'. */
+/** Its line: shared with everyone here (at what level), or only its agents'; and who shared it when an agent did. */
 export function sharedLine(t: Thing): string {
     if (!t.link) return 'Only its agents';
-    return `Shared with everyone here · ${levelWords(t.link.kind, t.link.membersLevel).toLowerCase()}`;
+    const by = sharedBy(t.link);
+    return [`Shared with everyone here · ${levelWords(t.link.kind, t.link.membersLevel).toLowerCase()}`, by && `shared by ${by}`].filter(Boolean).join(' · ');
 }
 
 /** The agents outside this space that use it too: their spaces, so a change made here reaches them. */
@@ -257,7 +258,7 @@ function KindBody(pane: Pane & { kind: SpaceKind; things: Thing[]; layout: Brows
                     <List>
                         {things.map((t) =>
                             row(t, {
-                                sub: [t.secret ? installedLine(installedAs(t.secret)) : null, t.movedFrom ? movedLine(t.movedFrom) : null].filter(Boolean).join(' · '),
+                                sub: [t.link ? sharedLine(t) : null, t.secret ? installedLine(installedAs(t.secret)) : null, t.movedFrom ? movedLine(t.movedFrom) : null].filter(Boolean).join(' · '),
                                 cols: <UsedBy pane={pane} agentIds={t.usedBy} />,
                             })
                         )}

@@ -28,7 +28,8 @@ def _params(method: Optional[str], status: Union[None, str, int], error_type: Op
 @dataclass(frozen=True)
 class ApiRequest:
     """One logged request. ``actor`` is ``key``, ``session`` or ``owner``;
-    ``route`` is the template (``/v1/agents/{agent_id}/messages``)."""
+    ``route`` is the template (``/v1/agents/{agent_id}/messages``). ``agent_id`` and
+    ``turn_id`` name the agent whose turn made it (its NoClick tools), acting as ``key_id``."""
 
     id: str
     actor: Optional[str]
@@ -43,6 +44,8 @@ class ApiRequest:
     duration_ms: Optional[int]
     idempotency_replayed: bool
     operation_id: Optional[str]
+    agent_id: Optional[str]
+    turn_id: Optional[str]
     request_id: Optional[str]
     created_at: Any
     raw: Dict[str, Any] = dc_field(repr=False)
@@ -55,6 +58,7 @@ class ApiRequest:
             path_params=dict(raw.get("path_params") or {}), status=raw.get("status"),
             error_type=raw.get("error_type"), duration_ms=raw.get("duration_ms"),
             idempotency_replayed=raw.get("idempotency_replayed") is True, operation_id=raw.get("operation_id"),
+            agent_id=raw.get("agent_id"), turn_id=raw.get("turn_id"),
             request_id=raw.get("request_id"), created_at=parse_time(raw.get("created_at")), raw=raw,
         )
 

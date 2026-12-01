@@ -89,6 +89,7 @@ export function Overview(pane: Pane) {
     const moved = secrets.filter((t) => t.movedFrom);
     const hosts = [...new Set(moved.map((t) => t.movedFrom!.host ?? 'a computer'))];
     const holders = [...new Set(secrets.flatMap((t) => t.usedBy.map((id) => share.agent(id)?.name ?? '')))].filter(Boolean);
+    const sharedSecrets = secrets.filter((t) => t.link).length;
     const answeredBy = [...new Set(share.of('email').flatMap((t) => t.usedBy.map((id) => share.agent(id)?.name).filter((n): n is string => !!n)))];
     return (
         <>
@@ -177,7 +178,7 @@ export function Overview(pane: Pane) {
                     <div className="grid gap-2.5 @lg:grid-cols-2 @4xl:grid-cols-3">
                         {tile('automations', failing ? `${failing.name} failed` : names('automations'), !!failing)}
                         {tile('connections', broken ? `${broken.name} isn’t working` : names('connections'), !!broken)}
-                        {tile('secrets', moved.length ? `${moved.length} moved from ${few(hosts)}` : `Held by ${few(holders) || 'no agent'}`)}
+                        {tile('secrets', moved.length ? `${moved.length} moved from ${few(hosts)}` : holders.length || !sharedSecrets ? `Held by ${few(holders) || 'no agent'}` : `${sharedSecrets} shared for its agents`)}
                         {tile('channels', names('channels', 1))}
                         {tile('code', few(share.of('code').map((t) => t.name.split('/').pop()!)))}
                         {tile('websites', names('websites'))}

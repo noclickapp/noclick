@@ -216,7 +216,7 @@ export class WorkspaceInvite {
 }
 
 /** What a workspace can share with its people. */
-export type WorkspaceResourceKind = "connection" | "app" | "database" | "files" | "repo" | "skill" | "memory" | "machine" | "automation";
+export type WorkspaceResourceKind = "connection" | "app" | "database" | "files" | "repo" | "skill" | "memory" | "machine" | "automation" | "secret";
 
 /**
  * One of your account's resources shared with a workspace: every person in it reaches it at `membersLevel` (its
@@ -224,8 +224,19 @@ export type WorkspaceResourceKind = "connection" | "app" | "database" | "files" 
  * its agents only). `level` is what you hold through it (the account: its highest). A machine is shared for agents to
  * run on: at `run` the workspace's agents run there and its people see it, at `use` they may also move its agents onto
  * it and off it; its shell and files stay yours. An automation (one of your workflows) is seen with its runs at
- * `runs`, also run at `run` (members' default) and also changed at `edit`, its runs billed to you.
+ * `runs`, also run at `run` (members' default) and also changed at `edit`, its runs billed to you. A secret (one of
+ * your account's own) is shared at `agents` for the workspace's agents to hold, its own NoClick giving it only to
+ * agents there; its people see its name and keys (`raw.keys`), never a value.
  */
+/** Who shared a resource with a workspace; an agent's share names its turn and conversation. */
+export interface WorkspaceResourceSharer {
+  type: "agent" | "key" | "account";
+  id: string | null;
+  name: string | null;
+  turn_id?: string | null;
+  conversation?: string | null;
+}
+
 export class WorkspaceResource {
   readonly raw: JsonObject;
   readonly #client: NoClickClient | undefined;
@@ -269,6 +280,11 @@ export class WorkspaceResource {
   }
   get addedAt(): Date | null {
     return parseTime(this.raw.added_at);
+  }
+  /** Who shared it: an agent's turn (the workspace's NoClick shares on its owner's word), a key, or the owner. */
+  get addedBy(): WorkspaceResourceSharer | null {
+    const by = this.raw.added_by;
+    return by && typeof by === "object" && !Array.isArray(by) ? (by as unknown as WorkspaceResourceSharer) : null;
   }
 
   #path(): string {
@@ -693,7 +709,8 @@ export class Workspace extends ApiObject {
   /**
    * Share one of your account's resources with it (its id, or the object: a `Database`, a `Bucket`...): every person
    * in it gets it at `membersLevel` (the kind's default when left out) or, a guest, `guestsLevel` (`none`), and
-   * anyone who joins later. A connection is shared by its id.
+   * anyone who joins later. A connection is shared by its id. Sharing a secret takes the key's `secrets` scope, a
+   * connection its `credentials:use`.
    */
   async share(
     kind: WorkspaceResourceKind,

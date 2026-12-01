@@ -241,7 +241,8 @@ class WorkspaceInvite:
         return await self._call("POST", "/rotate")
 
 
-RESOURCE_KINDS = ("connection", "app", "database", "files", "repo", "skill", "memory", "machine", "automation")
+RESOURCE_KINDS = ("connection", "app", "database", "files", "repo", "skill", "memory", "machine", "automation",
+                  "secret")
 
 
 @dataclass(frozen=True)
@@ -253,7 +254,12 @@ class WorkspaceResource:
     ``run`` the workspace's agents run there and its people see it, at ``use`` they may
     also move its agents onto it and off it; its shell and files stay yours. An
     automation (one of your workflows) is seen with its runs at ``runs``, also run at
-    ``run`` (members' default) and also changed at ``edit``, its runs billed to you."""
+    ``run`` (members' default) and also changed at ``edit``, its runs billed to you. A
+    secret (one of your account's own) is shared at ``agents`` for the workspace's agents
+    to hold, its own NoClick giving it only to agents there; its people see its name and
+    keys (``raw["keys"]``), never a value. ``added_by`` says who shared it: an agent's turn
+    (``{"type": "agent", "id", "name", "turn_id", "conversation"}``: the workspace's NoClick
+    shares on its owner's word), a key, or the owner."""
 
     id: str
     workspace_id: str
@@ -265,6 +271,7 @@ class WorkspaceResource:
     levels: List[str]
     level: Optional[str]
     added_at: Any
+    added_by: Optional[Dict[str, Any]]
     raw: Dict[str, Any] = dc_field(repr=False)
     _client: Any = dc_field(default=None, repr=False, compare=False)
     _user: Any = dc_field(default=AMBIENT, repr=False, compare=False)
@@ -273,7 +280,7 @@ class WorkspaceResource:
     def _from(cls, raw: Dict[str, Any], client: Any = None, user: Any = AMBIENT) -> "WorkspaceResource":
         return cls(raw["id"], raw["workspace_id"], raw["kind"], raw["ref"], raw.get("name"), raw["members_level"],
                    raw["guests_level"], list(raw.get("levels") or []), raw.get("level"),
-                   parse_time(raw.get("added_at")), raw, client, user)
+                   parse_time(raw.get("added_at")), raw.get("added_by") or None, raw, client, user)
 
     def _path(self) -> str:
         return f"/v1/workspaces/{self.workspace_id}/resources/{self.id}"
@@ -855,7 +862,8 @@ class Workspace(_Object):
         person in it gets it at ``members_level`` (the kind's default when left out) or, a
         guest, ``guests_level`` (``none``), and anyone who joins later. ``kind`` is one of
         ``connection``, ``app``, ``database``, ``files``, ``repo``, ``skill``, ``memory``,
-        ``machine``, ``automation`` (a workflow); a connection is shared by its id.
+        ``machine``, ``automation`` (a workflow), ``secret``; a connection is shared by its id.
+        Sharing a secret takes the key's ``secrets`` scope, a connection its ``credentials:use``.
 
         Returns:
             The shared resource.
@@ -865,6 +873,7 @@ class Workspace(_Object):
             acme.share("database", orders_db, members_level="read")
             acme.share("machine", dev_box, members_level="use")   # its people place agents there
             acme.share("automation", monday_plan)                  # its people see and run it
+            acme.share("secret", warehouse_db)                     # its NoClick gives it to agents there
         """
         if kind not in RESOURCE_KINDS:
             raise ValueError(f"kind must be one of {RESOURCE_KINDS}, not {kind!r}")

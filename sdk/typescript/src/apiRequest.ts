@@ -52,6 +52,9 @@ export class ApiRequest {
   readonly idempotencyReplayed: boolean;
   /** The operation the request started, if any. */
   readonly operationId: string | null;
+  /** The agent whose turn made it (its NoClick tools), acting as `keyId`, and the turn. */
+  readonly agentId: string | null;
+  readonly turnId: string | null;
   readonly requestId: string | null;
   readonly createdAt: Date | null;
   readonly raw: JsonObject;
@@ -71,6 +74,8 @@ export class ApiRequest {
     this.durationMs = num(raw.duration_ms);
     this.idempotencyReplayed = raw.idempotency_replayed === true;
     this.operationId = str(raw.operation_id);
+    this.agentId = str(raw.agent_id);
+    this.turnId = str(raw.turn_id);
     this.requestId = str(raw.request_id);
     this.createdAt = parseTime(raw.created_at);
     this.raw = raw;

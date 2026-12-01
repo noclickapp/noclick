@@ -116,7 +116,7 @@ export function Empty({ kind }: { kind: SpaceKind }) {
                 {kind === 'machines'
                     ? 'A sandbox starts when one of its agents needs a shell.'
                     : kind === 'secrets'
-                      ? 'A secret an agent here holds shows here by name, never its value.'
+                      ? 'A secret an agent here holds, or one shared with this space, shows here by name, never its value.'
                       : 'Make one, or add one the account already has.'}
             </p>
         </div>

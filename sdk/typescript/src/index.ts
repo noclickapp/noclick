@@ -1308,6 +1308,7 @@ export type {
   WorkspaceMember,
   WorkspaceMemberInput,
   WorkspaceResourceKind,
+  WorkspaceResourceSharer,
   WorkspaceRole,
   WorkspaceSummary,
   WorkspaceSummaryKind,
