@@ -834,7 +834,11 @@ export class ShareLink extends ApiObject {
  * `AgentReply`, as `message` resolves to). `agent.watch()` also yields `message` (a whole message:
  * its `role`, `text`, `files` and `via` or `trigger`; a reply, its `toolCalls` and `reasoning`; a `note`, its `data`), `status` (the conversation's new `status`) and
  * `turn_end` once a turn of the conversation ends, however it started and whether or not it saved a reply (its
- * `status`: `succeeded`, `failed`, `canceled` or `expired`; `text`, its reply's words, empty when it said nothing). `operationId` names
+ * `status`: `succeeded`, `failed`, `canceled` or `expired`; `text`, its reply's words, empty when it said nothing), and
+ * `waiting` when what waits there changed: a message started waiting for its turn or for the turn under way to take
+ * it, or a steer the turn ended without taking went on as a message (`operationId` is that message's: read
+ * `agent.waiting()` again; one that gets there comes as its `message`, a steer's naming it as `steerOperationId`).
+ * `operationId` names
  * the turn an event belongs to (null for a message no turn sent, like a person's reply). `history()`
  * reads messages in the same shape. The type `call` is reserved for a phone call's moments. A coding harness's turn
  * (Codex, Claude Code and the like) also tells what its commands print as they run, `output` (`text`, its command's
@@ -856,7 +860,7 @@ export class ShareLink extends ApiObject {
 export interface AgentEvent {
   type:
     | "text" | "reasoning" | "tool_call" | "tool_result" | "file" | "approval" | "operation" | "done" | "message"
-    | "status" | "output" | "diff" | "turn_end" | "group" | "progress" | (string & {});
+    | "status" | "output" | "diff" | "turn_end" | "group" | "progress" | "waiting" | (string & {});
   text: string | null;
   tool: string | null;
   arguments: JsonObject | null;
@@ -941,6 +945,8 @@ export interface AgentEvent {
   space?: MessageSpace | null;
   /** The coding harness's subagent a `user` `message` was written for (`Message.subagent`). */
   subagent?: MessageSubagent | null;
+  /** The steer a `user` `message` came into a turn under way by (`Message.steerOperationId`). */
+  steerOperationId?: string | null;
   /** The posts a channel's turn's `user` `message` delivered (`Message.channel`). */
   channel?: MessageChannel | null;
   /** The chat a `message` of the agent's session came from, where it isn't the session's own (`Message.chat`). */

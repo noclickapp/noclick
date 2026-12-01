@@ -2,10 +2,13 @@
 // read through the SDK, then its moments followed with agent.watch (a dropped stream is taken up again and the history
 // read afresh), what its harness asks a person, its commands and its settings. Sends go as messages or harness
 // commands, steering the turn under way or queued behind it; Stop cancels the turn's operation, which stops the
-// harness. A turn NoClick turns down because the account ran out ends on its refusal (what its card draws); one that
-// fails for no reason a person can act on, on the failure line its history keeps.
+// harness. What waits to reach the agent (queued behind a turn, or steered into it and not taken yet) is read from
+// NoClick as it opens and again whenever its stream says another started waiting, so it stays drawn when the page is
+// left and opened again, and shows in every tab. A turn NoClick turns down because the account ran out ends on its
+// refusal (what its card draws); one that fails for no reason a person can act on, on the failure line its history
+// keeps.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Agent, APIConnectionError, NoClickError, NotFound, Operation, OperationFailed, OperationTimeout, PaymentRequired, RequestTimeout, ServerError, UpstreamError, type AgentCommands, type AgentEvent, type AgentStep, type Attachment, type ConversationChanges, type ConversationSettings, type HarnessRequest, type Message, type MessageSubagent, type NoClick, type RequestDecision } from 'noclick';
+import { Agent, APIConnectionError, NoClickError, NotFound, Operation, OperationFailed, OperationTimeout, PaymentRequired, RequestTimeout, ServerError, UpstreamError, type AgentCommands, type AgentEvent, type AgentStep, type Attachment, type ConversationChanges, type ConversationSettings, type HarnessRequest, type Message, type MessageSubagent, type NoClick, type RequestDecision, type WaitingMessage } from 'noclick';
 import { keepRead, peekV1, readsRestored, readV1 } from '@/sdk/useV1';
 import { useReportHeld } from '@/sdk/held';
 import { operationFollower, PushedOperations } from '@/sdk/useFollowedOperations';
@@ -16,7 +19,10 @@ import { watchConversation } from '@/lib/agentThread/watch';
 import { useWorkClient } from '../client';
 import { rereadAccounts } from '../newAgent/catalog';
 import { costlyModelOf, refusedForFunds, useFundsThenSwitch } from '../newAgent/funds';
-import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, turnsOver, unanswered, unavailableOf, unsent, withFailure, type Failure, type Thread } from '@/lib/agentThread/thread';
+import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, steered, turnsOver, unanswered, unavailableOf, unsent, withFailure, type Failure, type Thread } from '@/lib/agentThread/thread';
+import { queuedRows, withWaitingSteers, type Queued } from '@/lib/agentThread/waiting';
+
+export type { Queued } from '@/lib/agentThread/waiting';
 
 /** What a conversation says when its agent isn't there (or isn't the reader's to see). */
 export const AGENT_GONE = 'This agent is gone, or you can’t see it.';
@@ -39,14 +45,6 @@ const failureOfError = (error: unknown): Failure | null => (error instanceof NoC
 async function failureOfOperation(client: NoClick, operationId: string): Promise<Failure | null> {
     const op = await Operation.fromId(operationId, { client }).hydrate();
     return failureOfError(op.error);
-}
-
-/** A message sent behind the turn under way, until its own turn starts. */
-export interface Queued {
-    key: string;
-    text: string;
-    command: { name: string; arguments?: string } | null;
-    operationId: string | null;
 }
 
 export interface SendInput {
@@ -115,8 +113,13 @@ interface Kept {
     thread: Thread;
     commands: AgentCommands | null;
     settings: ConversationSettings | null;
+    waiting: WaitingMessage[];
 }
 const KEPT_MAX = 40;
+/** A burst of what moves the waiting messages (a few sent at once) reads them once. */
+const WAITING_SETTLE_MS = 250;
+/** While something waits or a turn works, what waits is read again this often, in case a word of its stream was missed. */
+const WAITING_BACKSTOP_MS = 60_000;
 const keptByClient = new WeakMap<NoClick, Map<string, Kept>>();
 
 function keptFor(client: NoClick): Map<string, Kept> {
@@ -206,7 +209,12 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
     // Stopping a turn can wait for the account's owner (a key NoClick gave this app): a toast follows it.
     const reportHeld = useReportHeld({ client });
     const [attempt, setAttempt] = useState(0);
+    // What this page queued behind the turn under way, until its own turn starts; what NoClick says waits there (read
+    // back: `waiting`); and what's being taken back, which no read draws again meanwhile.
     const [queued, setQueued] = useState<Queued[]>([]);
+    const [waiting, setWaiting] = useState<WaitingMessage[]>(() => seed()?.waiting ?? []);
+    const [dropped, setDropped] = useState<ReadonlySet<string>>(() => new Set());
+    const rereadWaiting = useRef<() => void>(() => undefined);
     const [commands, setCommands] = useState<AgentCommands | null>(() => seed()?.commands ?? null);
     const { settings, updateSettings, rereadSettings, fundsDialog } = useConversationSettings(caller, loaded, conversation ?? '', seed()?.settings ?? null, setError, key);
     const threadRef = useRef(thread);
@@ -218,8 +226,8 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
     const followJobs = useMemo(() => operationFollower(client, pushed), [client, pushed]);
 
     useEffect(() => {
-        if (ready) keep(client, keptKey, { thread, commands, settings });
-    }, [client, keptKey, ready, thread, commands, settings]);
+        if (ready) keep(client, keptKey, { thread, commands, settings, waiting });
+    }, [client, keptKey, ready, thread, commands, settings, waiting]);
 
     useEffect(() => {
         const stop = new AbortController();
@@ -232,7 +240,31 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
         setThread(seen ?? kept ?? EMPTY_THREAD);
         setReady(!!seen);
         setQueued([]);
+        setWaiting(keptFor(client).get(keptKey)?.waiting ?? []);
+        setDropped(new Set());
         if (!conversation || !at || !loaded) return;
+        // What waits to reach the agent: read beside the thread, and again (once per burst) as the stream says another
+        // started waiting, or comes back after a drop. The newest read stands.
+        let asked = 0;
+        let settling: ReturnType<typeof setTimeout> | null = null;
+        const readWaiting = () => {
+            const mine = ++asked;
+            loaded
+                .then(() => caller.waiting(conversation))
+                .then(
+                    (read) => !signal.aborted && mine === asked && setWaiting(read),
+                    (e: unknown) => console.warn(`[${label}] what waits in the conversation didn’t read:`, e)
+                );
+        };
+        rereadWaiting.current = () => {
+            if (settling || signal.aborted) return;
+            settling = setTimeout(() => {
+                settling = null;
+                if (!signal.aborted) readWaiting();
+            }, WAITING_SETTLE_MS);
+        };
+        signal.addEventListener('abort', () => settling && clearTimeout(settling), { once: true });
+        readWaiting();
         if (!seen && !kept) {
             void readsRestored(client).then(() => {
                 kept = peekV1<Thread>(client, at);
@@ -257,10 +289,16 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
                 onEvent: (event) => {
                     onEvent?.(event);
                     if (event.type === 'operation' && event.operation) pushed.put(event.operation);
-                    if (event.type === 'message' && event.role !== 'assistant' && event.operationId) {
-                        const op = event.operationId;
+                    // What waits gets there named by its operation: a queued message's turn starts with its message, a
+                    // steer's message names it as the turn takes it, one taken back ends (its turn's end). What waits
+                    // changed otherwise (one started waiting, a steer went on as a message): read it again.
+                    const arrived = event.type === 'message' && event.role !== 'assistant' ? [event.operationId, event.steerOperationId] : event.type === 'turn_end' ? [event.operationId] : [];
+                    for (const op of arrived) {
+                        if (!op) continue;
                         setQueued((q) => q.filter((x) => x.operationId !== op));
+                        setWaiting((w) => (w.some((x) => x.operationId === op) ? w.filter((x) => x.operationId !== op) : w));
                     }
+                    if (event.type === 'waiting') rereadWaiting.current();
                     setThread((t) => applyEvent(t, event, Date.now(), following.current));
                     // A reply the stream settles as failed says why only on its operation.
                     const failedOp = event.type === 'message' && event.role === 'assistant' && event.raw.failed === true && !event.raw.failure ? event.operationId : null;
@@ -278,6 +316,7 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
                 onReread: (history) => {
                     const entries = fromHistory(history);
                     setThread((t) => reread(t, entries));
+                    rereadWaiting.current();
                     // A turn at work that ended while the stream was down said so on the stream, which isn't replayed:
                     // its operation says how (one this page follows, its wait says).
                     for (const e of reread(threadRef.current, entries).entries) {
@@ -313,6 +352,18 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
     }, [caller, loaded, conversation]);
 
     const working = !!liveTurn(thread);
+    const waits = working || waiting.length > 0;
+
+    // While something waits or a turn works, what waits is read again now and then: a backstop for a word of the stream
+    // missed, never the way it's followed.
+    useEffect(() => {
+        if (!waits) return;
+        const timer = setInterval(() => rereadWaiting.current(), WAITING_BACKSTOP_MS);
+        return () => clearInterval(timer);
+    }, [waits]);
+
+    const shownQueued = useMemo(() => queuedRows(queued, waiting, thread, dropped), [queued, waiting, thread, dropped]);
+    const shownThread = useMemo(() => withWaitingSteers(thread, waiting), [thread, waiting]);
 
     /** Follows a turn this page started to its end, for when its stream says nothing of it (a failure, a stop). */
     const follow = useCallback(
@@ -351,12 +402,16 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
             const shown = command ? `/${command.name}${command.arguments ? ` ${command.arguments}` : ''}` : text;
             const at = Date.now();
             const key = `sent:${at}:${threadRef.current.entries.length}`;
-            if (behind === 'queue') setQueued((q) => [...q, { key, text: shown, command: command ?? null, operationId: null }]);
+            if (behind === 'queue') setQueued((q) => [...q, { key, text: shown, command: command ?? null, operationId: null, at, waiting: false }]);
             else setThread((t) => sent(t, key, text, files, at, { steer: behind === 'steer', command, references }));
             try {
                 const op = await caller.send(command ? null : composeMessage(text, references, files.length > 0), { conversation: conversation ?? undefined, files, command, delivery: behind });
                 if (behind === 'queue') setQueued((q) => q.map((x) => (x.key === key ? { ...x, operationId: op.id } : x)));
-                else if (behind !== 'steer') setThread((t) => started(t, key, op.id));
+                // A steer's own operation, what NoClick lists it as until the turn takes it (with no turn there to
+                // join, it went as a message of its own).
+                else if (behind === 'steer') {
+                    if (op.kind === 'agent.ask') setThread((t) => steered(t, key, op.id));
+                } else setThread((t) => started(t, key, op.id));
                 if (behind !== 'steer') follow(op);
                 return true;
             } catch (e) {
@@ -382,11 +437,11 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
             setThread((t) => sent(t, key, text, [], at, { steer: busy, subagent }));
             try {
                 const op = await caller.conversation(conversation!).messageSubagent(subagent.id, text);
-                // With no turn to join it starts one, followed as a send's is.
+                // With no turn to join it starts one, followed as a send's is; joining one, it waits as a steer.
                 if (op.kind === 'agent.message') {
                     setThread((t) => started(t, key, op.id));
                     follow(op);
-                }
+                } else setThread((t) => steered(t, key, op.id));
                 return true;
             } catch (e) {
                 setThread((t) => unsent(t, key));
@@ -409,22 +464,27 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
         }
     }, [client, reportHeld]);
 
-    /** Takes a queued message back (cancelling its operation): it never runs. */
+    /** Takes a queued message back (cancelling its operation): it never runs. One read back from NoClick goes the same
+     *  way as one this page sent; a cancel that doesn't go through leaves it to the next read. */
     const unqueue = useCallback(
         async (key: string): Promise<Queued | null> => {
-            const item = queued.find((q) => q.key === key);
+            const item = shownQueued.find((q) => q.key === key);
             if (!item) return null;
             setQueued((q) => q.filter((x) => x.key !== key));
-            if (item.operationId) {
+            const op = item.operationId;
+            if (op) {
+                setDropped((d) => new Set(d).add(op));
                 try {
-                    await Operation.fromId(item.operationId, { client }).cancel();
+                    await Operation.fromId(op, { client }).cancel();
+                    setWaiting((w) => w.filter((x) => x.operationId !== op));
                 } catch (e) {
+                    setDropped((d) => new Set([...d].filter((x) => x !== op)));
                     if (!reportHeld(e, 'Take the message back')) setError(reasonOf(e));
                 }
             }
             return item;
         },
-        [client, queued, reportHeld]
+        [client, shownQueued, reportHeld]
     );
 
     const answer = useCallback(
@@ -450,9 +510,9 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
         // The agent's fields are read from it once shown: a lazy one is loaded by then.
         ready: ready && caller.isHydrated,
         loadError,
-        thread,
+        thread: shownThread,
         working,
-        queued,
+        queued: shownQueued,
         commands,
         settings,
         send,

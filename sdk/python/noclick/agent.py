@@ -783,6 +783,9 @@ class Message:
     #: ``{type, id, name}`` as the channel names it and ``files`` each ``{name, mime_type}``. Its ``text`` is what the
     #: agent read. None otherwise.
     channel: Optional[Dict[str, Any]] = None
+    #: A ``user`` message steered into a turn under way: the steer's operation (an ``agent.ask``), as ``waiting()``
+    #: listed it. None otherwise.
+    steer_operation_id: Optional[str] = None
 
     @property
     def steps(self) -> List[AgentStep]:
@@ -800,7 +803,7 @@ class Message:
                    if isinstance(command, dict) else None, raw.get("id"), _author(raw.get("author")),
                    raw.get("notification") is True, raw.get("space") or None, raw.get("subagent") or None,
                    raw.get("chat"), TurnSummary._from(raw.get("summary")), _groups(raw.get("groups")),
-                   _channel(raw.get("channel")))
+                   _channel(raw.get("channel")), raw.get("steer_operation_id"))
 
 
 @dataclass(frozen=True)
@@ -839,6 +842,31 @@ class HarnessRequest:
                    list(raw.get("options") or []), raw.get("answer"), raw.get("operation_id"),
                    parse_time(raw.get("created_at")), parse_time(raw.get("expires_at")), raw, raw.get("decision"),
                    parse_time(raw.get("answered_at")), raw.get("canceled_reason"))
+
+
+@dataclass(frozen=True)
+class WaitingMessage:
+    """A message written in a conversation that hasn't reached the agent yet, so its history doesn't hold it:
+    ``delivery`` ``queue``, sent behind a turn, runs once the turns ahead of it end (cancel its operation to take it
+    back); ``steer``, sent into the turn under way, waits for the turn to take it (or runs next if the turn ends
+    first). ``text`` is what its sender wrote (a harness ``command``'s line, with ``command`` naming it), ``author``
+    who wrote it, as a message names them. Once it gets there its ``Message`` names the same operation: a queued
+    one's ``operation_id``, a steer's ``steer_operation_id``."""
+
+    operation_id: str
+    delivery: str
+    text: str
+    command: Optional[Dict[str, str]] = None
+    subagent: Optional[Dict[str, str]] = None
+    author: Optional[Dict[str, Any]] = None
+    created_at: Any = None
+    raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)
+
+    @classmethod
+    def _from(cls, raw: Dict[str, Any]) -> "WaitingMessage":
+        return cls(raw.get("operation_id") or "", raw.get("delivery") or "queue", raw.get("text") or "",
+                   raw.get("command"), raw.get("subagent"), _author(raw.get("author")),
+                   parse_time(raw.get("created_at")), raw)
 
 
 @dataclass(frozen=True)
@@ -935,6 +963,7 @@ def _agent_event(kind: str, data: Dict[str, Any]) -> AgentEvent:
         author=_author(data.get("author")) if kind == "message" else None,
         notification=data.get("notification") is True, space=data.get("space") or None,
         subagent=(data.get("subagent") or None) if kind == "message" else None,
+        steer_operation_id=data.get("steer_operation_id") if kind == "message" else None,
         chat=data.get("chat") if kind == "message" else None,
         channel=_channel(data.get("channel")) if kind == "message" else None,
         category=data.get("category"), label=StepLabel._from(data.get("label")),
@@ -2411,6 +2440,27 @@ class Agent(_Object):
         response = await self._request("GET", f"{self._conversation_path(raw, conversation)}/requests",
                                        params=compact(status=status), user=self._talk_scope(user)) or {}
         return [HarnessRequest._from(r) for r in response.get("data") or []]
+
+    @synced
+    async def waiting(self, conversation: str, *, user: Any = AMBIENT) -> List[WaitingMessage]:
+        """The messages written in the conversation that haven't reached the agent yet, oldest first: those queued
+        behind a turn, and those steered into the turn under way that it hasn't taken. Its ``history`` holds neither
+        until it does, and then the message names the same operation; watching it, a ``waiting`` event says what waits
+        changed.
+
+        Returns:
+            Each ``WaitingMessage``: its operation, its words, who wrote it and how it was sent.
+
+        Usage::
+
+            for queued in coder.waiting("main"):
+                if queued.delivery == "queue" and queued.text.startswith("Also"):
+                    noclick.Operation.from_id(queued.operation_id).cancel()
+        """
+        raw = await self._ensure()
+        response = await self._request("GET", f"{self._conversation_path(raw, conversation)}/waiting",
+                                       user=self._talk_scope(user)) or {}
+        return [WaitingMessage._from(r) for r in response.get("data") or []]
 
     @synced
     async def answer(self, conversation: str, request_id: str, decision: str, *, note: Optional[str] = None,

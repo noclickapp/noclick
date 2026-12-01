@@ -1,7 +1,8 @@
 // A fake /v1 for an agent's conversation in Work: the agent and the account's others, each conversation's history,
 // settings, commands, requests and live events, a send answered by the turn a test or the preview scripts, Stop,
-// queueing, fork and revert, context and usage, its sandbox and files. The real platform client runs
-// over it (workFixtureClient), so the conversation is exercised through the SDK as it is in the app.
+// queueing and steering (what waits to reach the agent, read back), fork and revert, context and usage, its sandbox
+// and files. The real platform client runs over it (workFixtureClient), so the conversation is exercised through the
+// SDK as it is in the app.
 import { workFixtureClient } from '../../fixtures/client';
 import { TURN_FAILED_LINE } from '@/lib/agentThread/messages';
 import type { NoClick } from 'noclick';
@@ -151,6 +152,12 @@ export interface FakeWorkAgent {
     drop: () => void;
     /** Settle an operation and answer whoever waits on it. */
     settle: (id: string, status: string, extra?: Json) => void;
+    /** A message queued behind a turn starts its own (the turn ahead ended): its message lands in the history and the
+     *  stream, and it no longer waits. Its turn runs until a test settles it. */
+    startQueued: (operationId: string) => void;
+    /** The turn under way takes a steer: its words land in the history and the stream as that turn's, naming the
+     *  steer's operation, and it no longer waits. */
+    takeSteer: (operationId: string) => void;
     /** Finish a held turn: its reply lands in the history and the stream, its operation succeeds. */
     reply: (operationId: string, text: string, extra?: Json, conversation?: string) => void;
     watching: () => number;
@@ -345,6 +352,9 @@ export function fakeWorkAgent(
     const machines: Json[] = MACHINES.map((m) => ({ ...m }));
     const stock = machineStock(options.machineHosts ?? 'two');
     const waiting = new Map<string, (() => void)[]>();
+    // What waits to reach the agent (a message queued behind a turn, or one steered into it the turn hasn't taken), by
+    // its operation, as GET …/waiting lists each, with the conversation it was written in.
+    const held = new Map<string, { conversation: string; view: Json }>();
     const streams = new Map<ReadableStreamDefaultController<Uint8Array>, string>();
     const requests: FakeWorkAgent['requests'] = [];
     const encoder = new TextEncoder();
@@ -373,6 +383,7 @@ export function fakeWorkAgent(
     const settle = (id: string, status: string, extra: Json = {}) => {
         const op: Json = { ...operations.get(id), status, updated_at: at(), ...extra };
         operations.set(id, op);
+        if (TERMINAL.has(status)) held.delete(id);
         // A turn's settle tells its conversation's watchers it ended, with its reply's words (the platform's turn_end).
         if (op.kind === 'agent.message' && typeof op.conversation === 'string' && TERMINAL.has(status)) {
             const text = (op.result as Json | undefined)?.text;
@@ -547,11 +558,18 @@ export function fakeWorkAgent(
             if (refusal) return json({ error: { type: 'payment_required', ...refusal } }, 402);
             const running = [...operations.values()].some((o) => o.kind === 'agent.message' && o.conversation === c && o.status === 'running');
             const queued = running && sent.delivery === 'queue';
-            const operation = { object: 'operation', id, kind: 'agent.message', status: queued ? 'queued' : 'running', conversation: c, created_at: at(), updated_at: at() };
-            operations.set(id, operation);
-            if (queued) return json(operation, 202);
+            const steered = running && sent.delivery === 'steer';
             const command = sent.command as Json | undefined;
             const text = command ? `/${command.name}${command.arguments ? ` ${command.arguments}` : ''}` : String(sent.text ?? '');
+            const operation = { object: 'operation', id: steered ? `op-ask-${made}` : id, kind: steered ? 'agent.ask' : 'agent.message', status: queued ? 'queued' : 'running', conversation: c, created_at: at(), updated_at: at() };
+            operations.set(operation.id, operation);
+            if (queued || steered) {
+                // It waits to reach the agent: listed as such, and the conversation's watchers told it started waiting.
+                const author = { type: 'account', id: null, name: 'Rowan Hale' };
+                held.set(operation.id, { conversation: c, view: { object: 'waiting_message', operation_id: operation.id, delivery: steered ? 'steer' : 'queue', text, command: command ?? null, subagent: null, author, created_at: operation.created_at } });
+                setTimeout(() => emit([{ type: 'waiting', operation_id: operation.id }], c), 0);
+                return json(operation, 202);
+            }
             const files = ((sent.attachments as string[] | undefined) ?? []).map((f) => ({ id: f, name: f, mime_type: 'application/pdf', url: `https://files.test/${f}`, kind: 'file' }));
             const user = { id: `m${++messageIds}`, role: 'user', text, created_at: at(), operation_id: id, author: { type: 'account', id: null, name: 'Rowan Hale' }, ...(command ? { command } : {}), ...(files.length ? { files } : {}) };
             historyOf(c).push(user);
@@ -614,7 +632,7 @@ export function fakeWorkAgent(
             const id = `op-${live ? 'ask' : 'turn'}-${++made}`;
             const operation = { object: 'operation', id, kind: live ? 'agent.ask' : 'agent.message', status: 'running', conversation: c, created_at: at(), updated_at: at() };
             operations.set(id, operation);
-            const user = { id: `m${++messageIds}`, role: 'user', text: String((body as Json).text ?? ''), created_at: at(), operation_id: live ? live.id : id, author: { type: 'account', id: null, name: 'Rowan Hale' }, subagent: { id: callId, title: options.subagentTitles?.[callId] ?? 'A subagent' } };
+            const user = { id: `m${++messageIds}`, role: 'user', text: String((body as Json).text ?? ''), created_at: at(), operation_id: live ? live.id : id, ...(live ? { steer_operation_id: id } : {}), author: { type: 'account', id: null, name: 'Rowan Hale' }, subagent: { id: callId, title: options.subagentTitles?.[callId] ?? 'A subagent' } };
             historyOf(c).push(user);
             setTimeout(() => emit([{ type: 'message', ...user }], c), 0);
             return json(operation, 202);
@@ -628,6 +646,7 @@ export function fakeWorkAgent(
         }
                 if (method === 'GET' && tail === '/activity') return json({ object: 'list', data: (activity.get(c) ?? []).slice(0, Number(query.get('limit') ?? 50)) });
         if (method === 'GET' && tail === '/settings') return json(settingsOf(c));
+        if (method === 'GET' && tail === '/waiting') return json({ object: 'list', data: [...held.values()].filter((w) => w.conversation === c).map((w) => w.view) });
         if (method === 'GET' && tail === '/commands') return json(COMMANDS);
         if (method === 'GET' && tail === '/context') return json({ object: 'conversation_context', used_tokens: 148_000, window_tokens: 200_000, percent: 74, model: 'claude-opus-5-5', auto_compacts_at: 0.8, as_of: at(), source: 'harness', ...options.context });
         if (method === 'GET' && tail === '/usage')
@@ -701,6 +720,24 @@ export function fakeWorkAgent(
         },
         settle,
         reply,
+        startQueued: (id) => {
+            const waits = held.get(id);
+            if (!waits) throw new Error(`No message ${id} waits.`);
+            held.delete(id);
+            Object.assign(operations.get(id)!, { status: 'running', updated_at: at() });
+            const user = { id: `m${++messageIds}`, role: 'user', text: waits.view.text, created_at: at(), operation_id: id, author: waits.view.author, ...(waits.view.command ? { command: waits.view.command } : {}) };
+            historyOf(waits.conversation).push(user);
+            emit([{ type: 'message', ...user }], waits.conversation);
+        },
+        takeSteer: (id) => {
+            const waits = held.get(id);
+            if (!waits) throw new Error(`No steer ${id} waits.`);
+            held.delete(id);
+            const turn = [...operations.values()].find((o) => o.kind === 'agent.message' && o.conversation === waits.conversation && o.status === 'running');
+            const user = { id: `m${++messageIds}`, role: 'user', text: waits.view.text, created_at: at(), operation_id: turn?.id ?? null, steer_operation_id: id, author: waits.view.author };
+            historyOf(waits.conversation).push(user);
+            emit([{ type: 'message', ...user }], waits.conversation);
+        },
         connections,
         toolServers,
         connectAccount: (account) => {

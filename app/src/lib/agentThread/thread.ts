@@ -118,6 +118,9 @@ export interface UserEntry {
     channel: MessageChannel | null;
     /** Sent into the turn under way. */
     steer: boolean;
+    /** A steer's own operation (an `agent.ask`), once NoClick answered its send or the history names it: what
+     *  `agent.waiting` lists it as until the turn takes it. */
+    steerOperationId?: string | null;
     /** Sent from this page; the conversation hasn't shown it back yet. */
     pending: boolean;
     /** What it points at (an automation, an account), named in the line its words were sent with. */
@@ -490,7 +493,8 @@ export function nested(steps: readonly Step[]): Step[] {
 /** Every step, a subagent's too. */
 export const flatSteps = (steps: readonly Step[]): Step[] => steps.flatMap((s) => [s, ...flatSteps(s.children)]);
 
-function authorOf(author: Message['author']): Author | null {
+/** Who wrote a message, as its row names them. */
+export function authorOf(author: Message['author']): Author | null {
     if (!author) return null;
     const fallback = author.type === 'agent' ? 'Another agent' : author.type === 'account' ? 'The account’s owner' : 'A teammate';
     return { type: author.type, id: author.id, name: author.name || fallback };
@@ -516,6 +520,7 @@ function userEntry(m: Message, at: number, key: string): UserEntry {
         subagent: m.subagent ?? null,
         channel: m.channel ?? null,
         steer: false,
+        steerOperationId: m.steerOperationId ?? null,
         pending: false,
     };
 }
@@ -721,9 +726,12 @@ function withUserMessage(thread: Thread, event: AgentEvent, at: number): Thread 
     const entries = thread.entries;
     const id = event.messageId;
     if (id && entries.some((e) => e.kind === 'user' && e.id === id)) return thread;
-    // A message this page sent comes back with its turn's operation, or with the words it was sent with.
+    // A message this page sent comes back with its turn's operation (a steer with its own), or, sent before NoClick
+    // answered with either, with the words it was sent with.
     const words = readMessage(event.text ?? '').text;
-    const isMine = (e: UserEntry) => e.pending && ((!!event.operationId && e.operationId === event.operationId) || e.text.trim() === words.trim());
+    const isMine = (e: UserEntry) =>
+        e.pending &&
+        ((!!event.operationId && e.operationId === event.operationId) || (!!event.steerOperationId && e.steerOperationId === event.steerOperationId) || (!e.operationId && !e.steerOperationId && e.text.trim() === words.trim()));
     const mine = entries.find((e): e is UserEntry => e.kind === 'user' && isMine(e));
     if (mine) return replace(thread, { ...mine, id, pending: false, operationId: event.operationId ?? mine.operationId });
     const steering = liveTurn(thread);
@@ -750,6 +758,7 @@ function withUserMessage(thread: Thread, event: AgentEvent, at: number): Thread 
         trigger: event.trigger,
         command: raw.command && typeof raw.command === 'object' ? { name: String((raw.command as JsonObject).name), arguments: String((raw.command as JsonObject).arguments ?? '') } : null,
         subagent: event.subagent ?? null,
+        steerOperationId: event.steerOperationId ?? null,
         channel: event.channel ?? null,
         chat: event.chat ?? null,
         raw,
@@ -1121,6 +1130,18 @@ export function toRequest(raw: JsonObject): HarnessRequest {
         createdAt: date(raw.created_at),
         expiresAt: date(raw.expires_at),
         raw,
+    };
+}
+
+/** A steer this page sent, once NoClick answered with its operation: the entry `key` names (in a turn, or on its own)
+ *  carries it, which its message names as the turn takes it and `agent.waiting` lists it by until then. */
+export function steered(thread: Thread, key: string, operationId: string): Thread {
+    const named = (e: UserEntry): UserEntry => (e.key === key ? { ...e, steerOperationId: operationId } : e);
+    return {
+        ...thread,
+        entries: thread.entries.map((e) =>
+            e.kind === 'user' ? named(e) : e.kind === 'turn' && e.parts.some((p) => p.kind === 'user' && p.entry.key === key) ? { ...e, parts: e.parts.map((p) => (p.kind === 'user' ? { ...p, entry: named(p.entry) } : p)) } : e
+        ),
     };
 }
 

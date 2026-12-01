@@ -1047,7 +1047,10 @@ class AgentEvent:
     ``tool_calls`` and ``reasoning``; a ``note``, its ``data``),
     ``status`` (the conversation's new ``status``) and ``turn_end`` once a turn of the conversation ends, however
     it started and whether or not it saved a reply (its ``status``: ``succeeded``, ``failed``, ``canceled`` or
-    ``expired``; ``text``, its reply's words, empty when it said nothing). ``operation_id`` names the turn
+    ``expired``; ``text``, its reply's words, empty when it said nothing), and ``waiting`` when what waits there
+    changed: a message started waiting for its turn or for the turn under way to take it, or a steer the turn ended
+    without taking went on as a message (``operation_id`` is that message's: read ``agent.waiting()`` again; one
+    that gets there comes as its ``message``, a steer's naming it as ``steer_operation_id``). ``operation_id`` names the turn
     an event belongs to (``None`` for a message no turn sent, like a person's
     reply). ``history()`` reads messages in the same shape. The type ``call`` is
     reserved for a phone call's moments. A coding harness's turn (Codex, Claude Code and
@@ -1147,6 +1150,8 @@ class AgentEvent:
     space: Optional[Dict[str, Any]] = None
     #: The coding harness's subagent a ``user`` ``message`` was written for (``Message.subagent``).
     subagent: Optional[Dict[str, str]] = None
+    #: The steer a ``user`` ``message`` came into a turn under way by (``Message.steer_operation_id``).
+    steer_operation_id: Optional[str] = None
     #: The chat a ``message`` of the agent's session came from, where it isn't the session's own (``Message.chat``).
     chat: Optional[str] = None
     #: A coding harness's step in words, as NoClick judged it (``tool_call`` running, ``tool_result`` done; see

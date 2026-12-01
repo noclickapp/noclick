@@ -271,6 +271,39 @@ export interface HarnessRequest {
   raw: JsonObject;
 }
 
+/**
+ * A message written in a conversation that hasn't reached the agent yet, so its history doesn't hold it: `delivery`
+ * `queue`, sent behind a turn, runs once the turns ahead of it end (cancel its operation to take it back); `steer`,
+ * sent into the turn under way, waits for the turn to take it (or runs next if the turn ends first). `text` is what
+ * its sender wrote (a harness `command`'s line, with `command` naming it), `author` who wrote it, as a message names
+ * them. Once it gets there its `Message` names the same operation: a queued one's `operationId`, a steer's
+ * `steerOperationId`.
+ */
+export interface WaitingMessage {
+  operationId: string;
+  delivery: MessageDelivery;
+  text: string;
+  command: { name: string; arguments: string } | null;
+  subagent: MessageSubagent | null;
+  author: MessageAuthor | null;
+  createdAt: Date | null;
+  raw: JsonObject;
+}
+
+function toWaitingMessage(raw: JsonObject): WaitingMessage {
+  const command = raw.command && typeof raw.command === "object" ? (raw.command as JsonObject) : null;
+  return {
+    operationId: str(raw.operation_id) ?? "",
+    delivery: raw.delivery === "steer" ? "steer" : "queue",
+    text: str(raw.text) ?? "",
+    command: command ? { name: str(command.name) ?? "", arguments: str(command.arguments) ?? "" } : null,
+    subagent: toSubagent(raw.subagent),
+    author: toAuthor(raw.author),
+    createdAt: parseTime(raw.created_at),
+    raw,
+  };
+}
+
 function toHarnessRequest(raw: JsonObject): HarnessRequest {
   const listed = (value: unknown) => (Array.isArray(value) ? (value as JsonObject[]) : []);
   return {
@@ -730,6 +763,7 @@ export function toAgentEvent(type: string, data: JsonObject): AgentEvent {
     messageId: type === "message" ? str(data.id) : null, author: type === "message" ? toAuthor(data.author) : null,
     notification: data.notification === true, space: toSpace(data.space),
     subagent: type === "message" ? toSubagent(data.subagent) : null,
+    steerOperationId: type === "message" ? str(data.steer_operation_id) : null,
     channel: type === "message" ? toMessageChannel(data.channel) : null,
     chat: type === "message" ? str(data.chat) : null,
     category: str(data.category) as StepCategory | null,
@@ -775,6 +809,7 @@ export function toMessage(m: JsonObject): Message {
     notification: m.notification === true,
     space: toSpace(m.space),
     subagent: toSubagent(m.subagent),
+    steerOperationId: str(m.steer_operation_id),
     channel: toMessageChannel(m.channel),
     chat: str(m.chat),
     summary: toTurnSummary(m.summary),
@@ -980,6 +1015,9 @@ export interface Message {
   space?: MessageSpace | null;
   /** A `user` message written for one of its coding harness's subagents: which one (null otherwise). */
   subagent?: MessageSubagent | null;
+  /** A `user` message steered into a turn under way: the steer's operation (an `agent.ask`), as `waiting()` listed it
+   *  (null otherwise). */
+  steerOperationId?: string | null;
   /** A channel's turn's `user` message: the posts it delivered, as the channel has them (null otherwise). */
   channel?: MessageChannel | null;
   /**
@@ -2669,6 +2707,24 @@ export class Agent extends ApiObject {
       { query: options.status ? { status: options.status } : undefined, user: this._talkScope(options.user) },
     ));
     return (Array.isArray(listed.data) ? (listed.data as JsonObject[]) : []).map(toHarnessRequest);
+  }
+
+  /**
+   * The messages written in the conversation that haven't reached the agent yet, oldest first: those queued behind a
+   * turn, and those steered into the turn under way that it hasn't taken. Its `history` holds neither until it does,
+   * and then the message names the same operation; watching it, a `waiting` event says what waits changed.
+   *
+   *     for (const queued of await coder.waiting("main")) {
+   *       if (queued.delivery === "queue") await Operation.fromId(queued.operationId).cancel();
+   *     }
+   */
+  async waiting(conversation: string, options: { user?: UserOption } = {}): Promise<WaitingMessage[]> {
+    const raw = await this._ensure();
+    const listed = asObject(await this._request(
+      "GET", `/v1/agents/${raw.id}/conversations/${encodeURIComponent(conversation)}/waiting`,
+      { user: this._talkScope(options.user) },
+    ));
+    return (Array.isArray(listed.data) ? (listed.data as JsonObject[]) : []).map(toWaitingMessage);
   }
 
   /**

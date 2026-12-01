@@ -2,7 +2,8 @@
 // The one box of every agent conversation (Work's, and the Chat page's): / and $ open only where there is something to
 // offer (NoClick's commands a page runs, the skills a harness reports), and its line says only what it offers; its "+"
 // takes the paperclip's place, and what a message points at goes with the words; words a page held for it before it was
-// drawn are in it as it opens; /loop runs as NoClick's own command, never sent as a message.
+// drawn are in it as it opens; /loop runs as NoClick's own command, never sent as a message. A queued message says it's
+// queued while NoClick holds it for the agent's turn, though no turn here is at work (the agent is busy elsewhere).
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentCommands } from 'noclick';
@@ -118,5 +119,15 @@ describe('the one box', () => {
         expect(props.onControl).toHaveBeenCalledWith('loop', '5m check the deploy');
         expect(props.onSend).not.toHaveBeenCalled();
         expect(text.value).toBe('');
+    });
+
+    it('says a message NoClick holds for the agent’s turn is queued, with no turn here at work, and one only this page has is sending', () => {
+        const held = { key: 'waiting:op-2', text: 'Then email the team', command: null, operationId: 'op-2', at: 1, waiting: true };
+        const sending = { key: 'sent:2', text: 'And the customers', command: null, operationId: null, at: 2, waiting: false };
+        box({ queued: [held, sending] });
+        const rows = [...document.querySelectorAll('[data-queued]')].map((row) => row.textContent);
+        expect(rows).toEqual([expect.stringContaining('Then email the team'), expect.stringContaining('And the customers')]);
+        expect(rows[0]).toContain('Queued');
+        expect(rows[1]).toContain('Sending…');
     });
 });

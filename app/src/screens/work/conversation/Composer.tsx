@@ -146,7 +146,8 @@ function RunningBeside({ subagents, onShow, onStop }: { subagents: Step[]; onSho
 }
 
 /** What waits for its turn to end, t3code's way: the bubbles it will become, dashed and unfilled, on the right. Take
- *  one back, or edit it in the box. */
+ *  one back, or edit it in the box. Queued while NoClick holds it for the agent's turn (behind this conversation's, or
+ *  another's it's busy with); sending while only this page has it. */
 function QueuedRows({ queued, working, onUnqueue, onEdit }: { queued: Queued[]; working: boolean; onUnqueue: (key: string) => void; onEdit: (q: Queued) => void }) {
     const [all, setAll] = useState(false);
     if (!queued.length) return null;
@@ -163,7 +164,7 @@ function QueuedRows({ queued, working, onUnqueue, onEdit }: { queued: Queued[]; 
                 <div key={q.key} className="group flex max-w-[80%] flex-col items-end" data-queued>
                     <div className={cn('rounded-2xl rounded-br-sm border border-dashed border-muted-foreground/40 px-3 py-2 text-sm leading-relaxed text-muted-foreground', q.command && 'font-mono text-xs')}>{q.text}</div>
                     <div className="mt-1 flex items-center gap-0.5 text-xs text-muted-foreground">
-                        <span className="mr-1">{q.command ? 'Runs between turns' : working ? 'Queued' : 'Sending…'}</span>
+                        <span className="mr-1">{q.command ? 'Runs between turns' : working || q.waiting ? 'Queued' : 'Sending…'}</span>
                         <ShortcutTooltip label="Edit in the box">
                             <button type="button" aria-label="Edit in the box" onClick={() => onEdit(q)} className={cn(XS_BUTTON, XS_GHOST, 'h-6 w-6 px-0')}>
                                 <Pencil className="h-3 w-3" strokeWidth={2} />

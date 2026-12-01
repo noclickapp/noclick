@@ -1,5 +1,5 @@
-"""A coding agent's permission mode per conversation, and answering what its harness asks a person (an approval, a
-question) from code."""
+"""A coding agent's permission mode per conversation, answering what its harness asks a person (an approval, a
+question) from code, and the messages that wait to reach it."""
 
 import noclick as nc
 from platform_helpers import agent_row, body
@@ -46,3 +46,26 @@ def test_a_question_is_answered_with_its_answers(api, client):
         **ASKED, "id": "req_q", "kind": "question", "status": "answered"})
     nc.Agent.from_id("ag_1").answer("main", "req_q", "allow_once", answers={"Which color?": ["Blue"]})
     assert body(route.calls.last.request) == {"decision": "allow_once", "answers": {"Which color?": ["Blue"]}}
+
+
+def test_what_waits_to_reach_the_agent_is_listed_with_its_words_and_how_it_was_sent(api, client):
+    api.get("/v1/agents/ag_1").respond(json=AGENT)
+    api.get("/v1/agents/ag_1/conversations/main/waiting").respond(json={"object": "list", "data": [
+        {"object": "waiting_message", "operation_id": "op_2", "delivery": "queue", "text": "/review",
+         "command": {"name": "review", "arguments": ""}, "subagent": None,
+         "author": {"type": "account", "id": None, "name": "Rowan Hale"}, "created_at": "2026-11-10T10:01:00Z"},
+        {"object": "waiting_message", "operation_id": "op_3", "delivery": "steer", "text": "Use a branch.",
+         "command": None, "subagent": None, "author": None, "created_at": "2026-11-10T10:02:00Z"}]})
+    queued, steered = nc.Agent.from_id("ag_1").waiting("main")
+    assert (queued.operation_id, queued.delivery, queued.text, queued.command) == (
+        "op_2", "queue", "/review", {"name": "review", "arguments": ""})
+    assert queued.author == {"type": "account", "id": None, "name": "Rowan Hale"}
+    assert (steered.operation_id, steered.delivery, steered.text, steered.author) == ("op_3", "steer", "Use a branch.",
+                                                                                      None)
+    assert steered.created_at.isoformat().startswith("2026-11-10T10:02")
+    # Taken, the steer is the thread's message, naming the operation it waited as.
+    api.get("/v1/agents/ag_1/conversations/main").respond(json={"object": "conversation", "messages": [
+        {"id": "3", "role": "user", "text": "Use a branch.", "operation_id": "op_1", "steer_operation_id": "op_3"}],
+        "next_cursor": None})
+    [taken] = nc.Agent.from_id("ag_1").history("main")
+    assert (taken.operation_id, taken.steer_operation_id) == ("op_1", "op_3")

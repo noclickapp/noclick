@@ -132,6 +132,7 @@ from .agent import (
     StepTests,
     TurnChanges,
     TurnSummary,
+    WaitingMessage,
 )
 from .agent_conversations import (
     AgentConversation,
@@ -844,6 +845,7 @@ __all__ = [
     "AgentGrant",
     "ConversationSettings",
     "HarnessRequest",
+    "WaitingMessage",
     "AgentReply",
     "AgentStep",
     "AgentStepDiff",

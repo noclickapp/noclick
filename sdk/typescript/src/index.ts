@@ -122,6 +122,7 @@ export type {
   TurnLimitName,
   TurnLimits,
   TurnSummary,
+  WaitingMessage,
   WakeOptions,
   WakeTiming,
 } from "./agent.ts";

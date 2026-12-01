@@ -1,4 +1,5 @@
-// A coding agent's permission mode per conversation, and answering what its harness asks a person from code.
+// A coding agent's permission mode per conversation, answering what its harness asks a person from code, and the
+// messages that wait to reach it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -48,4 +49,26 @@ test("what the harness asks is listed and answered", async () => {
   const question = api.on("POST", "/v1/agents/ag_1/conversations/main/requests/req_q", json({ ...ASKED, id: "req_q", kind: "question" }));
   await coder.answer("main", "req_q", "allow_once", { answers: { "Which color?": ["Blue"] } });
   assert.deepEqual(question.last.body, { decision: "allow_once", answers: { "Which color?": ["Blue"] } });
+});
+
+test("what waits to reach the agent is listed with its words and how it was sent", async () => {
+  const { api } = setup();
+  api.on("GET", "/v1/agents/ag_1", json(AGENT));
+  api.on("GET", "/v1/agents/ag_1/conversations/main/waiting", json({ object: "list", data: [
+    { object: "waiting_message", operation_id: "op_2", delivery: "queue", text: "/review", command: { name: "review", arguments: "" },
+      subagent: null, author: { type: "account", id: null, name: "Rowan Hale" }, created_at: "2026-11-10T10:01:00Z" },
+    { object: "waiting_message", operation_id: "op_3", delivery: "steer", text: "Use a branch.", command: null,
+      subagent: { id: "call_1", title: "Fix the docs" }, author: null, created_at: "2026-11-10T10:02:00Z" },
+  ] }));
+  const [queued, steered] = await nc.Agent.fromId("ag_1").waiting("main");
+  assert.deepEqual([queued.operationId, queued.delivery, queued.text, queued.command], ["op_2", "queue", "/review", { name: "review", arguments: "" }]);
+  assert.deepEqual(queued.author, { type: "account", id: null, name: "Rowan Hale" });
+  assert.deepEqual([steered.operationId, steered.delivery, steered.text, steered.subagent], ["op_3", "steer", "Use a branch.", { id: "call_1", title: "Fix the docs" }]);
+  assert.equal(steered.createdAt?.toISOString(), "2026-11-10T10:02:00.000Z");
+  // Taken, the steer is the thread's message, naming the operation it waited as.
+  api.on("GET", "/v1/agents/ag_1/conversations/main", json({ object: "conversation", messages: [
+    { id: "3", role: "user", text: "Use a branch.", operation_id: "op_1", steer_operation_id: "op_3" },
+  ], next_cursor: null }));
+  const [taken] = await nc.Agent.fromId("ag_1").history("main");
+  assert.deepEqual([taken.operationId, taken.steerOperationId], ["op_1", "op_3"]);
 });

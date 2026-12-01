@@ -6,6 +6,7 @@ GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/conversations/code
 GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/conversations/code/commands
 GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/conversations/code/requests
 GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/conversations/code/settings
+GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/conversations/code/waiting
 GET /v1/agents/3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d/wakeups
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations
@@ -15,6 +16,7 @@ GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations/owner/events
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations/owner/requests
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations/owner/sandbox
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations/owner/settings
+GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/conversations/owner/waiting
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/memory
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/memory/reach
 GET /v1/agents/8d6f1d3a-0c4e-4d55-9a5b-1f6f2c7b9e01/wakeups
