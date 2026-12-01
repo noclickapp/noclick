@@ -130,9 +130,10 @@ export type TurnStatus = 'running' | 'done' | 'failed' | 'stopped';
  *  sign-in that ended (`signed_out`) or a connection revoked or deleted (`disconnected`), all
  *  `credential_disconnected`, an account out of credit (`provider_out_of_funds`, `payment_required`), or a plan at its
  *  usage limit (`plan_limit`, `plan_limit_reached`, which the line its switch or its wait left says); on which
- *  connection, in NoClick's words. */
+ *  connection, in NoClick's words. Or a repository it checks out that its git host refused the credential for
+ *  (`checkout_refused`, `credential_disconnected`): which, and what holds it (a secret's key, or a connection). */
 export interface Failure {
-    reason: 'provider_rejected' | 'signed_out' | 'disconnected' | 'provider_out_of_funds' | 'plan_limit';
+    reason: 'provider_rejected' | 'signed_out' | 'disconnected' | 'provider_out_of_funds' | 'plan_limit' | 'checkout_refused';
     /** The ref the agent names it by (`credential:<id>`, or a connection's name). */
     connection: string | null;
     connectionName: string | null;
@@ -149,10 +150,14 @@ export interface Failure {
     reconnectUrl: string | null;
     /** What the turn said of it, which its card says already. */
     line: string | null;
+    /** A refused checkout's repository (`owner/name`), and the secret and key holding its token when one does. */
+    repository: string | null;
+    secret: string | null;
+    secretKey: string | null;
 }
 
 // Each reason a person can act on, by the error type that carries it.
-const FAILURE_TYPES: Record<Failure['reason'], string> = { provider_rejected: 'credential_disconnected', signed_out: 'credential_disconnected', disconnected: 'credential_disconnected', provider_out_of_funds: 'payment_required', plan_limit: 'plan_limit_reached' };
+const FAILURE_TYPES: Record<Failure['reason'], string> = { provider_rejected: 'credential_disconnected', signed_out: 'credential_disconnected', disconnected: 'credential_disconnected', provider_out_of_funds: 'payment_required', plan_limit: 'plan_limit_reached', checkout_refused: 'credential_disconnected' };
 
 /** Text up to where a reply's older failures went on with the provider's raw answer ("Provider message: …",
  *  "Details: …"), which a person never reads. */
@@ -178,6 +183,9 @@ export function failureOf(raw: unknown): Failure | null {
         billingUrl: s(f.billing_url),
         reconnectUrl: s(f.reconnect_url) ?? s(f.connect_url),
         line: s(f.line),
+        repository: s(f.repository),
+        secret: s(f.secret),
+        secretKey: s(f.secret_key),
     };
 }
 

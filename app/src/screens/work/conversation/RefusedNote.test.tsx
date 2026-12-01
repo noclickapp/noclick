@@ -53,3 +53,25 @@ describe('a turn its model connection couldn’t run', () => {
         expect(reconnect).toHaveBeenCalledOnce();
     });
 });
+
+describe('a turn whose checkout its git host refused', () => {
+    const SECRET_PAGE = 'https://example.test/secrets/s1?keys=GH_TOKEN';
+
+    it('names the repository and the secret holding its token, and links to where a new one goes', () => {
+        const reconnect = vi.fn();
+        const failure = failureOf({
+            type: 'credential_disconnected', reason: 'checkout_refused', repository: 'acme/private', provider: 'GitHub',
+            secret: 'github-token', secret_key: 'GH_TOKEN', reconnect_url: SECRET_PAGE,
+            message: "GitHub refused the token the agent checks acme/private out with (GH_TOKEN in the secret 'github-token').",
+            next_step: 'Put a new token in GH_TOKEN, then send the message again.',
+        });
+        expect(failure).toMatchObject({ reason: 'checkout_refused', repository: 'acme/private', secretKey: 'GH_TOKEN' });
+        // Its fix is the secret's page, never the model account's reconnect flow the page offers.
+        show(failure, reconnect);
+        const note = screen.getByTestId('refused-checkout').textContent;
+        expect(note).toContain('GitHub refused the credential for acme/private');
+        expect(note).toContain('GH_TOKEN in the secret “github-token”');
+        expect(screen.getByRole('link', { name: /Put in a new GH_TOKEN/ }).getAttribute('href')).toBe(SECRET_PAGE);
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+});
