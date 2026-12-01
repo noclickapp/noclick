@@ -2293,6 +2293,7 @@ stibee
 stigg
 stonly
 stora
+storydoc
 straico
 straker-verify
 strale
