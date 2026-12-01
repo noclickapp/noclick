@@ -1,9 +1,8 @@
 // A turn a channel's posts started, as it looked in the channel: the channel (and the thread its reply posts in) at its
-// head, the posts it was handed with who wrote them and when, then the agent's own row. While it works that row says
-// what it's doing now in a few words ("Reading worker.py · 12s") and its reply arrives there as it writes it; done, its
-// reply with its time, or that it stayed quiet. Its steps wait behind one line in the foot ("Working for 12s · 3 steps",
-// then "Handled by Wirefern · 14s · 3 steps"), and the text the agent read (ids and the rules for replying) is a fold
-// under the card: what you read is what was said in the channel, never the prompt built from it.
+// head, the posts it was handed with who wrote them and when, then the agent's own row: what it's doing now in a few
+// words ("Reading worker.py · 12s") while it works, then the reply the channel got (or that it stayed quiet). Words it
+// writes on the way show under the card, never in it. Its steps wait behind one line in the foot ("Working for 12s ·
+// 3 steps", then "Handled by Wirefern · 14s · 3 steps"), and the text the agent read is a fold under the card.
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Eye, Hash, MessagesSquare, SquareArrowOutUpRight } from 'lucide-react';
 import type { ChannelAuthor, HarnessRequest, MessageChannel, MessageChannelPost, RequestDecision } from 'noclick';
@@ -16,7 +15,7 @@ import { withoutLinks } from '@/lib/linkDisplay';
 import { allStepsOf, stepsOf, type Failure, type Step, type TurnEntry, type UserEntry } from '@/lib/agentThread/thread';
 import { doing, Elapsed, failedStep, Shine, StepList, type ToolCalls } from './Activity';
 import { cardLinks } from './cards';
-import { ApprovalRow, PlanCard, QuestionSummary, RanWithout, RefusedNote } from './Rows';
+import { ApprovalRow, PlanCard, QuestionSummary, RanWithout, RefusedNote, Words } from './Rows';
 import { clockOf, spent } from './styles';
 
 export interface ChannelTurnProps {
@@ -57,12 +56,13 @@ export function nowWords(turn: TurnEntry): string {
     if (turn.compacting) return 'Compacting its context';
     const running = allStepsOf(turn).filter((s) => s.running);
     if (running.length) return doing(running[running.length - 1]!);
+    if (turn.parts.at(-1)?.kind === 'text') return 'Writing';
     if (turn.reasoning.length) return 'Thinking';
     return stepsOf(turn).length ? 'Working' : 'Starting';
 }
 
-/** Its reply so far: whole once it's in, else what it has written. */
-const replyOf = (turn: TurnEntry | null): string => (turn ? (turn.reply ?? turn.parts.flatMap((p) => (p.kind === 'text' ? [p.text] : [])).join('\n\n')).trim() : '');
+/** What the channel got from it: nothing while it works, then the reply it ended on. */
+export const postedOf = (turn: TurnEntry | null): string => (!turn || turn.status === 'running' || turn.onTheWay ? '' : (turn.reply ?? '').trim());
 
 /** A post's row; `under`, what goes under its words in its column (a reply's cards). */
 function Row({ member, name, at, agent, children, under }: { member: ChannelMember; name: string; at: number | null; agent?: boolean; children: ReactNode; under?: ReactNode }) {
@@ -93,7 +93,7 @@ function Post({ post, mine, members }: { post: MessageChannelPost; mine: Channel
 }
 
 /** "Working for 12s · 3 steps" while it works, "Handled by Wirefern · 14s · 3 steps" once it's done, opening to them. */
-function Foot({ agentName, turn, running, failed, from, mode }: { agentName: string; turn: TurnEntry; running: boolean; failed: boolean; from: number; mode: ToolCalls }) {
+function Foot({ agentName, turn, running, failed, stopped, from, mode }: { agentName: string; turn: TurnEntry; running: boolean; failed: boolean; stopped: boolean; from: number; mode: ToolCalls }) {
     const [open, setOpen] = useState(false);
     const steps: Step[] = stepsOf(turn);
     const shown = mode === 'all' ? steps : mode === 'failures' ? steps.filter((s) => s.running || failedStep(s)) : [];
@@ -117,7 +117,7 @@ function Foot({ agentName, turn, running, failed, from, mode }: { agentName: str
                     </span>
                 ) : (
                     <span className="truncate">
-                        {failed ? `${agentName} didn’t finish` : `Handled by ${agentName}`}
+                        {failed ? `${agentName} didn’t finish` : stopped ? `${agentName} stopped` : `Handled by ${agentName}`}
                         {worked !== null && ` · ${spent(worked)}`}
                         {count}
                     </span>
@@ -159,7 +159,8 @@ export function ChannelTurn({ entry, turn, agent, mine, header, mode, requests, 
     // No turn: it ended having drawn nothing (its turn begins as its message shows, history keeps none that drew nothing).
     const running = turn?.status === 'running';
     const failed = turn?.status === 'failed';
-    const reply = replyOf(turn);
+    const stopped = turn?.status === 'stopped';
+    const reply = postedOf(turn);
     const from = turn?.startedAt ?? entry.at;
     // Everyone the card names, so an @mention of one of them reads as the channel draws it.
     // A pin's notice says nothing a turn acts on, so none is handed one; one kept from before is left out.
@@ -168,10 +169,10 @@ export function ChannelTurn({ entry, turn, agent, mine, header, mode, requests, 
     const where = channel.thread ? `A thread in #${channel.name}` : (channel.space?.name ?? 'Channel');
     const started = !!turn && (turn.parts.length > 0 || turn.reasoning.length > 0);
     let own: ReactNode;
-    if (!running && !reply) own = <p className="text-muted-foreground">{failed ? 'Didn’t finish.' : 'Stayed quiet.'}</p>;
+    if (!running && !reply) own = <p className="text-muted-foreground">{failed ? 'Didn’t finish.' : stopped ? 'Stopped.' : 'Stayed quiet.'}</p>;
     else if (reply)
         own = (
-            <div className={cn(running && "[&_p:last-of-type]:after:ml-0.5 [&_p:last-of-type]:after:inline-block [&_p:last-of-type]:after:h-[1em] [&_p:last-of-type]:after:w-[2px] [&_p:last-of-type]:after:animate-pulse [&_p:last-of-type]:after:bg-foreground/70 [&_p:last-of-type]:after:align-[-0.15em] [&_p:last-of-type]:after:content-['']")} data-writing={running || undefined}>
+            <div data-reply>
                 {/* A link one of its cards below draws shows there alone. */}
                 <MessageBody text={cards && turn ? withoutLinks(reply, cardLinks(turn)) : reply} members={members} channels={NO_CHANNELS} onChannel={() => {}} />
             </div>
@@ -186,7 +187,7 @@ export function ChannelTurn({ entry, turn, agent, mine, header, mode, requests, 
             </p>
         );
     return (
-        <div className="pt-3" data-row="channel-turn" data-status={running ? 'running' : failed ? 'failed' : 'done'} data-turn={entry.operationId ?? undefined}>
+        <div className="pt-3" data-row="channel-turn" data-status={running ? 'running' : failed ? 'failed' : stopped ? 'stopped' : 'done'} data-turn={entry.operationId ?? undefined}>
             <div className="overflow-hidden rounded-[22px] ring-1 ring-inset ring-border dark:ring-foreground/[0.08]">
                 {header && (
                     <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5 dark:border-foreground/[0.08]" data-channel-header>
@@ -232,8 +233,19 @@ export function ChannelTurn({ entry, turn, agent, mine, header, mode, requests, 
                         {requests.map((r) => (r.kind === 'question' ? <QuestionSummary key={r.id} request={r} /> : r.action === 'plan' ? <PlanCard key={r.id} request={r} onAnswer={onAnswer} /> : <ApprovalRow key={r.id} request={r} onAnswer={onAnswer} />))}
                     </div>
                 )}
-                {turn && (started || !running) && <Foot agentName={agent.name} turn={turn} running={running} failed={failed} from={from} mode={mode} />}
+                {turn && (started || !running) && <Foot agentName={agent.name} turn={turn} running={running} failed={failed} stopped={stopped} from={from} mode={mode} />}
             </div>
+            {running && turn?.parts.some((p) => p.kind === 'text') && (
+                <div className="px-1 pt-1" data-channel-said>
+                    {turn.parts.map((p, i) =>
+                        p.kind === 'text' ? (
+                            <div key={i} className="py-1.5">
+                                <Words text={p.text} />
+                            </div>
+                        ) : null
+                    )}
+                </div>
+            )}
             <ReadFold name={agent.name} text={entry.text} />
         </div>
     );

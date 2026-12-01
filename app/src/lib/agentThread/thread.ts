@@ -88,6 +88,13 @@ export interface Step {
  *  it while it worked (steer). */
 export type Part = { kind: 'steps'; steps: Step[] } | { kind: 'text'; text: string } | { kind: 'user'; entry: UserEntry };
 
+/** The words a turn's parts hold, each part a paragraph. */
+export const wordsOf = (parts: readonly Part[]): string =>
+    parts
+        .flatMap((p) => (p.kind === 'text' ? [p.text] : []))
+        .join('\n\n')
+        .trim();
+
 /** Who wrote a person's message, when it isn't you. */
 export interface Author {
     type: string;
@@ -221,6 +228,8 @@ export interface TurnEntry {
     parts: Part[];
     /** The whole reply, once it's in. */
     reply: string | null;
+    /** Its reply is only what it wrote on the way: it ended before saying anything of its own to end on. */
+    onTheWay?: boolean;
     files: Attachment[];
     reasoning: string[];
     status: TurnStatus;
@@ -804,6 +813,7 @@ function withReply(thread: Thread, event: AgentEvent, at: number): Thread {
         id,
         parts: steps.length ? [{ kind: 'steps', steps }, ...turn.parts.filter((p): p is Extract<Part, { kind: 'user' }> => p.kind === 'user')] : turn.parts.filter((p) => p.kind === 'user'),
         reply: event.text ?? '',
+        onTheWay: false,
         // Its message names the files it made; one that names none keeps those the stream said it made.
         files: event.files.length ? event.files : turn.files,
         reasoning: event.reasoning.length ? event.reasoning.map((r) => r.text) : turn.reasoning,
@@ -1203,11 +1213,14 @@ export function ended(thread: Thread, operationId: string, outcome: { status: Tu
     const turn = thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === operationId);
     if (!turn || turn.status !== 'running') return thread;
     const kept = !stepsOf(turn).length && outcome.steps?.length ? [{ kind: 'steps' as const, steps: nested(outcome.steps.map((s, i) => stepOf(s, i, turn.key, outcome.at))) }, ...turn.parts] : turn.parts;
+    const reply = outcome.reply ?? turn.reply;
+    const onTheWay = reply === null ? wordsOf(turn.parts) : '';
     return replace(thread, {
         ...turn,
         parts: kept.map((p) => (p.kind === 'steps' ? { ...p, steps: settledSteps(p.steps, outcome.status) } : p)),
-        // A turn that ended before its reply (stopped, or one that saved none) keeps what it said on the way.
-        reply: outcome.reply ?? turn.reply ?? (turn.parts.flatMap((p) => (p.kind === 'text' ? [p.text] : [])).join('').trim() || null),
+        // A turn that ended before its reply (stopped, or one that saved none) keeps what it said on the way, marked so.
+        reply: reply ?? (onTheWay || null),
+        onTheWay: !!onTheWay,
         status: outcome.status,
         endedAt: outcome.at,
         pace: turn.pace && doneThinking(turn.pace, outcome.at),

@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // A turn a channel's posts started, drawn as the channel showed it (ChannelTurn) from the message the API keeps: the
-// posts with who wrote them, the agent's row saying what it's doing as it works, its reply as it writes it, "Handled
-// by" opening its steps, and the text the agent read behind a fold, never as the person's bubble.
+// posts with who wrote them, the agent's row saying what it's doing as it works while the words it writes on the way
+// show under the card (never in it: only the reply it ends on posts), "Handled by" opening its steps, and the text the
+// agent read behind a fold, never as the person's bubble.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentEvent, JsonObject } from 'noclick';
 import { toAgentEvent, toMessage } from '@/sdk/source';
-import { applyEvent, EMPTY_THREAD, fromHistory, type Thread } from '@/lib/agentThread/thread';
+import { applyEvent, EMPTY_THREAD, ended, fromHistory, type Thread } from '@/lib/agentThread/thread';
 import { WorkProviders } from '../agents/fixtures/providers';
 import { fakeWorkAgent } from './fixtures/workAgent';
 import { timelineRows } from './Timeline';
@@ -87,7 +88,7 @@ describe('a channel turn', () => {
         expect(screen.getByText(/channel_id ch_1/)).toBeTruthy();
     });
 
-    it('says what it is doing in its row while it works, then its words arrive there as it writes them', () => {
+    it('says what it is doing in its row while it works, and the words it writes on the way show under the card, not in it', () => {
         const arrived = play(EMPTY_THREAD, [{ type: 'message', ...ASKED }]);
         let { card } = show(arrived);
         expect(card().dataset.status).toBe('running');
@@ -109,9 +110,59 @@ describe('a channel turn', () => {
             { type: 'text', text: 'Yes, it shipped', operation_id: OP },
         ]);
         ({ card } = show(writing));
-        expect(card().querySelector('[data-channel-now]')).toBeNull();
-        const own = card().querySelector('[data-writing]')!;
-        expect(own.textContent).toContain('Yes, it shipped');
+        // Nothing it wrote is the channel's yet: its row still says what it's doing, and its words show under the card.
+        expect(card().querySelector('[data-channel-now]')!.textContent).toContain('Writing');
+        expect(card().querySelector('[data-reply]')).toBeNull();
+        const posts = [...card().querySelectorAll('[data-post]')];
+        expect(posts.at(-1)!.textContent).not.toContain('Yes, it shipped');
+        expect(card().querySelector('[data-channel-said]')!.textContent).toContain('Yes, it shipped');
+    });
+
+    it('ends with only the words it ended on in its row, as the channel got them, and its words on the way gone', () => {
+        const answered = play(EMPTY_THREAD, [
+            { type: 'message', ...ASKED },
+            { type: 'text', text: 'Checking the deploy log first.', operation_id: OP },
+            { type: 'tool_call', id: 'toolu_1', tool: 'shell', source: 'harness', arguments: { command: 'git log -1' }, kind: 'command', command: 'git log -1', operation_id: OP },
+            { type: 'tool_result', id: 'toolu_1', tool: 'shell', source: 'harness', is_error: false, exit_code: 0, kind: 'command', operation_id: OP },
+            { type: 'text', text: 'Yes, it shipped this morning.', operation_id: OP },
+            { type: 'turn_end', status: 'succeeded', text: 'Yes, it shipped this morning.', operation_id: OP },
+        ]);
+        const { card } = show(answered);
+        expect(card().dataset.status).toBe('done');
+        const own = card().querySelector('[data-reply]')!;
+        expect(own.textContent).toContain('Yes, it shipped this morning.');
+        expect(card().textContent).not.toContain('Checking the deploy log');
+        expect(card().querySelector('[data-channel-said]')).toBeNull();
+
+        // One that wrote on the way and ended on a step said nothing in the channel, whatever the stream kept.
+        cleanup();
+        const quiet = play(EMPTY_THREAD, [
+            { type: 'message', ...ASKED },
+            { type: 'text', text: 'Checking the deploy log first.', operation_id: OP },
+            { type: 'tool_call', id: 'toolu_1', tool: 'shell', source: 'harness', arguments: { command: 'git log -1' }, kind: 'command', command: 'git log -1', operation_id: OP },
+            { type: 'tool_result', id: 'toolu_1', tool: 'shell', source: 'harness', is_error: false, exit_code: 0, kind: 'command', operation_id: OP },
+            { type: 'turn_end', status: 'succeeded', text: '', operation_id: OP },
+        ]);
+        const quietCard = show(quiet).card;
+        expect(quietCard().textContent).toContain('Stayed quiet.');
+        expect(quietCard().textContent).not.toContain('Checking the deploy log');
+
+        // Nor does one that failed or was stopped there: the card says so, never the words it wrote on the way.
+        const onTheWay = play(EMPTY_THREAD, [
+            { type: 'message', ...ASKED },
+            { type: 'text', text: 'Checking the deploy log first.', operation_id: OP },
+        ]);
+        for (const [status, row, foot] of [
+            ['failed', 'Didn’t finish.', 'Scout didn’t finish'],
+            ['stopped', 'Stopped.', 'Scout stopped'],
+        ] as const) {
+            cleanup();
+            const c = show(ended(onTheWay, OP, { status, at: AT + 9000 })).card;
+            expect(c().dataset.status).toBe(status);
+            expect(c().textContent).toContain(row);
+            expect(c().querySelector('[data-channel-foot]')!.textContent).toContain(foot);
+            expect(c().textContent).not.toContain('Checking the deploy log');
+        }
     });
 
     it('says it stayed quiet when it posted nothing', () => {

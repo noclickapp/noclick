@@ -632,7 +632,8 @@ describe('a turn stopped before its reply', () => {
         let thread = started(sent(EMPTY_THREAD, 'k1', 'Speed up my site', [], AT), 'k1', ASK);
         thread = play(thread, [{ type: 'text', text: 'Looking at your sites.', operation_id: ASK }]);
         thread = ended(thread, ASK, { status: 'stopped', at: AT + 5000 });
-        expect(turns(thread)[0]).toMatchObject({ status: 'stopped', reply: 'Looking at your sites.' });
+        // Marked as only that, never a reply it ended on.
+        expect(turns(thread)[0]).toMatchObject({ status: 'stopped', reply: 'Looking at your sites.', onTheWay: true });
         // One that said nothing has nothing to keep.
         const quiet = ended(started(sent(EMPTY_THREAD, 'k2', 'Hi', [], AT), 'k2', WAKE), WAKE, { status: 'stopped', at: AT });
         expect(turns(quiet)[0].reply).toBeNull();
