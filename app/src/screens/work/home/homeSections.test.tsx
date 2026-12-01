@@ -2,8 +2,8 @@
 // Your sections in Home's list, over the fake /v1 and the real platform client: one made from the Channels menu takes
 // channels from their rows' menus, folds (still showing what's unread and what's open), and is kept on the server, so
 // another device opens it as you left it; a frame from another device moves the list live; a save that loses to
-// another device's is made again on what it kept; deleting a section puts its channels back in Channels; and the
-// Channels list folds too, remembered the same way.
+// another device's is made again on what it kept; deleting a section puts its channels back in Channels; the
+// Channels list folds too, remembered the same way; and a channel dragged within Channels or Starred keeps its place.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -50,7 +50,8 @@ async function openHome(fake: FakeWork, { phone = false } = {}) {
     await waitFor(() => expect(fake.requests.some((r) => r.path === '/v1/channels/sections')).toBe(true));
 }
 
-const kept = (fake: FakeWork) => fake.sections.get(KEY) as { version: number; folded: string[]; sections: { id: string; name: string; folded: boolean; channel_ids: string[] }[] } | undefined;
+const kept = (fake: FakeWork) =>
+    fake.sections.get(KEY) as { version: number; folded: string[]; order: { starred: string[]; channels: string[] }; sections: { id: string; name: string; folded: boolean; channel_ids: string[] }[] } | undefined;
 const listOf = (testId: string) => screen.getByTestId(testId);
 const rowsIn = (el: HTMLElement) => within(el).queryAllByRole('listitem').map((li) => li.getAttribute('data-channel'));
 
@@ -101,6 +102,8 @@ it('Channels folds to what’s unread and open, remembered on the server, and a 
     fireEvent.click(screen.getByRole('button', { name: 'Fold Channels' }));
     expect(rowsIn(listOf('home-channels'))).toEqual(['ch_launch', 'ch_incidents']);
     await waitFor(() => expect(kept(fake)?.folded).toEqual(['channels']));
+    // A save that changes no order names none, so it keeps the one kept.
+    expect(fake.requests.filter((r) => r.method === 'PUT' && r.path === '/v1/channels/sections').map((r) => 'order' in (r.body as object))).toEqual([false]);
 
     // Another device made a section and put #seo in it: its frame moves this list at once.
     fake.sections.set(KEY, { ...kept(fake)!, version: 2, folded: [], sections: [{ id: SECTION_ID, name: 'Search', folded: false, channel_ids: ['ch_seo'] }] });
@@ -226,6 +229,56 @@ it('a channel is dragged into a section, before the row it lands on, and a secti
     dragFrom(screen.getByText('Ops')).drop(screen.getByRole('button', { name: 'Fold Channels' }));
     await new Promise((r) => setTimeout(r, 30));
     expect(kept(fake)?.version).toBe(version);
+});
+
+it('a channel dragged within Channels or Starred stays where it was dropped, on this device and the next', async () => {
+    const fake = fakeWork();
+    await openHome(fake);
+    const row = (id: string) => document.querySelector(`li[data-channel="${id}"]`)!;
+    // No order of your own yet: oldest first.
+    expect(rowsIn(listOf('home-channels'))).toEqual(['ch_launch', 'ch_incidents', 'ch_seo']);
+
+    // #seo onto #launch's upper half: first in Channels.
+    dragFrom(row('ch_seo')).drop(row('ch_launch'));
+    await waitFor(() => expect(kept(fake)?.order.channels).toEqual(['ch_seo', 'ch_launch', 'ch_incidents']));
+    expect(rowsIn(listOf('home-channels'))).toEqual(['ch_seo', 'ch_launch', 'ch_incidents']);
+    expect((fake.requests.filter((r) => r.method === 'PUT').at(-1)?.body as { order?: unknown }).order).toEqual({ starred: [], channels: ['ch_seo', 'ch_launch', 'ch_incidents'] });
+    // #launch past the rows: last.
+    dragFrom(row('ch_launch')).drop(listOf('home-channels'));
+    await waitFor(() => expect(kept(fake)?.order.channels).toEqual(['ch_seo', 'ch_incidents', 'ch_launch']));
+    // Dropped where it already is, nothing is saved.
+    const version = kept(fake)?.version;
+    dragFrom(row('ch_launch')).drop(row('ch_launch'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(kept(fake)?.version).toBe(version);
+
+    // A closed channel stays after the open ones: dropped above them, nothing changes.
+    Object.assign(fake.channels.find((c) => c.id === 'ch_incidents')!, { status: 'closed' });
+    cleanup();
+    await openHome(fake);
+    expect(rowsIn(listOf('home-channels'))).toEqual(['ch_seo', 'ch_launch', 'ch_incidents']);
+    const closedVersion = kept(fake)?.version;
+    dragFrom(row('ch_incidents')).drop(row('ch_seo'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(kept(fake)?.version).toBe(closedVersion);
+    Object.assign(fake.channels.find((c) => c.id === 'ch_incidents')!, { status: 'open' });
+
+    // Starred keeps its own order the same way, and a starred channel reordered there keeps the section it sits in.
+    for (const id of ['ch_launch', 'ch_seo']) Object.assign(fake.channels.find((c) => c.id === id)!, { starred: true });
+    fake.sections.set(KEY, { ...kept(fake)!, sections: [{ id: SECTION_ID, name: 'Search', folded: false, channel_ids: ['ch_seo'] }] });
+    cleanup();
+    await openHome(fake);
+    expect(rowsIn(listOf('starred-channels'))).toEqual(['ch_launch', 'ch_seo']);
+    dragFrom(row('ch_seo')).drop(row('ch_launch'));
+    await waitFor(() => expect(kept(fake)?.order.starred).toEqual(['ch_seo', 'ch_launch']));
+    expect(kept(fake)?.sections[0].channel_ids).toEqual(['ch_seo']);
+    expect(kept(fake)?.order.channels).toEqual(['ch_seo', 'ch_incidents', 'ch_launch']);
+
+    // Another device opens both lists as they were left.
+    cleanup();
+    await openHome(fake);
+    expect(rowsIn(listOf('starred-channels'))).toEqual(['ch_seo', 'ch_launch']);
+    expect(rowsIn(listOf('home-channels'))).toEqual(['ch_incidents']);
 });
 
 it('on a phone, holding a channel opens its Move menu, without opening the channel', async () => {

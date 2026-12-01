@@ -8,7 +8,8 @@
 //
 // Your sections are yours alone and follow you to every device (useChannelSections): you make, name, rename, reorder
 // and delete them (a deleted one's channels go back to Channels), and move a channel into one by dragging it or from
-// its row's menu, which a keyboard and a phone reach too. Starred, each section and Channels fold on their own;
+// its row's menu, which a keyboard and a phone reach too. Dragging a channel within any list, Starred and Channels
+// too, puts it where it's dropped, which is kept with your sections. Starred, each section and Channels fold on their own;
 // folded, a list still shows the channels with something for you and the one that's open.
 import { useState, type DragEvent } from 'react';
 import { BellOff, Hash, LayoutTemplate, Lock, MessageSquareText, Search } from 'lucide-react';
@@ -28,13 +29,16 @@ import {
     isFolded,
     moveChannel,
     moveSection,
+    orderList,
     removeSection,
     renameSection,
     restoreSection,
     sectionOf,
     setFolded,
     shownFolded,
+    type BuiltInList,
     type Destination,
+    type LayoutChange,
     type Section,
 } from './sections';
 import { useChannelSections } from './useChannelSections';
@@ -90,12 +94,16 @@ export function HomeList({
         onStar(id, on).catch((e: unknown) => toast.error(`Couldn’t ${on ? 'star' : 'unstar'} #${ch?.name ?? 'the channel'}`, { description: e instanceof Error ? e.message : undefined }));
     };
     /** Into a section (null: Channels) at `index` among its channels; Starred stars it instead. `made`: into a section
-     *  made just now, which the layout drawn doesn't hold yet. */
-    const move = (id: string, to: Destination | typeof STARRED, index?: number, made = false) => {
+     *  made just now, which the layout drawn doesn't hold yet. `order`: a built-in list's channels as the drop leaves
+     *  them, saved with the move. */
+    const move = (id: string, to: Destination | typeof STARRED, index?: number, made = false, order?: { list: BuiltInList; ids: string[] }) => {
         const ch = byId.get(id);
-        const moved = moveChannel(id, to === STARRED ? null : to, index);
+        // A starred channel moved within Starred keeps the section it sits in.
+        const into: LayoutChange = to === STARRED && ch?.starred ? (l) => l : moveChannel(id, to === STARRED ? null : to, index);
+        const moved: LayoutChange = order ? (l) => orderList(order.list, order.ids)(into(l)) : into;
+        const next = moved(layout);
         // Only a change that moves something is saved.
-        if (made || JSON.stringify(moved(layout).sections) !== JSON.stringify(layout.sections)) change(moved);
+        if (made || JSON.stringify([next.sections, next.order]) !== JSON.stringify([layout.sections, layout.order])) change(moved);
         // Starred wins where it shows, so a starred channel moved elsewhere leaves Starred, and one dropped there stars.
         if (to === STARRED ? !ch?.starred : ch?.starred) star(id, to === STARRED);
     };
@@ -133,13 +141,24 @@ export function HomeList({
             if (target >= 0) change(moveSection(dragged.id, target + over.index));
             return;
         }
-        if (over.list === STARRED || over.list === CHANNELS) return move(dragged.id, over.list === STARRED ? STARRED : null);
-        // Before the first row from the drop on that isn't the one dragged, by that row's place in the section's own
-        // order (which may hold channels it doesn't show); at the end past them all.
-        const ids = (layout.sections.find((s) => s.id === over.list)?.channelIds ?? []).filter((x) => x !== dragged.id);
+        // Before the first row from the drop on that isn't the one dragged; at the end past them all.
         const before = itemsOf(over.list)
             .slice(over.index)
             .find((c) => c.id !== dragged.id);
+        if (over.list === STARRED || over.list === CHANNELS) {
+            // The whole list as the drop leaves it (its folded channels too), which becomes its order. Closed channels
+            // stay after the open ones, as the list draws them.
+            const items = itemsOf(over.list).map((c) => c.id);
+            const ids = items.filter((x) => x !== dragged.id);
+            ids.splice(before ? ids.indexOf(before.id) : ids.length, 0, dragged.id);
+            const closed = (id: string) => byId.get(id)?.status === 'closed';
+            const order = [...ids.filter((id) => !closed(id)), ...ids.filter(closed)];
+            // Dropped where it already is: nothing to save.
+            if (items.includes(dragged.id) && order.join() === items.join()) return;
+            return move(dragged.id, over.list === STARRED ? STARRED : null, undefined, false, { list: over.list, ids: order });
+        }
+        // By that row's place in the section's own order (which may hold channels it doesn't show).
+        const ids = (layout.sections.find((s) => s.id === over.list)?.channelIds ?? []).filter((x) => x !== dragged.id);
         move(dragged.id, over.list, before ? ids.indexOf(before.id) : ids.length);
     };
     /** A list's drop handlers: over a row, before or after it by the pointer; past the rows, at the end. */

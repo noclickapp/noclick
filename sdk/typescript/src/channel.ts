@@ -239,8 +239,9 @@ export interface ChannelSection {
 export type ChannelSectionsList = "starred" | "channels";
 
 /**
- * Your own sections of a workspace's channels (or of your channels in no workspace), as a sidebar groups them, and
- * which built-in lists are folded. A channel sits in one section at most; one in none is in the Channels list.
+ * Your own sections of a workspace's channels (or of your channels in no workspace), as a sidebar groups them, which
+ * built-in lists are folded, and the order you put their channels in. A channel sits in one section at most; one in
+ * none is in the Channels list.
  */
 export interface ChannelSections {
   workspaceId: string | null;
@@ -248,6 +249,8 @@ export interface ChannelSections {
   version: number;
   sections: ChannelSection[];
   folded: ChannelSectionsList[];
+  /** Each built-in list's channel ids in the order you put them; a channel a list doesn't name comes after those it does, oldest first. */
+  order: Record<ChannelSectionsList, string[]>;
   updatedAt: Date | null;
   raw: JsonObject;
 }
@@ -449,6 +452,7 @@ function toSections(raw: JsonObject): ChannelSections {
       return { id: String(s.id), name: str(s.name) ?? "", folded: s.folded === true, channelIds: asList(s.channel_ids).map(String) };
     }),
     folded: asList(raw.folded).map(String) as ChannelSectionsList[],
+    order: { starred: asList(asObject(raw.order).starred).map(String), channels: asList(asObject(raw.order).channels).map(String) },
     updatedAt: parseTime(raw.updated_at),
     raw,
   };
@@ -850,10 +854,11 @@ export class Channel extends ApiObject {
   /**
    * Save your sections of a workspace's channels, replacing them whole. `version` is the one they were read at: a save
    * made since wins, and this one throws `Conflict` (its `version` is the one kept), so read them again and make the
-   * change on that.
+   * change on that. `order` puts the built-in lists' channels in the order given: each list named replaces its own
+   * order, one not named keeps it.
    */
   static async saveSections(
-    layout: { version: number; sections: ChannelSection[]; folded?: ChannelSectionsList[] },
+    layout: { version: number; sections: ChannelSection[]; folded?: ChannelSectionsList[]; order?: Partial<Record<ChannelSectionsList, string[]>> },
     options: CallOptions & { workspace?: string | Workspace } = {},
   ): Promise<ChannelSections> {
     const raw = await resolveClient(options.client).request("PUT", "/v1/channels/sections", {
@@ -862,6 +867,7 @@ export class Channel extends ApiObject {
         version: layout.version,
         sections: layout.sections.map((s) => ({ id: s.id, name: s.name, folded: s.folded, channel_ids: s.channelIds })),
         folded: layout.folded ?? [],
+        ...(layout.order ? { order: layout.order } : {}),
       },
       user: options.user,
     });

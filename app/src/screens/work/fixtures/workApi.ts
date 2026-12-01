@@ -607,11 +607,13 @@ export function fakeWork(options: { empty?: boolean; noclick?: boolean; joined?:
         if (path === '/v1/channels/sections') {
             const ws = (method === 'GET' ? query.get('workspace_id') : (b.workspace_id as string | null)) ?? null;
             const key = sectionsKey(session, ws);
-            const kept = sections.get(key) ?? { object: 'channel_sections', workspace_id: ws, version: 0, sections: [], folded: [], updated_at: null };
+            const kept = sections.get(key) ?? { object: 'channel_sections', workspace_id: ws, version: 0, sections: [], folded: [], order: { starred: [], channels: [] }, updated_at: null };
             if (method === 'GET') return json(kept);
             if (method !== 'PUT') return notFound(`No route for ${method} ${path}`);
             if (b.version !== kept.version) return json({ error: { type: 'conflict', message: 'Your sections changed since this copy was read.', version: kept.version } }, 409);
-            const saved = { ...kept, version: Number(kept.version) + 1, sections: b.sections ?? [], folded: b.folded ?? [], updated_at: new Date().toISOString() };
+            // Each list a save's order names replaces that list's order; one it doesn't name keeps its own.
+            const order = { ...(kept.order as Json), ...((b.order as Json | undefined) ?? {}) };
+            const saved = { ...kept, version: Number(kept.version) + 1, sections: b.sections ?? [], folded: b.folded ?? [], order, updated_at: new Date().toISOString() };
             sections.set(key, saved);
             frame('sections', { workspace_id: ws });
             return json(saved);

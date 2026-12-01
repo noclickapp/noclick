@@ -10,6 +10,7 @@ import {
     isFolded,
     moveChannel,
     moveSection,
+    orderList,
     removeSection,
     renameSection,
     restoreSection,
@@ -102,6 +103,15 @@ describe('sections', () => {
         expect(grouped.sections.map((g) => [g.section.name, g.channels.map((c) => c.id)])).toEqual([['Launch', ['c1', 'c3']]]);
         expect(grouped.rest.map((c) => c.id)).toEqual(['c2', 'c4']);
         expect(layout.sections[0].channelIds).toContain('elsewhere');
+    });
+
+    it('Starred and Channels follow your order of them, the channels it doesn’t name after, open before closed', () => {
+        const layout = apply(orderList('channels', ['c4', 'gone', 'c2']), orderList('starred', ['s2']));
+        const grouped = groupChannels([channel('c1'), channel('c2'), channel('c3', { status: 'closed' }), channel('c4'), channel('c5'), channel('s1', { starred: true }), channel('s2', { starred: true })], layout);
+        expect(grouped.rest.map((c) => c.id)).toEqual(['c4', 'c2', 'c1', 'c5', 'c3']);
+        expect(grouped.starred.map((c) => c.id)).toEqual(['s2', 's1']);
+        // Each list's order is its own, replaced whole.
+        expect(orderList('channels', ['c1'])(layout).order).toEqual({ starred: ['s2'], channels: ['c1'] });
     });
 
     it('folded, a list still shows what has something for you and what’s open', () => {

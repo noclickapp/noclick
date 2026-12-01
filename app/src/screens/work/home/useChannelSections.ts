@@ -18,14 +18,21 @@ const layoutOf = (read: ChannelSections): Layout => ({
     version: read.version,
     sections: read.sections.map((s) => ({ id: s.id, name: s.name, folded: s.folded, channelIds: [...s.channelIds] })),
     folded: read.folded.filter((k): k is BuiltInList => k === 'starred' || k === 'channels'),
+    order: { starred: [...read.order.starred], channels: [...read.order.channels] },
 });
 
 export const sectionsKey = (workspaceId: string | null) => `work:sections:${workspaceId ?? 'none'}`;
 
 export const readSections = async (client: NoClick, workspaceId: string | null) => layoutOf(await PlatformChannel.sections({ client, user: null, workspace: workspaceId ?? undefined }));
 
-const saveSections = async (client: NoClick, workspaceId: string | null, layout: Layout, version: number) =>
-    layoutOf(await PlatformChannel.saveSections({ version, sections: layout.sections, folded: layout.folded }, { client, user: null, workspace: workspaceId ?? undefined }));
+// The lists' order goes only when it changed: a save without it keeps the order kept.
+const saveSections = async (client: NoClick, workspaceId: string | null, layout: Layout, base: Layout) =>
+    layoutOf(
+        await PlatformChannel.saveSections(
+            { version: base.version, sections: layout.sections, folded: layout.folded, ...(JSON.stringify(layout.order) === JSON.stringify(base.order) ? {} : { order: layout.order }) },
+            { client, user: null, workspace: workspaceId ?? undefined }
+        )
+    );
 
 export interface ChannelSectionsState {
     layout: Layout;
@@ -60,7 +67,7 @@ export function useChannelSections(workspaceId: string | null): ChannelSectionsS
         const taken = state.queue.length;
         const next = state.queue.reduce((layout, change) => change(layout), state.base);
         try {
-            const saved = await saveSections(client, workspaceId, next, state.base.version);
+            const saved = await saveSections(client, workspaceId, next, state.base);
             if (s.current !== state) return;
             state.base = saved;
             state.queue = state.queue.slice(taken);

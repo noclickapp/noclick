@@ -276,8 +276,8 @@ class ChannelSection:
 @dataclass(frozen=True)
 class ChannelSections:
     """Your own sections of a workspace's channels (or of your channels in no workspace), as a sidebar groups them,
-    and which built-in lists (``starred``, ``channels``) are folded. A channel sits in one section at most; one in
-    none is in the Channels list."""
+    which built-in lists (``starred``, ``channels``) are folded, and the order you put their channels in. A channel
+    sits in one section at most; one in none is in the Channels list."""
 
     workspace_id: Optional[str]
     #: The version they were read at: pass it back to ``Channel.save_sections`` (0 until the first save).
@@ -286,12 +286,17 @@ class ChannelSections:
     folded: List[str]
     updated_at: Any
     raw: Dict[str, Any] = dc_field(repr=False)
+    #: Each built-in list's channel ids in the order you put them (``starred``, ``channels``); a channel a list
+    #: doesn't name comes after those it does, oldest first.
+    order: Dict[str, List[str]] = dc_field(default_factory=dict)
 
     @classmethod
     def _from(cls, raw: Dict[str, Any]) -> "ChannelSections":
+        order = raw.get("order") or {}
         return cls(raw.get("workspace_id"), int(raw.get("version") or 0),
                    [ChannelSection._from(s) for s in raw.get("sections") or []], list(raw.get("folded") or []),
-                   parse_time(raw.get("updated_at")), raw)
+                   parse_time(raw.get("updated_at")), raw,
+                   {name: list(order.get(name) or []) for name in ("starred", "channels")})
 
 
 @dataclass(frozen=True)
@@ -1004,11 +1009,12 @@ class Channel(_Object):
     @classmethod
     async def save_sections(
         cls, sections: Sequence[ChannelSection], *, version: int, folded: Sequence[str] = (), workspace: Any = None,
-        user: Any = AMBIENT, client: Optional[Client] = None,
+        order: Optional[Dict[str, Sequence[str]]] = None, user: Any = AMBIENT, client: Optional[Client] = None,
     ) -> ChannelSections:
         """Save your sections of a workspace's channels, replacing them whole. ``version`` is the one they were read
         at: a save made since wins and this one raises ``Conflict`` (its ``version`` is the one kept), so read them
-        again and make the change on that.
+        again and make the change on that. ``order`` puts the built-in lists' channels in the order given
+        (``{"channels": [...], "starred": [...]}``): each list named replaces its own order, one not named keeps it.
 
         Returns:
             The ``ChannelSections`` as kept, at their new version.
@@ -1019,10 +1025,14 @@ class Channel(_Object):
             launch = noclick.ChannelSection(str(uuid.uuid4()), "Launch", channel_ids=[channel.id])
             noclick.Channel.save_sections([*layout.sections, launch], version=layout.version)
         """
-        response = await resolve_client(client).request("PUT", "/v1/channels/sections", json={
+        body: Dict[str, Any] = {
             "workspace_id": await ref_id(workspace), "version": version, "folded": list(folded),
             "sections": [{"id": s.id, "name": s.name, "folded": s.folded, "channel_ids": list(s.channel_ids)}
-                         for s in sections]}, user=resolve_scope(user)) or {}
+                         for s in sections]}
+        if order is not None:
+            body["order"] = {name: list(ids) for name, ids in order.items()}
+        response = await resolve_client(client).request("PUT", "/v1/channels/sections", json=body,
+                                                        user=resolve_scope(user)) or {}
         return ChannelSections._from(response)
 
     @classmethod

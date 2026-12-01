@@ -197,3 +197,19 @@ def test_your_own_sections_read_save_against_their_version_and_lose_to_a_newer_s
     with pytest.raises(nc.Conflict) as refused:
         nc.Channel.save_sections(got.sections, version=3, folded=["starred"])
     assert refused.value.version == 4
+
+
+def test_your_own_order_of_the_built_in_lists_reads_and_saves_only_when_named(api, client):
+    layout = {"object": "channel_sections", "workspace_id": None, "version": 1, "folded": [], "sections": [],
+              "order": {"channels": ["ch_2", "ch_1"]}}
+    api.get("/v1/channels/sections").respond(json=layout)
+    # A list the answer doesn't name has no order of its own.
+    assert nc.Channel.sections().order == {"starred": [], "channels": ["ch_2", "ch_1"]}
+
+    save = api.put("/v1/channels/sections").respond(json={**layout, "version": 2, "order": {"channels": ["ch_1"]}})
+    saved = nc.Channel.save_sections([], version=1, order={"channels": ["ch_1", "ch_2"]})
+    assert body(save.calls.last.request)["order"] == {"channels": ["ch_1", "ch_2"]}
+    assert saved.order["channels"] == ["ch_1"]
+    # Not named, nothing is sent, so the order kept stays.
+    nc.Channel.save_sections([], version=2)
+    assert "order" not in body(save.calls.last.request)

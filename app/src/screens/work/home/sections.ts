@@ -2,7 +2,8 @@
 // a layout groups the space's channels. The layout is kept for you on the server (useChannelSections), one per space.
 //
 // A channel sits in one section at most; one in none is in the built-in Channels list. Starred wins: a starred channel
-// shows under Starred whichever section holds it, so moving one into a section takes its star off (HomeList). Each
+// shows under Starred whichever section holds it, so moving one into a section takes its star off (HomeList). The
+// built-in lists keep the order you drag their channels into; one a list's order doesn't name comes after, oldest first. Each
 // section and each built-in list folds on its own; folded, it still shows the channels with something for you (unread,
 // or an @-mention where it's muted) and the one that's open, as Slack keeps them.
 import type { Channel } from '@/screens/channels/types';
@@ -22,9 +23,11 @@ export interface Layout {
     version: number;
     sections: Section[];
     folded: BuiltInList[];
+    /** Each built-in list's channels in the order you put them. */
+    order: Record<BuiltInList, string[]>;
 }
 
-export const EMPTY_LAYOUT: Layout = { version: 0, sections: [], folded: [] };
+export const EMPTY_LAYOUT: Layout = { version: 0, sections: [], folded: [], order: { starred: [], channels: [] } };
 export const MAX_SECTION_NAME = 80;
 
 /** A section's name as it's kept: one line, spaces collapsed, at most MAX_SECTION_NAME. */
@@ -84,6 +87,11 @@ export const moveChannel =
         };
     };
 
+/** A built-in list's channels in the order given: the whole list as it now stands. */
+export const orderList =
+    (list: BuiltInList, ids: string[]): LayoutChange =>
+    (layout) => ({ ...layout, order: { ...layout.order, [list]: ids } });
+
 /** The section to `index` among the sections. */
 export const moveSection =
     (id: string, index: number): LayoutChange =>
@@ -120,8 +128,9 @@ export interface Grouped {
 }
 
 /** The space's channels under the layout: Starred, then each section in order (its channels as it orders them), then
- *  Channels. Open ones come before closed ones in each, each part otherwise as given. A section's channel the space
- *  doesn't hold (another space's, or gone) isn't shown and stays in the layout. */
+ *  Channels. Open ones come before closed ones in each. Starred and Channels follow your order of them, the channels it
+ *  doesn't name after, as given. A section's channel the space doesn't hold (another space's, or gone) isn't shown and
+ *  stays in the layout. */
 export function groupChannels(channels: Channel[], layout: Layout): Grouped {
     const openFirst = (list: Channel[]) => [...list.filter((c) => c.status !== 'closed'), ...list.filter((c) => c.status === 'closed')];
     const byId = new Map(channels.map((c) => [c.id, c]));
@@ -135,8 +144,16 @@ export function groupChannels(channels: Channel[], layout: Layout): Grouped {
         });
         return { section, channels: openFirst(held) };
     });
-    const ordered = openFirst(channels);
-    return { starred: ordered.filter((c) => c.starred), sections, rest: ordered.filter((c) => !c.starred && !placed.has(c.id)) };
+    // A stable sort: the channels an order doesn't name keep the order they came in, after those it does.
+    const inOrder = (list: Channel[], ids: string[]) => {
+        const at = new Map(ids.map((id, i) => [id, i]));
+        return openFirst([...list].sort((a, b) => (at.get(a.id) ?? ids.length) - (at.get(b.id) ?? ids.length)));
+    };
+    return {
+        starred: inOrder(channels.filter((c) => c.starred), layout.order.starred),
+        sections,
+        rest: inOrder(channels.filter((c) => !c.starred && !placed.has(c.id)), layout.order.channels),
+    };
 }
 
 /** What a channel holds for you: unread messages (where it isn't muted) or an @-mention of you. */

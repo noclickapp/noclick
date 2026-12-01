@@ -210,3 +210,19 @@ test("your own sections of your channels read, save against their version, and l
     (e: unknown) => e instanceof nc.Conflict && e.version === 4,
   );
 });
+
+test("your own order of the built-in lists reads, and saves only when it's named", async () => {
+  const { api } = setup();
+  const LAYOUT = { object: "channel_sections", workspace_id: null, version: 1, folded: [], sections: [], order: { channels: ["ch_2", "ch_1"] } };
+  api.on("GET", "/v1/channels/sections", json(LAYOUT));
+  // A list the answer doesn't name has no order of its own.
+  assert.deepEqual((await nc.Channel.sections()).order, { starred: [], channels: ["ch_2", "ch_1"] });
+
+  const save = api.on("PUT", "/v1/channels/sections", json({ ...LAYOUT, version: 2, order: { channels: ["ch_1"] } }));
+  const saved = await nc.Channel.saveSections({ version: 1, sections: [], order: { channels: ["ch_1", "ch_2"] } });
+  assert.deepEqual((save.last.body as { order?: unknown }).order, { channels: ["ch_1", "ch_2"] });
+  assert.deepEqual(saved.order.channels, ["ch_1"]);
+  // Not named, nothing is sent, so the order kept stays.
+  await nc.Channel.saveSections({ version: 2, sections: [] });
+  assert.equal("order" in (save.last.body as object), false);
+});
