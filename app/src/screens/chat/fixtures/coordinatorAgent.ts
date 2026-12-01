@@ -152,8 +152,9 @@ export function fakeCoordinatorAgent(
             const atWork = [...operations.values()].find((o) => o.kind === 'agent.message' && !TERMINAL.has(String(o.status)));
             if (sent.delivery === 'steer' && atWork) {
                 const joined = { object: 'operation', id: `op-ask-${++made}`, kind: 'agent.ask', status: 'succeeded', created_at: at(), updated_at: at() };
-                history.push({ role: 'user', text: sent.text, created_at: at(), operation_id: atWork.id });
-                setTimeout(() => emit({ type: 'message', role: 'user', text: sent.text as string, operation_id: atWork.id as string }), 0);
+                // As the server names it: the turn's operation, and the steer's own (what `waiting` listed it as).
+                history.push({ role: 'user', text: sent.text, created_at: at(), operation_id: atWork.id, steer_operation_id: joined.id });
+                setTimeout(() => emit({ type: 'message', role: 'user', text: sent.text as string, operation_id: atWork.id as string, steer_operation_id: joined.id }), 0);
                 return json(joined, 202);
             }
             const id = `op-turn-${++made}`;
@@ -181,6 +182,8 @@ export function fakeCoordinatorAgent(
             }, 0);
             return json(operation, 202);
         }
+        // Nothing waits here: a steer joins the turn at once, and a message with none at work starts one.
+        if (method === 'GET' && path === `${agentPath}/conversations/owner/waiting`) return json({ object: 'list', data: [] });
         if (method === 'POST' && path === `${agentPath}/conversations/owner/notes`) {
             const note = body as Json;
             const key = String(note.key ?? `note-${++made}`);
