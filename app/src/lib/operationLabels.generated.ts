@@ -1711,6 +1711,7 @@ loopy-loyalty
 loyverse
 luma
 lumapps
+lumin-pdf
 lusha
 luxury-presence
 lytho
