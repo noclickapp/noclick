@@ -476,12 +476,11 @@ describe('requests from other sites', () => {
     ])('refuses a sign-in, a sign-out and every proxy call sent by %s', async (_, headers) => {
         const cookie = await signIn();
         const login = await send('/login', signInRequest(PASSWORD, undefined, headers));
-        expect([400, 403]).toContain(login.status);
-        // With no Origin, or one on the app's host, React Router's own check passes it: the gate alone refuses it.
-        if (!('origin' in headers) || headers.origin.includes('localhost:3000')) expect(login.status).toBe(403);
+        // The gate is the one origin check (react-router.config.ts lets React Router's own pass everything to it).
+        expect(login.status).toBe(403);
         expect(login.headers.get('set-cookie')).toBeNull();
         const logout = await send('/logout', { method: 'POST', headers: { ...headers, cookie } });
-        expect([400, 403]).toContain(logout.status);
+        expect(logout.status).toBe(403);
         expect(logout.headers.get('set-cookie')).toBeNull();
         const write = await read(
             await send('/api/v1/echo', { method: 'POST', body: '{"x":1}', headers: { ...headers, ...BEARER, cookie, 'content-type': 'application/json' } }),
