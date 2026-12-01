@@ -439,6 +439,7 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
     "popups_seen": ["Get Seen Once", "GET", "read"],
     "popups_seen_update": ["Update Seen Once", "PATCH", "write"],
     "popups_update": ["Update Popups", "PATCH", "write"],
+    "projects_access_revoke": ["Revoke Access", "POST", "write"],
     "projects_account_key": ["Get Account Key", "GET", "read"],
     "projects_account_key_replace": ["Give Account Key", "PUT", "write"],
     "projects_account_key_revoke": ["Revoke Account Key", "POST", "write"],
