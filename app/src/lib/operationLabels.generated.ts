@@ -1258,6 +1258,7 @@ easy-email-verification
 easy-project
 easybizy
 easybroker-archive
+easydns
 easypromos
 ebi
 echtpost
