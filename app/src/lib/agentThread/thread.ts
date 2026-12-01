@@ -130,10 +130,9 @@ export type TurnStatus = 'running' | 'done' | 'failed' | 'stopped';
  *  sign-in that ended (`signed_out`) or a connection revoked or deleted (`disconnected`), all
  *  `credential_disconnected`, an account out of credit (`provider_out_of_funds`, `payment_required`), or a plan at its
  *  usage limit (`plan_limit`, `plan_limit_reached`, which the line its switch or its wait left says); on which
- *  connection, in NoClick's words. Or a repository it checks out that its git host refused the credential for
- *  (`checkout_refused`, `credential_disconnected`): which, and what holds it (a secret's key, or a connection). */
+ *  connection, in NoClick's words. */
 export interface Failure {
-    reason: 'provider_rejected' | 'signed_out' | 'disconnected' | 'provider_out_of_funds' | 'plan_limit' | 'checkout_refused';
+    reason: 'provider_rejected' | 'signed_out' | 'disconnected' | 'provider_out_of_funds' | 'plan_limit';
     /** The ref the agent names it by (`credential:<id>`, or a connection's name). */
     connection: string | null;
     connectionName: string | null;
@@ -150,14 +149,10 @@ export interface Failure {
     reconnectUrl: string | null;
     /** What the turn said of it, which its card says already. */
     line: string | null;
-    /** A refused checkout's repository (`owner/name`), and the secret and key holding its token when one does. */
-    repository: string | null;
-    secret: string | null;
-    secretKey: string | null;
 }
 
 // Each reason a person can act on, by the error type that carries it.
-const FAILURE_TYPES: Record<Failure['reason'], string> = { provider_rejected: 'credential_disconnected', signed_out: 'credential_disconnected', disconnected: 'credential_disconnected', provider_out_of_funds: 'payment_required', plan_limit: 'plan_limit_reached', checkout_refused: 'credential_disconnected' };
+const FAILURE_TYPES: Record<Failure['reason'], string> = { provider_rejected: 'credential_disconnected', signed_out: 'credential_disconnected', disconnected: 'credential_disconnected', provider_out_of_funds: 'payment_required', plan_limit: 'plan_limit_reached' };
 
 /** Text up to where a reply's older failures went on with the provider's raw answer ("Provider message: …",
  *  "Details: …"), which a person never reads. */
@@ -183,10 +178,28 @@ export function failureOf(raw: unknown): Failure | null {
         billingUrl: s(f.billing_url),
         reconnectUrl: s(f.reconnect_url) ?? s(f.connect_url),
         line: s(f.line),
-        repository: s(f.repository),
-        secret: s(f.secret),
-        secretKey: s(f.secret_key),
     };
+}
+
+/** A part of what's set up around the agent that its turn ran without (a repository it checks out, a setup command, a
+ *  secret): what, why, and where it's fixed (`fix` names the link), as its result keeps it (`unavailable`). Only its
+ *  model connection or its place failing fails a turn. */
+export interface Unavailable {
+    what: string;
+    why: string;
+    fix: string | null;
+    fixUrl: string | null;
+}
+
+/** A turn's `unavailable` (its result's, history's or its stream's end), each one that says what and why. */
+export function unavailableOf(raw: unknown): Unavailable[] {
+    const s = (v: unknown) => (typeof v === 'string' && v ? v : null);
+    return (Array.isArray(raw) ? raw : []).flatMap((u) => {
+        const o = u && typeof u === 'object' ? (u as JsonObject) : {};
+        const what = s(o.what);
+        const why = s(o.why);
+        return what && why ? [{ what, why, fix: s(o.fix), fixUrl: s(o.fix_url) }] : [];
+    });
 }
 
 /** A machine turn waiting on its harness's image: NoClick's line for it, and how far it's come. */
@@ -224,6 +237,8 @@ export interface TurnEntry {
     /** What it left waiting on a person, as its result keeps them (an account to connect, an OK, a payment), whatever
      *  made them: each a card under its reply. */
     asks: TurnAsk[];
+    /** What was set up around the agent that it ran without, each a quiet line on it with where it's fixed. */
+    unavailable: Unavailable[];
     /** Its harness's reads and searches folded, as the platform folds them (a `group` moment says each change). */
     groups: StepGroup[];
     /** What its harness did, once it ended. */
@@ -525,6 +540,7 @@ function settledTurn(m: Message, at: number, startedAt: number, key: string): Tu
         announced: [],
         outOfFunds: outOfFundsOf(m.raw.out_of_funds) ?? null,
         asks: askList(m.raw.asks),
+        unavailable: unavailableOf(m.raw.unavailable),
         groups: m.groups ?? [],
         summary: m.summary ?? null,
     };
@@ -626,6 +642,7 @@ export function runningTurn(operationId: string | null, at: number): TurnEntry {
         announced: [],
         outOfFunds: null,
         asks: [],
+        unavailable: [],
         groups: [],
         summary: null,
     };
@@ -788,6 +805,7 @@ function withReply(thread: Thread, event: AgentEvent, at: number): Thread {
         failure: failed ? (failureOf(event.raw.failure) ?? turn.failure) : null,
         outOfFunds: outOfFundsOf(event.raw.out_of_funds) ?? turn.outOfFunds,
         asks: askList(event.raw.asks).length ? askList(event.raw.asks) : turn.asks,
+        unavailable: unavailableOf(event.raw.unavailable).length ? unavailableOf(event.raw.unavailable) : turn.unavailable,
     };
     return replace(next, settled);
 }
@@ -1033,10 +1051,11 @@ export function applyEvent(thread: Thread, event: AgentEvent, at: number, follow
         }
         case 'turn_end': {
             if (!event.operationId) return thread;
-            // What it did and what it left waiting on a person, said as it ended.
+            // What it did, what it left waiting on a person and what it ran without, said as it ended.
             const asks = askList(event.raw.asks);
-            const turn = (event.summary || asks.length) && thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === event.operationId);
-            const told = turn ? replace(thread, { ...turn, summary: event.summary ?? turn.summary, asks: asks.length ? asks : turn.asks }) : thread;
+            const unavailable = unavailableOf(event.raw.unavailable);
+            const turn = (event.summary || asks.length || unavailable.length) && thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === event.operationId);
+            const told = turn ? replace(thread, { ...turn, summary: event.summary ?? turn.summary, asks: asks.length ? asks : turn.asks, unavailable: unavailable.length ? unavailable : turn.unavailable }) : thread;
             return closed(told, event.operationId, event.status, event.text, at, following);
         }
         case 'group': {
@@ -1159,7 +1178,7 @@ export function started(thread: Thread, key: string, operationId: string): Threa
 
 /** A turn its operation ended, whichever of it and the stream says so first: the reply (and steps) its operation
  *  answered, or a failure (and why, where its connection was refused), or a stop. */
-export function ended(thread: Thread, operationId: string, outcome: { status: TurnStatus; reply?: string; steps?: AgentStep[]; failure?: Failure | null; outOfFunds?: JsonObject | null; at: number }): Thread {
+export function ended(thread: Thread, operationId: string, outcome: { status: TurnStatus; reply?: string; steps?: AgentStep[]; failure?: Failure | null; outOfFunds?: JsonObject | null; unavailable?: Unavailable[]; at: number }): Thread {
     const turn = thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === operationId);
     if (!turn || turn.status !== 'running') return thread;
     const kept = !stepsOf(turn).length && outcome.steps?.length ? [{ kind: 'steps' as const, steps: nested(outcome.steps.map((s, i) => stepOf(s, i, turn.key, outcome.at))) }, ...turn.parts] : turn.parts;
@@ -1175,6 +1194,7 @@ export function ended(thread: Thread, operationId: string, outcome: { status: Tu
         downloading: null,
         failure: outcome.failure ?? null,
         outOfFunds: outcome.outOfFunds ?? turn.outOfFunds,
+        unavailable: outcome.unavailable?.length ? outcome.unavailable : turn.unavailable,
     });
 }
 

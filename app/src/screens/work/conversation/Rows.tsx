@@ -4,7 +4,7 @@
 // you answer in place, and the files a turn changed as a card under it; a message's time and Copy on hover.
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ArrowUpRight, Bot, Check, CircleHelp, Copy, EyeOff, FileDiff, FilePen, FileText, GitBranch, KeyRound, ListChecks, Minimize2, MoreHorizontal, Paperclip, Pencil, Redo2, RotateCw, ShieldAlert, ShieldCheck, SquareTerminal, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Bot, Check, CircleAlert, CircleHelp, Copy, EyeOff, FileDiff, FilePen, FileText, GitBranch, KeyRound, ListChecks, Minimize2, MoreHorizontal, Paperclip, Pencil, Redo2, RotateCw, ShieldAlert, ShieldCheck, SquareTerminal, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import type { AgentStepDiff, HarnessRequest, RequestDecision } from 'noclick';
 import { ShortcutTooltip } from '@/ui/ShortcutTooltip';
 import { MENU_SURFACE } from '@/ui/menus';
@@ -13,11 +13,11 @@ import { cn } from '@/ui/utils';
 import { DiffStat, StepList, SystemDivider, WorkFold, WorkingLine, diffStat, failedStep, type ToolCalls } from './Activity';
 import { useModelAccounts } from '../newAgent/catalog';
 import { clockOf, XS_BUTTON, XS_GHOST, XS_OUTLINE } from './styles';
-import { changedFiles, stepsOf, type Failure, type MarkerEntry, type NoteEntry, type TurnEntry, type UserEntry } from '@/lib/agentThread/thread';
+import { changedFiles, stepsOf, type Failure, type MarkerEntry, type NoteEntry, type TurnEntry, type Unavailable, type UserEntry } from '@/lib/agentThread/thread';
 import { TURN_FAILED_LINE } from '@/lib/agentThread/messages';
 import { withoutLinks } from '@/lib/linkDisplay';
 import { cardLinks } from './cards';
-import { PlanLimitLine } from './ModelSwitch';
+import { INLINE_LINK, PlanLimitLine, QuietLine } from './ModelSwitch';
 import { useSlot } from '@/slots';
 import { REPLY_MARKDOWN } from '../slots';
 
@@ -307,6 +307,7 @@ export function TurnView({
                             </div>
                         )
                     )}
+                    <RanWithout items={turn.unavailable} className="pt-1" />
                     {cards}
                     {/* A turn the platform summed up says what it changed in its fold. */}
                     {files.length > 0 && !turn.summary?.changed && <ChangesCard files={files} onOpen={onChanges} />}
@@ -333,34 +334,30 @@ const PLAN_NAMES: Record<string, string> = { anthropic: 'Claude', openai: 'ChatG
  *  says so already. */
 export function RefusedNote({ failure, told, onReconnect, className }: { failure: Failure; told?: boolean; onReconnect?: (failure: Failure) => void; className?: string }) {
     if (failure.reason === 'plan_limit') return told || !failure.message ? null : <PlanLimitLine message={failure.message} className={className} />;
-    if (failure.reason === 'checkout_refused') return <CheckoutRefusal failure={failure} className={className} />;
     return <Refusal failure={failure} onReconnect={onReconnect} className={className} />;
 }
 
-/** A repository the agent checks out whose git host refused the credential: which, what holds it, and its fix. */
-function CheckoutRefusal({ failure, className }: { failure: Failure; className?: string }) {
-    const host = failure.provider ?? 'The git host';
-    const holder = failure.secretKey
-        ? `It’s ${failure.secretKey} in ${failure.secret ? `the secret “${failure.secret}”` : 'its secret'}.`
-        : failure.connectionName
-          ? `It’s the “${failure.connectionName}” connection.`
-          : null;
+/** What was set up around the agent that its turn ran without (a repository it checks out, a setup command, a
+ *  secret), one quiet line each with where it's fixed: the turn still ran, and only its model connection or its place
+ *  failing fails one. */
+export function RanWithout({ items, className }: { items: Unavailable[]; className?: string }) {
+    if (!items.length) return null;
     return (
-        <div className={cn('pt-2', className)} data-testid="refused-checkout">
-            <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <KeyRound className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2} />
-                {failure.repository ? `${host} refused the credential for ${failure.repository}` : `${host} refused a checkout’s credential`}
-            </p>
-            {(holder || failure.nextStep) && <p className="pt-1 text-[13px] leading-relaxed text-muted-foreground">{[holder, failure.nextStep].filter(Boolean).join(' ')}</p>}
-            {failure.reconnectUrl && (
-                <div className="mt-2 flex flex-wrap items-center gap-1">
-                    <a href={failure.reconnectUrl} target="_blank" rel="noopener noreferrer" className={cn(XS_BUTTON, XS_OUTLINE, 'gap-1.5 px-3')}>
-                        <RotateCw className="h-3 w-3" strokeWidth={2.25} />
-                        {failure.secretKey ? `Put in a new ${failure.secretKey}` : 'Reconnect'}
-                        <ArrowUpRight className="h-3 w-3" strokeWidth={2.25} />
-                    </a>
-                </div>
-            )}
+        <div className={className} data-row="ran-without">
+            {items.map((u) => (
+                <QuietLine key={`${u.what}:${u.why}`} icon={CircleAlert} className="px-0">
+                    Ran without {u.what}: {u.why}.
+                    {u.fixUrl && (
+                        <>
+                            {' '}
+                            <a href={u.fixUrl} target="_blank" rel="noopener noreferrer" className={INLINE_LINK}>
+                                {u.fix ?? 'Fix it'}
+                                <ArrowUpRight aria-hidden className="ml-0.5 inline h-3 w-3" strokeWidth={2.25} />
+                            </a>
+                        </>
+                    )}
+                </QuietLine>
+            ))}
         </div>
     );
 }

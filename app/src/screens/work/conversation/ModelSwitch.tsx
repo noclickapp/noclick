@@ -13,7 +13,7 @@ import { WorkNavContext } from '../nav';
 import { channelHref, openChannelInWork } from '../place';
 
 const ICON = { switched: ArrowLeftRight, waiting: Hourglass, back_on: Undo2 } as const;
-const INLINE_LINK = 'rounded-sm underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+export const INLINE_LINK = 'rounded-sm underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** One quiet line in the chat: its mark, what happened in bold, then the rest. */
 export function QuietLine({ icon: Icon, children, className, ...data }: { icon: LucideIcon; children: ReactNode; className?: string } & Record<`data-${string}`, string>) {

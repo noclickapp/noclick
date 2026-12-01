@@ -210,6 +210,16 @@ describe('the stream saying a turn ended', () => {
         expect(turns(play(asked, [end('canceled')])).at(-1)).toMatchObject({ operationId: WAKE, status: 'stopped' });
     });
 
+    it('keeps what the turn ran without, said as it ended or read back with its reply', () => {
+        const without = [{ what: 'the repository acme/private', why: 'GitHub refused the token it’s checked out with', fix: 'Put a new token in GH_TOKEN', fix_url: 'https://example.test/secrets/s1' }];
+        const told = play(working, [{ ...end('succeeded', 'Deploy 42 is live.'), unavailable: without }]);
+        expect(turns(told).at(-1)).toMatchObject({ status: 'done', unavailable: [{ what: 'the repository acme/private', fix: 'Put a new token in GH_TOKEN', fixUrl: 'https://example.test/secrets/s1' }] });
+        // History reads it with the reply; a reply whose turn ran with everything has none.
+        const read = history(...SETTLED_HISTORY.slice(0, -1), { ...SETTLED_HISTORY.at(-1)!, unavailable: without });
+        expect(turns(read).at(-1)?.unavailable).toHaveLength(1);
+        expect(turns(history(...SETTLED_HISTORY)).every((t) => t.unavailable.length === 0)).toBe(true);
+    });
+
     it('leaves a turn running for another turn’s end, or one naming none', () => {
         expect(play(working, [end('succeeded', 'Hi', EARLIER), { type: 'turn_end', status: 'succeeded', text: 'Hi' }])).toEqual(working);
     });

@@ -16,7 +16,7 @@ import { watchConversation } from '@/lib/agentThread/watch';
 import { useWorkClient } from '../client';
 import { rereadAccounts } from '../newAgent/catalog';
 import { costlyModelOf, refusedForFunds, useFundsThenSwitch } from '../newAgent/funds';
-import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, turnsOver, unanswered, unsent, withFailure, type Failure, type Thread } from '@/lib/agentThread/thread';
+import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, turnsOver, unanswered, unavailableOf, unsent, withFailure, type Failure, type Thread } from '@/lib/agentThread/thread';
 
 /** What a conversation says when its agent isn't there (or isn't the reader's to see). */
 export const AGENT_GONE = 'This agent is gone, or you can’t see it.';
@@ -321,8 +321,8 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
             op.wait().then(
                 (reply) => {
                     following.current.delete(op.id);
-                    const answer = reply as { text?: string; steps?: AgentStep[] } | null;
-                    setThread((t) => ended(t, op.id, { status: 'done', reply: answer?.text, steps: answer?.steps, at: Date.now() }));
+                    const answer = reply as { text?: string; steps?: AgentStep[]; raw?: { unavailable?: unknown } } | null;
+                    setThread((t) => ended(t, op.id, { status: 'done', reply: answer?.text, steps: answer?.steps, unavailable: unavailableOf(answer?.raw?.unavailable), at: Date.now() }));
                 },
                 (error: unknown) => {
                     following.current.delete(op.id);

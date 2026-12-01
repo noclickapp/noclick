@@ -19,7 +19,7 @@ import { stepsOf, type Failure, type Step, type TurnEntry, type UserEntry } from
 import type { ActivityChat, ActivityMedia, Did, Inbound, TurnActivity } from '@/lib/agentThread/turnActivity';
 import { useWorkClient } from '../client';
 import { Elapsed, failedStep, Shine, StepList, toolWords, type ToolCalls } from './Activity';
-import { ApprovalRow, PlanCard, QuestionSummary, RefusedNote } from './Rows';
+import { ApprovalRow, PlanCard, QuestionSummary, RanWithout, RefusedNote } from './Rows';
 import { clockOf, spent, XS_BUTTON, XS_OUTLINE, XS_PRIMARY } from './styles';
 import { ownerOnlyWhy, useOwnerOnly } from '@/screens/console/ownerOnly';
 
@@ -470,6 +470,7 @@ export function ChatTurn({ activity, chat, entry, turn, agent, header, mode, req
                     {running && <Typing name={agent.name} />}
                 </div>
                 {turn?.failure && <RefusedNote failure={turn.failure} told={failureTold} onReconnect={onReconnect} className="border-t border-border px-3.5 pb-3 dark:border-foreground/[0.08]" />}
+                {turn && !running && <RanWithout items={turn.unavailable} className="border-t border-border px-3.5 py-1 dark:border-foreground/[0.08]" />}
                 {requests.length > 0 && (
                     <div className="border-t border-border px-3.5 pb-2.5 dark:border-foreground/[0.08]">
                         {requests.map((r) => (r.kind === 'question' ? <QuestionSummary key={r.id} request={r} /> : r.action === 'plan' ? <PlanCard key={r.id} request={r} onAnswer={onAnswer} /> : <ApprovalRow key={r.id} request={r} onAnswer={onAnswer} />))}

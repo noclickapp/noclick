@@ -16,7 +16,7 @@ import { withoutLinks } from '@/lib/linkDisplay';
 import { allStepsOf, stepsOf, type Failure, type Step, type TurnEntry, type UserEntry } from '@/lib/agentThread/thread';
 import { doing, Elapsed, failedStep, Shine, StepList, type ToolCalls } from './Activity';
 import { cardLinks } from './cards';
-import { ApprovalRow, PlanCard, QuestionSummary, RefusedNote } from './Rows';
+import { ApprovalRow, PlanCard, QuestionSummary, RanWithout, RefusedNote } from './Rows';
 import { clockOf, spent } from './styles';
 
 export interface ChannelTurnProps {
@@ -226,6 +226,7 @@ export function ChannelTurn({ entry, turn, agent, mine, header, mode, requests, 
                     </Row>
                 </div>
                 {turn?.failure && <RefusedNote failure={turn.failure} told={failureTold} onReconnect={onReconnect} className="border-t border-border px-3.5 pb-3 dark:border-foreground/[0.08]" />}
+                {turn && !running && <RanWithout items={turn.unavailable} className="border-t border-border px-3.5 py-1 dark:border-foreground/[0.08]" />}
                 {requests.length > 0 && (
                     <div className="border-t border-border px-3.5 pb-2.5 dark:border-foreground/[0.08]">
                         {requests.map((r) => (r.kind === 'question' ? <QuestionSummary key={r.id} request={r} /> : r.action === 'plan' ? <PlanCard key={r.id} request={r} onAnswer={onAnswer} /> : <ApprovalRow key={r.id} request={r} onAnswer={onAnswer} />))}

@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 // A turn its model connection couldn't run, as its card draws it: what happened ("Your ChatGPT sign-in ended", "Your
 // OpenRouter connection is disconnected"), and the way to fix it: the page's own button where the page connects
-// accounts itself, else the link the turn's failure carries (the Chat page has no connect flow of its own).
+// accounts itself, else the link the turn's failure carries (the Chat page has no connect flow of its own). A turn
+// that ran without part of its setup (a checkout its git host refused) failed nothing: a quiet line says so.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { failureOf } from '@/lib/agentThread/thread';
+import { failureOf, unavailableOf } from '@/lib/agentThread/thread';
 import { WorkProviders } from '../agents/fixtures/providers';
 import { fakeWorkAgent } from './fixtures/workAgent';
-import { RefusedNote } from './Rows';
+import { RanWithout, RefusedNote } from './Rows';
 
 afterEach(cleanup);
 
@@ -54,24 +55,31 @@ describe('a turn its model connection couldn’t run', () => {
     });
 });
 
-describe('a turn whose checkout its git host refused', () => {
+describe('a turn that ran without part of its setup', () => {
     const SECRET_PAGE = 'https://example.test/secrets/s1?keys=GH_TOKEN';
 
-    it('names the repository and the secret holding its token, and links to where a new one goes', () => {
-        const reconnect = vi.fn();
-        const failure = failureOf({
-            type: 'credential_disconnected', reason: 'checkout_refused', repository: 'acme/private', provider: 'GitHub',
-            secret: 'github-token', secret_key: 'GH_TOKEN', reconnect_url: SECRET_PAGE,
-            message: "GitHub refused the token the agent checks acme/private out with (GH_TOKEN in the secret 'github-token').",
-            next_step: 'Put a new token in GH_TOKEN, then send the message again.',
-        });
-        expect(failure).toMatchObject({ reason: 'checkout_refused', repository: 'acme/private', secretKey: 'GH_TOKEN' });
-        // Its fix is the secret's page, never the model account's reconnect flow the page offers.
-        show(failure, reconnect);
-        const note = screen.getByTestId('refused-checkout').textContent;
-        expect(note).toContain('GitHub refused the credential for acme/private');
-        expect(note).toContain('GH_TOKEN in the secret “github-token”');
-        expect(screen.getByRole('link', { name: /Put in a new GH_TOKEN/ }).getAttribute('href')).toBe(SECRET_PAGE);
+    it('says what it ran without and why, quietly, and links to where it’s fixed', () => {
+        const items = unavailableOf([
+            {
+                what: 'the repository acme/private', why: 'GitHub refused the token it’s checked out with (GH_TOKEN in the secret “github-token”)',
+                fix: 'Put a new token in GH_TOKEN', fix_url: SECRET_PAGE,
+            },
+            { what: 'setup step 2 (npm install -g pnpm)', why: 'exit 1' },
+            { what: 'no reason given' },
+        ]);
+        expect(items).toHaveLength(2);
+        render(
+            <WorkProviders client={fakeWorkAgent().client}>
+                <RanWithout items={items} />
+            </WorkProviders>
+        );
+        const lines = screen.getAllByText(/^Ran without/).map((l) => l.closest('[class]')?.textContent);
+        expect(lines[0]).toContain('Ran without the repository acme/private: GitHub refused the token');
+        expect(screen.getByRole('link', { name: /Put a new token in GH_TOKEN/ }).getAttribute('href')).toBe(SECRET_PAGE);
+        // One with nowhere to fix it says so with no link, and nothing is drawn as a failure or a button.
+        expect(screen.getByText(/setup step 2/).textContent).toContain('exit 1');
+        expect(screen.getAllByRole('link')).toHaveLength(1);
         expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByTestId('refused-turn')).toBeNull();
     });
 });
