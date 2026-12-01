@@ -226,3 +226,31 @@ def test_stopping_an_apps_preview_links_answers_the_app_with_what_it_did(api, cl
     assert app.revoke_preview_links() is app
     assert stop.called and stop.calls.last.request.content in (b"", b"{}")
     assert (app.preview_access, app.raw["notes"]) == ("link", [said])
+
+
+def test_an_app_kept_to_people_who_can_see_it_signs_them_in_and_out(api, client):
+    create = api.post("/v1/projects").respond(json={**PROJECT, "access": "account", "access_public_paths": ["/hooks/*"]})
+    made = nc.Project.create("booking", repo="repo_1", access="account", access_public_paths=("/hooks/*",))
+    assert body(create.calls.last.request) == {
+        "name": "booking", "repo_id": "repo_1", "access": "account", "access_public_paths": ["/hooks/*"]}
+    assert (made.access, made.access_public_paths) == ("account", ["/hooks/*"])
+
+    said = "It stays public until NoClick's front door is updated."
+    patch = api.patch("/v1/projects/prj_1").mock(
+        side_effect=lambda request: httpx.Response(200, json={**PROJECT, **body(request), "notes": [said]}))
+    app = nc.Project.from_id("prj_1").update(access="account", access_public_paths=("/api/webhooks/*",))
+    assert body(patch.calls.last.request) == {"access": "account", "access_public_paths": ["/api/webhooks/*"]}
+    assert (app.access, app.access_public_paths, app.raw["notes"]) == ("account", ["/api/webhooks/*"], [said])
+
+    url = "https://crm.noclick.site/__noclick/access?token=a1~1~2~prj_1~crm.noclick.site~ab&to=%2Fdeals"
+    linked = api.post("/v1/projects/prj_1/access_links").respond(json={
+        "object": "access_link", "project_id": "prj_1", "url": url, "expires_at": "2027-01-21T08:05:00Z"})
+    link = app.access_link("https://crm.noclick.site/deals")
+    assert body(linked.calls.last.request) == {"to": "https://crm.noclick.site/deals"}
+    assert (link.project_id, link.url, link.expires_at.year) == ("prj_1", url, 2027)
+
+    out = "Everyone let in before now is asked to sign in again within 30 seconds."
+    revoke = api.post("/v1/projects/prj_1/access/revoke").respond(json={**PROJECT, "access": "account",
+                                                                       "notes": [out]})
+    assert app.revoke_access() is app
+    assert revoke.called and (app.access, app.raw["notes"]) == ("account", [out])

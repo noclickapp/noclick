@@ -231,3 +231,31 @@ test("stopping an app's preview links answers the app with what it did", async (
   assert.equal(stop.calls.length, 1);
   assert.deepEqual([app.previewAccess, app.raw.notes], ["link", [said]]);
 });
+
+test("an app kept to people who can see it signs them in and out", async () => {
+  const { api } = setup();
+  const create = api.on("POST", "/v1/projects", json({ ...PROJECT, access: "account", access_public_paths: ["/hooks/*"] }));
+  const made = await nc.Project.create("booking", { repo: "repo_1", access: "account", accessPublicPaths: ["/hooks/*"] });
+  assert.deepEqual(create.last.body, { name: "booking", repo_id: "repo_1", access: "account", access_public_paths: ["/hooks/*"] });
+  assert.deepEqual([made.access, made.accessPublicPaths], ["account", ["/hooks/*"]]);
+
+  const said = "It stays public until NoClick's front door is updated.";
+  const patch = api.on("PATCH", "/v1/projects/prj_1", (call: Call) => json({ ...PROJECT, ...(call.body as object), notes: [said] }));
+  const app = await nc.Project.fromId("prj_1").update({ access: "account", accessPublicPaths: ["/api/webhooks/*"] });
+  assert.deepEqual(patch.last.body, { access: "account", access_public_paths: ["/api/webhooks/*"] });
+  assert.deepEqual([app.access, app.accessPublicPaths, app.raw.notes], ["account", ["/api/webhooks/*"], [said]]);
+
+  const url = "https://crm.noclick.site/__noclick/access?token=a1~1~2~prj_1~crm.noclick.site~ab&to=%2Fdeals";
+  const linked = api.on("POST", "/v1/projects/prj_1/access_links", json({
+    object: "access_link", project_id: "prj_1", url, expires_at: "2027-01-21T08:05:00Z",
+  }));
+  const link = await app.accessLink({ to: "https://crm.noclick.site/deals" });
+  assert.deepEqual(linked.last.body, { to: "https://crm.noclick.site/deals" });
+  assert.deepEqual([link.projectId, link.url, link.expiresAt?.getUTCFullYear()], ["prj_1", url, 2027]);
+
+  const out = "Everyone let in before now is asked to sign in again within 30 seconds.";
+  const revoke = api.on("POST", "/v1/projects/prj_1/access/revoke", json({ ...PROJECT, access: "account", notes: [out] }));
+  assert.equal(await app.revokeAccess(), app);
+  assert.equal(revoke.calls.length, 1);
+  assert.deepEqual([app.access, app.raw.notes], ["account", [out]]);
+});

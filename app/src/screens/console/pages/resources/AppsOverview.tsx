@@ -1,6 +1,6 @@
 // What an app's page shows besides its deploys and what it's given: what stops its paid calls (`AppProblem`, first),
 // what it spent this month against its budget (a budget dialog beside it) and where the money went, the facts set once
-// (`AppFacts`: its repo, runtime, region, user), how it deploys (what a push deploys, who opens its previews, each a
+// (`AppFacts`: its repo, runtime, region, user), how it deploys (what a push deploys, who opens its site and its previews, each a
 // PATCH, with a link to make for a private preview and a way to stop every link made, and how each instance runs in a
 // container, `AppsContainer`), the domains that serve it, added (with the records a connected one needs) and removed,
 // and the lines it printed while serving.
@@ -15,6 +15,7 @@ import { addFundsUrl } from '@/screens/console/lib/site';
 import { useConsole, useConsoleHref } from '@/screens/console/hooks/useConsole';
 import { regionLabel, useRegions } from '@/screens/console/hooks/useRegions';
 import { invalidateV1, useV1 } from '@/sdk/useV1';
+import { SiteAccessChoice } from '@/screens/resources/AppSiteAccess';
 import { ConsoleButton, consoleButtonClass } from '../../ui/Button';
 import { capLabel } from '../../ui/CapMeter';
 import { BudgetDialog } from '../../ui/BudgetDialog';
@@ -223,12 +224,24 @@ function PreviewAccessSetting({ project }: { project: Project }) {
     );
 }
 
-/** How it deploys: what a push deploys, who opens its previews, and how each instance runs in a container. */
+/** Who can open the site: anyone with the address, or only people who can see it in NoClick (`SiteAccessChoice`). */
+function SiteAccessSetting({ project }: { project: Project }) {
+    return (
+        <div className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-muted-foreground">Who can open it</span>
+            <SiteAccessChoice project={project} onChanged={() => invalidateV1('projects')} />
+        </div>
+    );
+}
+
+/** How it deploys: what a push deploys, who opens its site and its previews, and how each instance runs in a
+ * container. */
 export function AppHowItDeploys({ project }: { project: Project }) {
     return (
         <PageSection title="How it deploys">
             <div className="flex flex-col gap-6">
                 <DeployOnPushSetting project={project} />
+                <SiteAccessSetting project={project} />
                 <PreviewAccessSetting project={project} />
                 <AppContainer project={project} />
             </div>

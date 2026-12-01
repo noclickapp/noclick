@@ -847,6 +847,7 @@ export {
   Schedule,
 } from "./project.ts";
 export type {
+  AccessLink,
   AccountKey,
   AccountKeyRequest,
   AccountKeyScope,
@@ -892,6 +893,7 @@ export type {
   RequestOutcomes,
   RouteTiming,
   SecretEnvironment,
+  SiteAccess,
   TrafficInterval,
 } from "./project.ts";
 export {

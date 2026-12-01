@@ -27,6 +27,7 @@ import { AppAnalytics } from './AppAnalytics';
 import { AppBudget } from './AppBudget';
 import { AppDurableObjects } from './AppDurableObjects';
 import { AppPublicCode } from './AppPublicCode';
+import { AppSiteAccess } from './AppSiteAccess';
 import { BucketBody } from './BucketBody';
 import { DatabaseBody } from './DatabaseBody';
 import { MailBody } from './MailBody';
@@ -199,6 +200,7 @@ function AppBody({ project, now }: { project: Project; now: string }) {
             <AppDomains project={project} />
             <AppAnalytics project={project} />
             <AppBudget project={project} />
+            <AppSiteAccess project={project} />
             <AppPublicCode project={project} />
             <AppDurableObjects project={project} preview={previewDeletion} />
             <AppDeployments project={project} now={now} />

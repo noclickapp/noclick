@@ -715,6 +715,8 @@ function project(n: number, fields: Json & { id?: string; name: string; repo_id:
         deploy_on_push: 'off',
         preview_access: 'public',
         preview_public_paths: [] as string[],
+        access: 'public',
+        access_public_paths: [] as string[],
         container: containerView(CONTAINER_DEFAULTS, String(fields.runtime ?? 'edge')),
         region: 'us-east',
         production: DEPLOYMENTS.find((d) => d.project_id === id && d.production) ?? null,
@@ -942,6 +944,9 @@ function projectRefusal(runtime: string, body: Json): FixtureReply | null {
     if (body.preview_access !== undefined && !['public', 'link'].includes(String(body.preview_access))) {
         return invalid('preview_access is public (anyone with a preview’s URL opens it) or link (only a link NoClick signs opens it).', 'preview_access');
     }
+    if (body.access !== undefined && !['public', 'account'].includes(String(body.access))) {
+        return invalid('access is public (anyone with its address opens it) or account (only people signed in to NoClick who can see it).', 'access');
+    }
     return null;
 }
 
@@ -1153,6 +1158,11 @@ const projectRoutes: FixtureRoute[] = [
         method: 'POST',
         path: '/v1/projects/:id/previews/links/revoke',
         reply: onApp((_r, app) => ok({ ...app, notes: ['Every link to its previews made before now, and the cookie each left in a browser, stops opening them within 30 seconds; links made from now on open them.'] })),
+    },
+    {
+        method: 'POST',
+        path: '/v1/projects/:id/access/revoke',
+        reply: onApp((_r, app) => ok({ ...app, notes: ['Everyone let in to its site before now is asked to sign in to NoClick again within 30 seconds.'] })),
     },
     {
         method: 'PATCH',

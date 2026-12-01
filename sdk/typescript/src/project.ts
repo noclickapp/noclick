@@ -87,6 +87,11 @@ export type PreviewResources = "branch" | "shared";
 export type BadgeCorner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 /** Who opens an app's previews: `public`, anyone with a preview's URL; `link`, only a link NoClick signs. */
 export type PreviewAccess = "public" | "link";
+/**
+ * Who opens an app's site, production and previews alike: `public`, anyone with its address (every app's unless its
+ * owner turns this on); `account`, only people signed in to NoClick who can see the app.
+ */
+export type SiteAccess = "public" | "account";
 export type BindingKind = "database" | "bucket" | "connection" | "dict" | "queue" | "secret" | "agent";
 
 /** A resource the running app reads by `name`. */
@@ -339,6 +344,23 @@ function toPreviewLink(value: unknown): PreviewLink {
     url: str(raw.url) ?? "", branch: str(raw.branch) ?? "", previewUrl: str(raw.preview_url) ?? "",
     previewAccess: (str(raw.preview_access) ?? "public") as PreviewAccess, expiresAt: parseTime(raw.expires_at), raw,
   };
+}
+
+/**
+ * A link that signs one person in to an app whose `access` is `account`, for a few minutes: an address on the app's own
+ * host carrying a token NoClick signed for it. Opening it leaves a cookie for that host that lets the browser in for a
+ * day, then sends it on to the page it asked for.
+ */
+export interface AccessLink {
+  projectId: string;
+  url: string;
+  expiresAt: Date | null;
+  raw: JsonObject;
+}
+
+function toAccessLink(value: unknown): AccessLink {
+  const raw = asObject(value);
+  return { projectId: str(raw.project_id) ?? "", url: str(raw.url) ?? "", expiresAt: parseTime(raw.expires_at), raw };
 }
 
 /**
@@ -1726,7 +1748,19 @@ const CONVERGED = [
   "check_paths",
 ] as const;
 
-async function wireBody(name: string, options: ProjectCreateOptions & { container?: ContainerSettings }): Promise<JsonObject> {
+/** What only `Project.create` takes beside `ProjectCreateOptions`. */
+interface ProjectCreateOnly {
+  container?: ContainerSettings;
+  /**
+   * `public` (the default): anyone with its address opens it. Pass `account` only for a site that should be private:
+   * then only people signed in to NoClick who can see the app open it, but for the paths in `accessPublicPaths` (a
+   * webhook's, an OAuth callback's).
+   */
+  access?: SiteAccess;
+  accessPublicPaths?: string[];
+}
+
+async function wireBody(name: string, options: ProjectCreateOptions & ProjectCreateOnly): Promise<JsonObject> {
   return {
     ...compact({
       name,
@@ -1739,6 +1773,8 @@ async function wireBody(name: string, options: ProjectCreateOptions & { containe
       preview_resources: options.previewResources,
       check_paths: options.checkPaths,
       container: options.container === undefined ? undefined : containerWire(options.container),
+      access: options.access,
+      access_public_paths: options.accessPublicPaths,
     }),
     ...defined({ budget_usd_per_month: options.budgetUsdPerMonth }), // null: only an app NoClick publishes has none
   };
@@ -1789,7 +1825,7 @@ export class Project extends ApiObject {
    * console.log(bot.container.idleUsdPerMonth, bot.container.note);
    * ```
    */
-  static async create(name: string, options: ProjectCreateOptions & AllowExisting & { container?: ContainerSettings } = {}): Promise<Project> {
+  static async create(name: string, options: ProjectCreateOptions & AllowExisting & ProjectCreateOnly = {}): Promise<Project> {
     const scope = resolveScope(options.user);
     const raw = await createNamed("/v1/projects", await wireBody(name, options), {
       allowExisting: options.allowExisting, user: scope, client: options.client,
@@ -1923,7 +1959,7 @@ export class Project extends ApiObject {
   /**
    * Who opens its previews: `public` (every app's unless set: anyone with a preview's URL, while search engines are
    * told not to list it) or `link` (only a link NoClick signs, from `previewLink()` or a preview's deploy, until
-   * `revokePreviewLinks()`; anyone else is told it's private). Production is always public. `link` is refused for an
+   * `revokePreviewLinks()`; anyone else is told it's private). Production never takes a link (`access` says who opens it). `link` is refused for an
    * app whose previews run in containers until NoClick turns on front-door-only containers, since a container answers
    * at its own address too.
    */
@@ -1937,6 +1973,23 @@ export class Project extends ApiObject {
    */
   get previewPublicPaths(): string[] {
     return (this._field("preview_public_paths") as string[] | undefined) ?? [];
+  }
+  /**
+   * Who opens its site, production and previews alike: `public` (every app's unless its owner says otherwise: anyone
+   * with the address) or `account` (only people signed in to NoClick who can see the app: its account's owner, and
+   * the people of a space it's shared with; anyone else is asked to sign in). `account` is refused while a release of
+   * the app could run in a container, which answers at its own address too.
+   */
+  get access(): SiteAccess {
+    return this._field("access") ?? "public";
+  }
+  /**
+   * With `access` `account`, the paths of its site that stay open to anyone (`/auth/callback` exactly, or everything
+   * under `/api/webhooks/*`): what calls it without a person's browser, such as a webhook's sender or an OAuth
+   * provider's redirect. Empty unless set.
+   */
+  get accessPublicPaths(): string[] {
+    return (this._field("access_public_paths") as string[] | undefined) ?? [];
   }
   /** The most it may spend in a calendar month, in US dollars: $10 unless its maker set another; null only for an app NoClick publishes. */
   get budgetUsdPerMonth(): number | null {
@@ -2081,8 +2134,11 @@ export class Project extends ApiObject {
    * whether previews get their own resources (`previewResources`: `branch` or `shared`), whether it's edited live
    * (`liveEditing`, see `app.live`), the corner its badge sits in (`badgeCorner`: away from a chat's composer or a
    * corner button, say), or who opens its previews (`previewAccess`: `public` or `link`, the paths a private
-   * preview leaves open in `previewPublicPaths`; production is always public; while NoClick's front door doesn't keep
-   * previews private yet, the answer's `raw.notes` say so), or how each of its instances runs in a container
+   * preview leaves open in `previewPublicPaths`; production never takes a link; while NoClick's front door doesn't keep
+   * previews private yet, the answer's `raw.notes` say so), who opens its site (`access`: `public`, every app's unless
+   * set, or `account`, only people signed in to NoClick who can see the app, the paths it leaves open in
+   * `accessPublicPaths`; set `account` only when the site should be private), or how each of its instances runs in a
+   * container
    * (`container`, `ContainerSettings`: a setting left out keeps its value, another app's `container` gives its
    * settings, and `null` sets every one back to its default). A new repo, runtime, framework, branch or container
    * settings apply from the next release (a deploy, or for container settings a promote of what production serves;
@@ -2100,6 +2156,8 @@ export class Project extends ApiObject {
    * await (await app.deploy()).wait();
    * // Every setting back to its default.
    * await app.update({ container: null });
+   * // A CRM kept to the people who can see it in NoClick, its Stripe webhook still reaching it.
+   * await Project.fromName("crm").update({ access: "account", accessPublicPaths: ["/api/webhooks/*"] });
    * ```
    */
   async update(changes: {
@@ -2115,6 +2173,8 @@ export class Project extends ApiObject {
     badgeCorner?: BadgeCorner;
     previewAccess?: PreviewAccess;
     previewPublicPaths?: string[];
+    access?: SiteAccess;
+    accessPublicPaths?: string[];
     container?: ContainerSettings | null;
   }): Promise<this> {
     this._raw = await this._request<JsonObject>("PATCH", await this._projectPath(), {
@@ -2131,6 +2191,8 @@ export class Project extends ApiObject {
         badge_corner: changes.badgeCorner,
         preview_access: changes.previewAccess,
         preview_public_paths: changes.previewPublicPaths,
+        access: changes.access,
+        access_public_paths: changes.accessPublicPaths,
         container: changes.container == null ? changes.container : containerWire(changes.container),
       }),
     });
@@ -2207,6 +2269,37 @@ export class Project extends ApiObject {
    */
   async revokePreviewLinks(): Promise<this> {
     this._raw = await this._request<JsonObject>("POST", await this._projectPath("previews", "links", "revoke"));
+    return this;
+  }
+
+  /**
+   * A link that signs the person calling in to the app's site, landing on `to` (a full https URL on one of the app's
+   * own hostnames). Only a person signed in to NoClick makes one, for an app they can see: NoClick's own sign-in page
+   * calls it when someone opens a site whose `access` is `account`. A key, an agent or an app's code can't, so this is
+   * rarely called from code. Someone who can't see the app rejects with `PermissionDenied`, and a `to` on another host
+   * with `InvalidRequest`.
+   *
+   * ```ts
+   * const link = await Project.fromId("prj_1").accessLink({ to: "https://crm.noclick.site/deals" });
+   * console.log(link.url);
+   * ```
+   */
+  async accessLink(options: { to: string }): Promise<AccessLink> {
+    return toAccessLink(await this._request("POST", await this._projectPath("access_links"), { json: { to: options.to } }));
+  }
+
+  /**
+   * Sign everyone out of the app's site: within 30 seconds every browser let in before now is asked to sign in to
+   * NoClick again, and only those who can still see the app get back in. For someone who should no longer open it. On
+   * an app whose `access` is `public` its address still opens it, which `raw.notes` says. Resolves to this app, as it
+   * is then.
+   *
+   * ```ts
+   * await Project.fromName("crm").revokeAccess();
+   * ```
+   */
+  async revokeAccess(): Promise<this> {
+    this._raw = await this._request<JsonObject>("POST", await this._projectPath("access", "revoke"));
     return this;
   }
 

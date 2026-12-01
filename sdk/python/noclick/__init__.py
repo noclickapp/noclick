@@ -524,6 +524,7 @@ from .popups import (
     Popups,
 )
 from .project import (
+    AccessLink,
     AccountKey,
     AccountKeyRequest,
     AccountKeyScope,
@@ -1061,6 +1062,7 @@ __all__ = [
     "AnalyticsSummary",
     "AppRequests",
     "PreviewLink",
+    "AccessLink",
     "PublicCode",
     "PublicApp",
     "ProjectContainer",

@@ -304,6 +304,23 @@ class PreviewLink:
 
 
 @dataclass(frozen=True)
+class AccessLink:
+    """A link that signs one person in to an app whose ``access`` is ``account``, for a few minutes: an address on the
+    app's own host carrying a token NoClick signed for it. Opening it leaves a cookie for that host that lets the
+    browser in for a day, then sends it on to the page it asked for."""
+
+    project_id: str
+    url: str
+    expires_at: Any
+    raw: Dict[str, Any] = dc_field(repr=False)
+
+    @classmethod
+    def _from(cls, raw: Any) -> "AccessLink":
+        raw = raw if isinstance(raw, dict) else {}
+        return cls(raw.get("project_id") or "", raw.get("url") or "", parse_time(raw.get("expires_at")), raw)
+
+
+@dataclass(frozen=True)
 class PublicCode:
     """An app's code made public (``Project.make_public``): anyone clones it from ``clone_url``, the app's own
     address. ``public`` is False once it's private again (``blocked`` when NoClick took it down)."""
@@ -1859,13 +1876,25 @@ class Project(_Object):
         "preview_access", doc="Who opens its previews: ``public`` (every app's unless set: anyone with a preview's "
         "URL, while search engines are told not to list it) or ``link`` (only a link NoClick signs, from "
         "``preview_link()`` or a preview's deploy, until ``revoke_preview_links()``; anyone else is told it's "
-        "private). Production is always public. ``link`` is refused for an app whose previews run in containers "
+        "private). Production never takes a link (``access`` says who opens it). ``link`` is refused for an app whose previews run in containers "
         "until NoClick turns on front-door-only containers, since a container answers at its own address too.",
     )
     preview_public_paths: List[str] = field(
         "preview_public_paths", doc="With ``preview_access`` ``link``, the paths of a preview that stay open to anyone "
         "(``/auth/callback`` exactly, or everything under ``/api/webhooks/*``): what calls a preview without a "
         "person's browser, such as a webhook's sender or an OAuth provider's redirect. Empty unless set.",
+    )
+    access: str = field(
+        "access", doc="Who opens its site, production and previews alike: ``public`` (every app's unless its owner "
+        "says otherwise: anyone with the address) or ``account`` (only people signed in to NoClick who can see the "
+        "app: its account's owner, and the people of a space it's shared with; anyone else is asked to sign in). "
+        "``account`` is refused while a release of the app could run in a container, which answers at its own "
+        "address too.",
+    )
+    access_public_paths: List[str] = field(
+        "access_public_paths", doc="With ``access`` ``account``, the paths of its site that stay open to anyone "
+        "(``/auth/callback`` exactly, or everything under ``/api/webhooks/*``): what calls it without a person's "
+        "browser, such as a webhook's sender or an OAuth provider's redirect. Empty unless set.",
     )
     budget_usd_per_month: Optional[float] = field(
         "budget_usd_per_month", doc="The most it may spend in a calendar month, in US dollars: $10 unless its maker set "
@@ -2012,6 +2041,8 @@ class Project(_Object):
         preview_resources: Optional[str] = None,
         check_paths: Optional[Sequence[Union[str, Mapping[str, Any]]]] = None,
         container: Optional[Union[Mapping[str, Any], ProjectContainer]] = None,
+        access: Optional[str] = None,
+        access_public_paths: Optional[Sequence[str]] = None,
         allow_existing: bool = False,
         user: Any = AMBIENT,
         client: Optional[Client] = None,
@@ -2065,6 +2096,10 @@ class Project(_Object):
         ``noclick.InvalidRequest`` naming it (``container.memory``), and so
         do warm instances whose cost alone passes the budget
         (``container.min_instances``, with their ``idle_usd_per_month``).
+        ``access`` is ``public`` unless given: anyone with its address opens it.
+        Pass ``account`` only for a site that should be private: then only people
+        signed in to NoClick who can see the app open it, but for the paths in
+        ``access_public_paths`` (a webhook's, an OAuth callback's).
 
         Returns:
             The new project, loaded. Nothing is deployed until ``deploy()``.
@@ -2104,6 +2139,8 @@ class Project(_Object):
                                          deploy_on_push, preview_resources, check_paths))
         if container is not None:
             body["container"] = _container(container)
+        body.update(compact(access=access, access_public_paths=list(access_public_paths)
+                            if access_public_paths is not None else None))
         raw = await cls._create_named("/v1/projects", body, allow_existing=allow_existing, user=scope, client=client)
         return cls._new(raw=raw, client=client, user=scope)
 
@@ -2372,6 +2409,8 @@ class Project(_Object):
         badge_corner: Any = UNSET,
         preview_access: Any = UNSET,
         preview_public_paths: Any = UNSET,
+        access: Any = UNSET,
+        access_public_paths: Any = UNSET,
         container: Any = UNSET,
     ) -> "Project":
         """Change the ``repo`` it deploys (a ``noclick.Repo`` or its id), its ``runtime``
@@ -2386,8 +2425,11 @@ class Project(_Object):
         ``bottom-right``, ``bottom-left``, ``top-right`` or ``top-left``, away from a chat's composer
         or a corner button, say), or who opens its previews (``preview_access``: ``public`` or
         ``link``, the paths a private preview leaves open in ``preview_public_paths``; production
-        is always public; while NoClick's front door doesn't keep previews private yet the answer's
-        ``raw["notes"]`` say so), or how each of its instances runs in a container (``container``:
+        never takes a link; while NoClick's front door doesn't keep previews private yet the answer's
+        ``raw["notes"]`` say so), who opens its site (``access``: ``public``, every app's unless set,
+        or ``account``, only people signed in to NoClick who can see the app, the paths it leaves open
+        in ``access_public_paths``; set ``account`` only when the site should be private), or how
+        each of its instances runs in a container (``container``:
         a mapping of ``cpu``, ``memory``, ``min_instances``, ``max_instances``, ``cpu_always`` and
         ``request_timeout_s``, where a setting left out keeps its value, or another app's
         ``container``; ``container=None`` sets every one back to its default; ``ProjectContainer``
@@ -2459,6 +2501,11 @@ class Project(_Object):
                 app.update(preview_access="link", preview_public_paths=["/api/webhooks/*"])
                 print(app.preview_link(branch="new-form").url)
 
+            Keep a CRM to the people who can see it in NoClick, its Stripe webhook still reaching it::
+
+                app = noclick.Project.from_name("crm")
+                app.update(access="account", access_public_paths=["/api/webhooks/*"])
+
             Give an app that loads a model at start more room, then deploy to run at it::
 
                 app = noclick.Project.from_name("transcriber")
@@ -2483,6 +2530,9 @@ class Project(_Object):
                 preview_access=preview_access,
                 preview_public_paths=list(preview_public_paths) if preview_public_paths not in (UNSET, None)
                 else preview_public_paths,
+                access=access,
+                access_public_paths=list(access_public_paths) if access_public_paths not in (UNSET, None)
+                else access_public_paths,
                 check_paths=_check_paths(check_paths) if check_paths not in (UNSET, None) else check_paths,
                 container=container if container is UNSET else _container(container),
             ).items()
@@ -2634,6 +2684,41 @@ class Project(_Object):
             print(app.preview_link(branch="new-form").url)   # a fresh link for the people who should keep it
         """
         self._raw = await self._request("POST", f"{await self._project_path()}/previews/links/revoke")
+        return self
+
+    @synced
+    async def access_link(self, to: str) -> AccessLink:
+        """Make a link that signs the person calling in to the app's site, landing on ``to`` (a full https URL on
+        one of the app's own hostnames). Only a person signed in to NoClick makes one, for an app they can see:
+        NoClick's own sign-in page calls it when someone opens a site whose ``access`` is ``account``. A key, an
+        agent or an app's code can't, so this is rarely called from code.
+
+        Returns:
+            The ``AccessLink``, good for a few minutes. Someone who can't see the app raises
+            ``noclick.PermissionDenied``; a ``to`` on another host raises ``noclick.InvalidRequest``.
+
+        Usage::
+
+            link = noclick.Project.from_id("prj_1").access_link("https://crm.noclick.site/deals")
+            print(link.url)
+        """
+        payload = await self._request("POST", f"{await self._project_path()}/access_links", json={"to": to})
+        return AccessLink._from(payload)
+
+    @synced
+    async def revoke_access(self) -> "Project":
+        """Sign everyone out of the app's site: within 30 seconds every browser let in before now is asked to sign
+        in to NoClick again, and only those who can still see the app get back in. For someone who should no longer
+        open it. On an app whose ``access`` is ``public`` its address still opens it, which ``raw["notes"]`` says.
+
+        Returns:
+            This app, as it is then.
+
+        Usage::
+
+            noclick.Project.from_name("crm").revoke_access()
+        """
+        self._raw = await self._request("POST", f"{await self._project_path()}/access/revoke")
         return self
 
     @synced
