@@ -1,8 +1,10 @@
 // What the chat's card for an agent the coordinator made reads on /v1, with the dashboard's session: the agent with
 // its own triggers and the channels it's in (with their schedules). Read again when the account's channels move (a
-// platform:channel frame) and, while `follow` is on, every few seconds: the turn that made it goes on adding
-// triggers and channels in the calls after. (A channel's card is useChannelReply.)
+// platform:channel frame) and, while `follow` is on, every few seconds the page is in view: the turn that made it goes
+// on adding triggers and channels in the calls after, and adding a trigger sends no frame. (A channel's card is
+// useChannelReply.)
 import { useCallback, useEffect, useState } from 'react';
+import { useShownInterval } from '@/lib/usePageShown';
 import type { ChannelSeat } from '@/screens/chat/cards/agentWords';
 import { useClient } from '@/sdk/client';
 import { Agent, Channel, NO_USER, NotFound } from 'noclick';
@@ -13,7 +15,7 @@ import { list, str, type JsonObject } from '@/lib/toolCalls';
 export const FOLLOW_READ_MS = 4000;
 
 
-/** `read` once, again on a channel frame and while `follow` is on; `gone` once it answers 404. */
+/** `read` once, again on a channel frame and while `follow` is on and the page in view; `gone` once it answers 404. */
 function useCardRead<T>(page: string, read: () => Promise<T>, follow: boolean) {
     const [view, setView] = useState<T | null>(null);
     const [gone, setGone] = useState(false);
@@ -27,11 +29,10 @@ function useCardRead<T>(page: string, read: () => Promise<T>, follow: boolean) {
     }, [read, page]);
     useWorkFrames('platform:channel', () => void load());
     useEffect(() => {
-        if (gone) return;
-        void load();
-        const timer = follow ? window.setInterval(() => void load(), FOLLOW_READ_MS) : undefined;
-        return () => window.clearInterval(timer);
+        if (!gone) void load();
+        // `follow` too: the turn's end reads it once more.
     }, [load, follow, gone]);
+    useShownInterval(() => void load(), FOLLOW_READ_MS, follow && !gone);
     return { view, gone };
 }
 
