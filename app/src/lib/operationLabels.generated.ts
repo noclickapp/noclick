@@ -2578,6 +2578,7 @@ voizee
 volunteerhub
 voluum
 voucherify
+voxo
 voyage
 vtex
 vtiger
