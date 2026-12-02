@@ -799,6 +799,7 @@ acculynx
 acquia-dam
 acronis-cyber-protect-cloud-ca18
 act-crm
+actaport
 actionstep
 active-merge
 activecampaign
