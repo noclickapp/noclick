@@ -2178,6 +2178,7 @@ rendi
 rendley
 rentcast
 rentec-direct
+renti
 rentman
 repairdesk
 repairshopr
