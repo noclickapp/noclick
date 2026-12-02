@@ -2050,6 +2050,7 @@ qomon
 qonto
 qonversion
 qovery
+qrelix
 qstash
 quadratic
 quentn
