@@ -1053,6 +1053,7 @@ chatbotkit
 chatwoot
 check-cherry
 checkfront
+checklist-facil
 checkout-com
 chili-piper
 chmeetings
