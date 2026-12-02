@@ -1835,6 +1835,7 @@ mentortools
 mercado-pago
 mercury
 merge-dev
+meser
 meshy
 messagebird
 meta
