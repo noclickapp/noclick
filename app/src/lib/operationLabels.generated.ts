@@ -1212,6 +1212,7 @@ deputy
 dev-cycle
 devin
 devto
+devtune
 dex
 dial
 dialpad
