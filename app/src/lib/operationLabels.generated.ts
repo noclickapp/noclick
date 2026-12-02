@@ -1888,6 +1888,7 @@ neetoinvoice
 neo4j
 neon
 neoncrm
+nesika
 net2phone
 netbox
 nethunt-crm
