@@ -838,6 +838,7 @@ alchemy
 alegra
 algolia
 algorand-developer-portal
+all-digital-rewards
 alpaca
 altoviz
 alttext-ai
