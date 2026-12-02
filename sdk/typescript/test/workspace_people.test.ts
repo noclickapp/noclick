@@ -82,6 +82,10 @@ test("the signed-in person: what an invite is for, joining, their workspaces, a 
   assert.deepEqual([joined.own, joined.role, joined.accountName, joined.userId], [false, "member", "Olu Owner", "login-ana"]);
   api.on("GET", "/v1/me/workspaces", json(listing([{ ...MINE, id: "ws_0", own: true, role: "owner", user_id: null }, MINE])));
   assert.deepEqual((await nc.Workspace.mine()).map((w) => [w.id, w.role]), [["ws_0", "owner"], ["ws_1", "member"]]);
+  const ordered = api.on("PUT", "/v1/me/workspaces/order", json(listing([MINE, { ...MINE, id: "ws_0", own: true, role: "owner", user_id: null }])));
+  assert.deepEqual((await nc.Workspace.reorder([joined, "ws_0"])).map((w) => w.id), ["ws_1", "ws_0"]);
+  assert.deepEqual(ordered.last.body, { workspace_ids: ["ws_1", "ws_0"] });
+  assert.equal(ordered.last.headers.get("NoClick-User"), null);
   const minted = api.on("POST", "/v1/me/workspaces/ws_1/sessions", json({
     object: "session", id: "s_1", token: "nk_sess_abc", user_id: "login-ana", scopes: ["agents", "channels"],
     expires_at: "2026-11-10T10:00:00Z", workspace_id: "ws_1",

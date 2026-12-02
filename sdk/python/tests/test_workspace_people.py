@@ -78,6 +78,12 @@ def test_the_signed_in_person_reads_an_invite_joins_and_acts_in_the_space(api, c
     assert (joined.own, joined.role, joined.account_name, joined.user_id) == (False, "member", "Olu Owner", "login-ana")
     api.get("/v1/me/workspaces").respond(json=listing({**MINE, "id": "ws_0", "own": True, "role": "owner"}, MINE))
     assert [(w.id, w.role) for w in nc.Workspace.mine()] == [("ws_0", "owner"), ("ws_1", "member")]
+    ordered = api.put("/v1/me/workspaces/order").respond(json=listing(MINE, {**MINE, "id": "ws_0", "own": True, "role": "owner"}))
+    assert [w.id for w in nc.Workspace.reorder([joined, "ws_0"])] == ["ws_1", "ws_0"]
+    assert body(ordered.calls.last.request) == {"workspace_ids": ["ws_1", "ws_0"]}
+    assert "NoClick-User" not in ordered.calls.last.request.headers
+    with pytest.raises(TypeError):
+        nc.Workspace.reorder("ws_1")
     minted = api.post("/v1/me/workspaces/ws_1/sessions").respond(json={
         "object": "session", "id": "s_1", "token": "nk_sess_abc", "user_id": "login-ana",
         "scopes": ["agents", "channels"], "expires_at": "2026-11-10T10:00:00Z", "workspace_id": "ws_1"})

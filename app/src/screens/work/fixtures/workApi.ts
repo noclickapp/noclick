@@ -389,6 +389,10 @@ export function fakeWork(options: { empty?: boolean; noclick?: boolean; joined?:
         return list(rows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)));
     };
 
+    // Your own order of your spaces (PUT /v1/me/workspaces/order): those it names first, the rest after as listed.
+    let spaceOrder: string[] = [];
+    const inSpaceOrder = (rows: Json[]) => [...rows].sort((x, y) => (spaceOrder.includes(String(x.id)) ? spaceOrder.indexOf(String(x.id)) : spaceOrder.length) - (spaceOrder.includes(String(y.id)) ? spaceOrder.indexOf(String(y.id)) : spaceOrder.length));
+
     const routes = (method: string, path: string, query: URLSearchParams, body: unknown, session: string | null): Response => {
         // A refusal, so the client doesn't retry it.
         for (const [prefix, f] of failing) if (path.startsWith(prefix) && (!f.method || f.method === method)) return json({ error: { type: 'invalid_request', message: f.message } }, 400);
@@ -405,7 +409,11 @@ export function fakeWork(options: { empty?: boolean; noclick?: boolean; joined?:
                     ? { object: 'my_workspace', id: w.id, name: w.name, logo_url: w.logo_url, own: false, role: 'member', account_name: 'Maya Lee', user_id: ME_THERE, member_id: 'wsm_me', joined_at: at(3000), status: w.status, personal: false }
                     : { object: 'my_workspace', id: w.id, name: w.name, logo_url: w.logo_url, own: true, role: 'owner', account_name: null, user_id: null, member_id: null, joined_at: null, status: w.status, personal: !!w.personal };
             const personal = workspaces.filter((w) => w.personal);
-            return json(list([...personal, ...own.filter((w) => w.status === 'active'), ...workspaces.filter((w) => w.joined && w.status === 'active'), ...own.filter((w) => w.status === 'archived')].map(view)));
+            return json(list(inSpaceOrder([...personal, ...own.filter((w) => w.status === 'active'), ...workspaces.filter((w) => w.joined && w.status === 'active'), ...own.filter((w) => w.status === 'archived')]).map(view)));
+        }
+        if (method === 'PUT' && path === '/v1/me/workspaces/order') {
+            spaceOrder = [...((b.workspace_ids as string[] | undefined) ?? [])];
+            return routes('GET', '/v1/me/workspaces', query, null, session);
         }
         const mine = path.match(/^\/v1\/me\/workspaces\/([^/]+)(\/sessions)?$/);
         if (mine) {

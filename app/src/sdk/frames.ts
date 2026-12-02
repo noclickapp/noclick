@@ -23,7 +23,7 @@ export interface PlatformChannelEvent {
      *  pinned or unpinned; bookmark: the channel's bookmarks; channel: the channel itself (members, topic, mode, status,
      *  deleted or restored); workspace: a workspace and its channels; sections: your own sections of a workspace's
      *  channels (workspace_id; none: those in no workspace). */
-    kind: 'message' | 'thread' | 'reaction' | 'pin' | 'bookmark' | 'channel' | 'workspace' | 'sections';
+    kind: 'message' | 'thread' | 'reaction' | 'pin' | 'bookmark' | 'channel' | 'workspace' | 'sections' | 'space_order';
     channel_id?: string | null;
     workspace_id?: string | null;
     /** The message whose reactions or pin changed, or the reply posted in a thread. */

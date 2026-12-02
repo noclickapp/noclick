@@ -65,11 +65,10 @@ export function usePressAndHold(onHold: (id: string) => void) {
 
 // ── dragging ────────────────────────────────────────────────────────────────
 
-const CHANNEL_TYPE = 'application/x-noclick-channel';
-const SECTION_TYPE = 'application/x-noclick-section';
+const DRAG_TYPES = { channel: 'application/x-noclick-channel', section: 'application/x-noclick-section', space: 'application/x-noclick-space' } as const;
 
-export type Dragged = { kind: 'channel'; id: string } | { kind: 'section'; id: string };
-/** Where a drop lands: a list (a section's id, `starred` or `channels`) and the index in it. */
+export type Dragged = { kind: keyof typeof DRAG_TYPES; id: string };
+/** Where a drop lands: a list (a section's id, `starred` or `channels`; the space rail's `spaces`) and the index in it. */
 export interface DropAt {
     list: string;
     index: number;
@@ -93,7 +92,7 @@ export function useDrag(accepts: (dragged: Dragged, at: DropAt) => boolean): Dra
         over,
         start: (e, d) => {
             e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData(d.kind === 'channel' ? CHANNEL_TYPE : SECTION_TYPE, d.id);
+            e.dataTransfer.setData(DRAG_TYPES[d.kind], d.id);
             setDragged(d);
         },
         hover: (e, at) => {
@@ -116,8 +115,8 @@ export const lowerHalf = (e: DragEvent, el: Element) => {
 };
 
 /** The line a drop would land on, at a row's top or bottom edge (absolute: nothing moves while dragging). */
-export function DropLine({ at }: { at: 'top' | 'bottom' }) {
-    return <span aria-hidden className={cn('pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-foreground/60', at === 'top' ? '-top-px' : '-bottom-px')} />;
+export function DropLine({ at, className }: { at: 'top' | 'bottom'; className?: string }) {
+    return <span aria-hidden data-drop-line={at} className={cn('pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-foreground/60', at === 'top' ? '-top-px' : '-bottom-px', className)} />;
 }
 
 /** For a menu whose item opens the name field: the field opens once the menu has closed and given focus back, so

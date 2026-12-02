@@ -6,7 +6,7 @@ import type { AgentChoice, Channel, ChannelAttachment, ChannelMessage, ChannelMo
  *  bookmarks, a channel itself, a workspace, or your own sections of its channels; someone started or stopped typing
  *  in a channel (`typing`); or so much may have moved that everything held is read again (`reset`). */
 export interface ChannelChange {
-    kind: 'message' | 'thread' | 'reaction' | 'pin' | 'bookmark' | 'channel' | 'workspace' | 'sections' | 'typing' | 'reset';
+    kind: 'message' | 'thread' | 'reaction' | 'pin' | 'bookmark' | 'channel' | 'workspace' | 'sections' | 'space_order' | 'typing' | 'reset';
     channelId?: string;
     workspaceId?: string;
     messageId?: string;

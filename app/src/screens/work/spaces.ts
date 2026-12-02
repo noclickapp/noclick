@@ -62,7 +62,7 @@ const BACKSTOP_MS = 60_000;
 export interface Spaces {
     loading: boolean;
     error: string | null;
-    /** Your spaces (your personal space first) and the ones you joined. */
+    /** Your spaces (your personal space first) and the ones you joined, in your own order where you've set one. */
     spaces: WorkSpace[];
     /** Read them again; resolves once they're read. */
     refresh(): Promise<void>;
@@ -76,6 +76,8 @@ export interface Spaces {
     /** One of yours to the trash with everything in it; resolves to its trash item, which `restore` puts back. */
     remove(space: WorkSpace): Promise<{ trashId: string }>;
     restore(trashId: string): Promise<void>;
+    /** Put them in this order (by id) on every device; shown at once, read again if the save fails. */
+    reorder(ids: string[]): Promise<void>;
 }
 
 /** Your spaces, read once for this client and kept: a return to Work shows them at once while they're read again. */
@@ -85,19 +87,18 @@ export function useSpaces(): Spaces {
     const client = useWorkClient();
     const read = useWorkV1(MINE_KEY, async (c) => (await Workspace.mine({ client: c })).map(spaceOf), { pollMs: BACKSTOP_MS });
     useWorkFrames('platform:channel', (frame) => {
-        if (frame.kind === 'workspace') void read.refresh();
+        if (frame.kind === 'workspace' || frame.kind === 'space_order') void read.refresh();
     });
     const { data, error, loading, mutate, refresh } = read;
 
     return useMemo<Spaces>(() => {
         const latest = () => peekV1<WorkSpace[]>(client, MINE_KEY) ?? [];
         const keep = (space: WorkSpace) => mutate(latest().some((s) => s.id === space.id) ? latest().map((s) => (s.id === space.id ? space : s)) : [...latest(), space]);
-        const listed = data ?? [];
-        const personal = listed.find(isYourPersonal) ?? null;
         return {
             loading,
             error: error ? errorText(error) : null,
-            spaces: personal ? [personal, ...listed.filter((s) => s !== personal)] : listed,
+            // As the platform orders them: your personal space first unless you've moved it.
+            spaces: data ?? [],
             refresh: () => refresh(),
             create: async (name, logo) => {
                 try {
@@ -145,6 +146,18 @@ export function useSpaces(): Spaces {
                     mutate(latest().filter((s) => s.id !== space.id));
                     return { trashId: trashed.id };
                 } catch (e) {
+                    throw new Error(errorText(e));
+                }
+            },
+            reorder: async (ids) => {
+                const byId = new Map(latest().map((s) => [s.id, s]));
+                const ordered = [...ids.flatMap((id) => byId.get(id) ?? []), ...latest().filter((s) => !ids.includes(s.id))];
+                // As the platform keeps them: archived ones after the active ones, wherever they're dropped.
+                mutate([...ordered.filter((s) => !s.archived), ...ordered.filter((s) => s.archived)]);
+                try {
+                    mutate((await Workspace.reorder(ids, { client })).map(spaceOf));
+                } catch (e) {
+                    await refresh();
                     throw new Error(errorText(e));
                 }
             },

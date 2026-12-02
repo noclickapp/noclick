@@ -1,7 +1,8 @@
 // Work's rails, as Slack draws them: the spaces down the left (a dot on one with something unread, an archived one
-// faded, + to make one),
+// faded, dragged into your own order, + to make one),
 // then its views (Home, Agents, DMs, Resources), each an icon over its name. On a phone the views are a bar along the
 // bottom instead.
+import type { DragEvent } from 'react';
 import { House, Layers, MessagesSquare, Plus, UsersRound } from 'lucide-react';
 import { CountBadge } from '@/ui/CountBadge';
 import { SIDEBAR_CURRENT } from '@/ui/sidebarParts';
@@ -13,6 +14,7 @@ import type { Intent } from '@/ui/useIntent';
 import { cn } from '@/ui/utils';
 import type { WorkView } from './place';
 import type { WorkSpace } from './spaces';
+import { DropLine, lowerHalf, useDrag } from './home/SectionParts';
 
 export const VIEWS: { id: WorkView; label: string; icon: typeof House }[] = [
     { id: 'home', label: 'Home', icon: House },
@@ -25,23 +27,71 @@ export const VIEWS: { id: WorkView; label: string; icon: typeof House }[] = [
 /** What's waiting in each view, as a count on its icon (Agents: what needs you; DMs: unread). */
 export type ViewCounts = Partial<Record<WorkView, number>>;
 
-export function SpaceRail({ spaces, current, unread, onSpace, onNew, ahead }: { spaces: WorkSpace[]; current: string; unread: (space: WorkSpace) => boolean; onSpace: (id: string) => void; onNew: () => void; ahead?: Intent }) {
+export function SpaceRail({
+    spaces,
+    current,
+    unread,
+    onSpace,
+    onNew,
+    onMove,
+    ahead,
+}: {
+    spaces: WorkSpace[];
+    current: string;
+    unread: (space: WorkSpace) => boolean;
+    onSpace: (id: string) => void;
+    onNew: () => void;
+    /** The spaces in the order a drag left them, by id. */
+    onMove?: (ids: string[]) => void;
+    ahead?: Intent;
+}) {
+    const drag = useDrag((d) => d.kind === 'space');
+    const ids = spaces.map((s) => s.id);
+    // Over a tile, before or after it by the pointer; past the tiles, at the end; in a gap between two, where it was.
+    const hover = (e: DragEvent) => {
+        if (drag.dragged?.kind !== 'space') return;
+        const tile = (e.target as Element).closest?.('button[data-space]');
+        const index = tile ? ids.indexOf(tile.getAttribute('data-space')!) + (lowerHalf(e, tile) ? 1 : 0) : (e.target as Element).closest?.('[data-new-space]') ? ids.length : drag.over?.index;
+        if (index !== undefined) drag.hover(e, { list: 'spaces', index });
+        else e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+        const { dragged, over } = drag;
+        drag.end();
+        if (!dragged || !over || !onMove) return;
+        e.preventDefault();
+        const moved = ids.filter((id) => id !== dragged.id);
+        // Before the first tile from the drop that isn't the one dragged; at the end past them all.
+        const before = ids.slice(over.index).find((id) => id !== dragged.id);
+        moved.splice(before ? moved.indexOf(before) : moved.length, 0, dragged.id);
+        if (moved.join() !== ids.join()) onMove(moved);
+    };
     return (
-        <nav aria-label="Spaces" className={cn('flex w-[68px] shrink-0 flex-col items-center gap-2.5 overflow-y-auto border-r bg-card pb-3 pt-3 scrollbar-hide dark:bg-black', HAIRLINE)}>
-            {spaces.map((s) => {
+        <nav aria-label="Spaces" className={cn('flex w-[68px] shrink-0 flex-col items-center gap-2.5 overflow-y-auto border-r bg-card pb-3 pt-3 scrollbar-hide dark:bg-black', HAIRLINE)} {...(onMove ? { onDragOver: hover, onDrop: drop } : {})}>
+            {spaces.map((s, i) => {
                 const on = s.id === current;
+                const from = drag.dragged?.kind === 'space' ? ids.indexOf(drag.dragged.id) : -1;
+                // No line beside the tile being dragged: a drop there moves nothing.
+                const dropping = from >= 0 && drag.over && drag.over.index !== from && drag.over.index !== from + 1 ? drag.over.index : null;
+                const line = dropping === i ? 'top' : dropping === i + 1 && i === spaces.length - 1 ? 'bottom' : null;
                 return (
                     <Tooltip key={s.id}>
                         <TooltipTrigger asChild>
                             <button
                                 type="button"
+                                data-space={s.id}
+                                draggable={!!onMove}
+                                onDragStart={(e) => drag.start(e, { kind: 'space', id: s.id })}
+                                onDragEnd={drag.end}
                                 onClick={() => onSpace(s.id)}
                                 {...(on ? {} : ahead?.(s.id))}
                                 aria-label={s.name}
                                 aria-current={on ? 'page' : undefined}
                                 className={cn('relative shrink-0 rounded-[15px] p-[3px] ring-2 transition-shadow focus-visible:outline-none focus-visible:ring-ring', on ? 'ring-foreground/60' : 'ring-transparent hover:ring-foreground/15')}
                             >
-                                <WorkspaceTile workspace={s} size={40} className={cn(s.archived && 'opacity-50')} />
+                                <WorkspaceTile workspace={s} size={40} className={cn(s.archived && 'opacity-50', drag.dragged?.id === s.id && 'opacity-40')} />
+                                {/* Half the rail's gap above or below the tile. */}
+                                {line && <DropLine at={line} className={cn('inset-x-1', line === 'top' ? '-top-[7px]' : '-bottom-[7px]')} />}
                                 {!on && unread(s) && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-foreground ring-[2.5px] ring-card dark:ring-black" data-testid="space-unread" />}
                             </button>
                         </TooltipTrigger>
@@ -56,6 +106,7 @@ export function SpaceRail({ spaces, current, unread, onSpace, onNew, ahead }: { 
             <ShortcutTooltip label="New space" side="right" sideOffset={8}>
                 <button
                     type="button"
+                    data-new-space
                     onClick={onNew}
                     aria-label="New space"
                     // The tiles' own square, so the + reads as one more space.

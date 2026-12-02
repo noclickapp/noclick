@@ -1063,7 +1063,8 @@ class Workspace(_Object):
         your account's other active ones (``own``, role ``owner``), then the active ones you joined
         in other accounts, with your role and whose each is, then your account's archived ones
         (``status`` archived), which ``unarchive`` brings back. One of the account's own secret
-        keys reads the account's own ones, never those you joined.
+        keys reads the account's own ones, never those you joined. Your own order of them comes
+        first (``reorder``).
 
         Returns:
             Each workspace as you see it.
@@ -1074,6 +1075,27 @@ class Workspace(_Object):
                 print(space.name, space.role, space.account_name)
         """
         response = await resolve_client(client).request("GET", "/v1/me/workspaces", user=None) or {}
+        return [MyWorkspace._from(r) for r in response.get("data") or []]
+
+    @synced
+    @classmethod
+    async def reorder(cls, workspaces: Sequence[Any], *, client: Optional[Client] = None) -> List[MyWorkspace]:
+        """Put the workspaces ``mine`` lists in your own order, on every device: those named first,
+        in that order, the rest after where they're listed by default. Replaces the order kept.
+
+        Returns:
+            The workspaces in their new order.
+
+        Usage::
+
+            spaces = noclick.Workspace.mine()
+            noclick.Workspace.reorder([spaces[-1], *spaces[:-1]])
+        """
+        if isinstance(workspaces, str):
+            raise TypeError("reorder takes a list of workspaces, in the order you want them.")
+        ids = [w if isinstance(w, str) else w.id for w in workspaces]
+        response = await resolve_client(client).request("PUT", "/v1/me/workspaces/order",
+                                                        json={"workspace_ids": ids}, user=None) or {}
         return [MyWorkspace._from(r) for r in response.get("data") or []]
 
     @synced

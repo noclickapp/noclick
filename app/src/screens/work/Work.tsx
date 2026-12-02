@@ -196,7 +196,7 @@ export function Work({ user }: { user: AccountMenuUser }) {
         all.find((s) => s.id === named) ??
         (linked && all.find((s) => s.id === spaceIdOf(linked))) ??
         (place.channel ? null : all.find((s) => s.id === remembered)) ??
-        (homeUsed ? null : all.find((s) => s.own && !s.personal)) ??
+        (homeUsed ? null : all.find((s) => s.own && !s.personal && !s.archived)) ??
         home ??
         all[0] ??
         null;
@@ -443,6 +443,7 @@ function SpaceWork({ user, spaces, all, ownChannels, homePending, space, client,
         }
     };
     const switchSpace = (id: string) => go({ space: id, channel: null, thread: null, agent: null, machine: false, panel: null, res: null, item: null });
+    const moveSpaces = (ids: string[]) => void spaces.reorder(ids).catch((e: unknown) => toast.error('Couldn’t move the space', { description: e instanceof Error ? e.message : undefined }));
     // What a laptop reopens in a view: what was last open in it in this space, where that's still here. A channel you
     // left, a DM that closed or an agent deleted since opens the view as it opens without it; a resource gone since
     // says so on its page.
@@ -790,7 +791,7 @@ function SpaceWork({ user, spaces, all, ownChannels, homePending, space, client,
     return scoped(
         <>
             <div className="flex h-full min-h-0" data-testid="work-page">
-                <SpaceRail spaces={all} current={space.id} unread={ownUnread} onSpace={switchSpace} onNew={() => setMakingSpace(true)} ahead={spaceAhead} />
+                <SpaceRail spaces={all} current={space.id} unread={ownUnread} onSpace={switchSpace} onNew={() => setMakingSpace(true)} onMove={moveSpaces} ahead={spaceAhead} />
                 <ViewRail view={place.view} counts={counts} onView={showView} ahead={viewAhead} />
                 <div className="flex min-w-0 flex-1">
                     <ListColumn

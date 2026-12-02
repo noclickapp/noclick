@@ -800,10 +800,22 @@ export class Workspace extends ApiObject {
    * The workspaces you see, signed in to NoClick: your personal space first (`personal`), your account's other active
    * ones (`own`, role `owner`), then the active ones you joined in other accounts, with your role and whose each is,
    * then your account's archived ones (`status` archived), which `unarchive` brings back. One of the account's own
-   * secret keys reads the account's own ones, never those you joined.
+   * secret keys reads the account's own ones, never those you joined. Your own order of them comes first (`reorder`).
    */
   static async mine(options: { client?: NoClickClient } = {}): Promise<MyWorkspace[]> {
     const rows = asList(await resolveClient(options.client).request("GET", "/v1/me/workspaces", { user: null })) as JsonObject[];
+    return rows.map(toMyWorkspace);
+  }
+
+  /**
+   * Put the workspaces `mine()` lists in your own order, on every device: those named first, in that order, the rest
+   * after where they're listed by default. Replaces the order kept; answers the list in its new order.
+   *
+   *     await Workspace.reorder([acme.id, personal.id]);
+   */
+  static async reorder(workspaces: (string | MyWorkspace)[], options: { client?: NoClickClient } = {}): Promise<MyWorkspace[]> {
+    const ids = workspaces.map((w) => (typeof w === "string" ? w : w.id));
+    const rows = asList(await resolveClient(options.client).request("PUT", "/v1/me/workspaces/order", { json: { workspace_ids: ids }, user: null })) as JsonObject[];
     return rows.map(toMyWorkspace);
   }
 
