@@ -1582,6 +1582,7 @@ infraspeak
 inmobalia-crm
 inmobile-sms-gateway
 insightly
+inspect-point
 instagram
 instamojo
 instantly
