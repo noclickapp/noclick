@@ -1037,6 +1037,7 @@ canopy
 canopy-connect
 canva
 capgo
+captino
 captivated
 carbone
 cardclan
