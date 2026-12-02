@@ -1975,6 +1975,7 @@ orshot
 ory
 osv
 otasync
+outdoo-ai
 outlook
 outreach
 outscraper-ca1391
