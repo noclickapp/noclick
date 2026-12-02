@@ -1902,6 +1902,7 @@ openstatus
 openwa
 operating
 opn-form
+opsemble
 opsgenie
 opusclip
 oracle-field-service
