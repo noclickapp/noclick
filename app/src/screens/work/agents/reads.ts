@@ -1,15 +1,17 @@
 // Work's reads of an account's agents, through the platform client Work is given: the agents themselves, where each
 // stands, their faces (the letters and colour each wears everywhere in Work), kept current by the backend's frames
-// (a coding agent moving; any agent's turn, step, request, approval, ask or wake-up), never by polling.
-import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
+// (a coding agent moving; any agent's turn, step, request, approval, ask or wake-up), with only a slow read again
+// behind them in case the stream lost one.
+import { createContext, createElement, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { Agent, type NoClick } from 'noclick';
 import { invalidateV1, peekV1, useV1, type V1Options, type V1State } from '@/sdk/useV1';
+import { coalesced, type Coalesced } from '@/screens/console/hooks/liveReads';
 import { COORDINATOR_AGENT } from '../coordinatorAgent';
 import { AgentRolesContext } from '@/screens/channels/avatars';
 import { NOCLICK_NAME, seatMembers } from '@/screens/channels/model';
 import type { ChannelMember } from '@/screens/channels/types';
 import { useWorkClient } from '../client';
-import { useWorkFrames } from '@/sdk/live';
+import { useWorkLive } from '@/sdk/live';
 import { readAgentStates, type AgentState } from './states';
 
 /** A /v1 read through Work's client, cached per client and key (`work:` keys), revalidated by `invalidateV1`. */
@@ -41,21 +43,68 @@ export function useAgentStates(spaceId: string | null, options: { enabled?: bool
     return useWorkV1(statesKey(spaceId), (client) => readAgentStates(client, spaceId), options);
 }
 
-/** Reads where agents stand again when the backend says something moved: any agent's turn or step, a coding agent's
- *  place, a pause, or an agent's definition (renamed, say: the agents themselves are read again too, and so are they
- *  when a space they work in changes, for its people's pages). */
+/** Frames this close together cost one read of where agents stand, the first at once and the last once the gap is
+ *  over: a working agent sends one a step, and the read is every agent's state, in every open tab. */
+export const STATES_GAP_MS = 2000;
+/** Where agents stand is read again this often while the page is shown, and when it comes back into view: the stream
+ *  says each change at most once, so one it lost leaves a state wrong no longer. */
+export const STATES_RECONCILE_MS = 5 * 60_000;
+
+/** The reads of where agents stand that frames ask for, one schedule for every view following them while any does. */
+let following: { reads: Coalesced; views: number; stop: () => void } | null = null;
+
+function followStates(): Coalesced {
+    if (!following) {
+        const reads = coalesced(() => invalidateV1(STATES_KEY), STATES_GAP_MS);
+        const shown = () => {
+            if (!document.hidden) reads.kick();
+        };
+        const timer = window.setInterval(shown, STATES_RECONCILE_MS);
+        document.addEventListener('visibilitychange', shown);
+        const stop = () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', shown);
+            reads.stop();
+        };
+        following = { reads, views: 0, stop };
+    }
+    following.views++;
+    return following.reads;
+}
+
+function unfollowStates(): void {
+    if (following && --following.views === 0) {
+        following.stop();
+        following = null;
+    }
+}
+
+/** Reads where agents stand again when the backend says something moved (`STATES_GAP_MS` apart at most, however many
+ *  frames come): any agent's turn or step, a coding agent's place, a pause, or an agent's definition (renamed, say:
+ *  the agents themselves are read again too, and so are they when a space they work in changes, for its people's
+ *  pages). */
 export function useAgentFrames(): void {
-    useWorkFrames('platform:agent', (frame) => {
-        invalidateV1(STATES_KEY);
-        if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
-    });
-    useWorkFrames('platform:channel', (frame) => {
-        if (frame.kind === 'workspace') invalidateV1(AGENTS_KEY);
-    });
-    useWorkFrames('platform:coding_agent', (frame) => {
-        invalidateV1(STATES_KEY);
-        if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
-    });
+    const live = useWorkLive();
+    useEffect(() => {
+        const states = followStates();
+        const offs = [
+            live.on('platform:agent', (frame) => {
+                states.kick();
+                if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
+            }),
+            live.on('platform:channel', (frame) => {
+                if (frame.kind === 'workspace') invalidateV1(AGENTS_KEY);
+            }),
+            live.on('platform:coding_agent', (frame) => {
+                states.kick();
+                if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
+            }),
+        ];
+        return () => {
+            offs.forEach((off) => off());
+            unfollowStates();
+        };
+    }, [live]);
 }
 
 /** Each agent's face as Work draws it everywhere, seated as a channel seats it (`seatMembers`): the letters that tell
