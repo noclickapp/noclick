@@ -1431,6 +1431,7 @@ glean
 gleap
 gleif
 glide-apps
+global-ledger
 globalping
 glofox
 gmail
