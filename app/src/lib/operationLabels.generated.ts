@@ -1800,6 +1800,7 @@ mailinator
 mailjet
 mailmodo
 mailprobe
+mailrith
 mailslurp
 mailsoftly
 maintainx
