@@ -2358,6 +2358,7 @@ smartlead
 smartproxy
 smartroutes
 smartsheet
+smarttargeting
 smily
 smokeball
 smol-machines
