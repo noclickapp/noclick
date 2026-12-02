@@ -1383,6 +1383,7 @@ fly
 folk
 followupboss
 fomo
+fondaro
 force24
 forcemanager
 forgejo
