@@ -2286,6 +2286,7 @@ setmore
 sevdesk
 seven-io
 sheetdb
+shinkai
 ship24-order-tracking
 shipengine
 shipmondo
