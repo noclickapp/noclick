@@ -2385,6 +2385,7 @@ soundcloud
 soundee
 spacebring
 sparkgrid-da106579
+sparrowdesk
 specstream
 speechmatics
 speko
