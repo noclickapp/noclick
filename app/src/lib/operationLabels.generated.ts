@@ -1960,6 +1960,7 @@ paypal
 paypro
 paystack
 pdfco
+pdfgine
 pdfless
 pdq-connect
 peach
