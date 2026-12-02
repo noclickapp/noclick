@@ -1537,6 +1537,7 @@ httpsms
 hubfit
 hubflo
 hubhopper
+hubhus
 hubspot
 hubstaff
 humanitec
