@@ -1990,6 +1990,7 @@ paystack
 pdfco
 pdfgine
 pdfless
+pdfops
 pdq-connect
 peach
 peaka
@@ -2052,6 +2053,7 @@ postgres
 postgrid-print-mail
 posthog
 postiz
+postly
 postman
 postmark
 postnitro
