@@ -2010,6 +2010,7 @@ pagespeed
 pandadoc
 paperform
 paradym
+parallax
 parallel
 parcellab
 parma
