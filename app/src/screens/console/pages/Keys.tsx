@@ -90,8 +90,8 @@ export const SCOPE_GROUPS: readonly { label: string; covers: string; scopes: rea
     { label: 'Platform', covers: 'Workflows, and reading the values of a workflow’s variables.', scopes: ['workflows', 'workflows:variables'] },
 ];
 
-/** The account's scopes as the API lists them: what a key with every scope holds (`full`, which Full access is built
- *  from), and with them those a key holds only when it names them (`all`). */
+/** The account's scopes as the API lists them: Full access (`full`), and with it those a key holds by naming them
+ *  (`all`). */
 export function accountScopes(meta: { scopes: string[]; explicit_scopes?: string[] } | undefined): { full: string[]; all: string[] } {
     const full = meta?.scopes ?? [];
     return { full, all: [...full, ...(meta?.explicit_scopes ?? []).filter((s) => !full.includes(s))] };

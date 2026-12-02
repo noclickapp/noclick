@@ -53,9 +53,9 @@ export class Account {
   readonly defaultRegion: string | null;
   readonly spendingPaused: PausedSpendingDefault | null;
   readonly consoleKeyId: string | null;
-  /** What a key with every scope (`*`) holds. */
+  /** Full access: what the console and `noclick login` give a key. */
   readonly scopes: string[];
-  /** The scopes a key holds only when it names them. */
+  /** The scopes Full access leaves out, each held by naming it. */
   readonly explicitScopes: string[];
   readonly raw: JsonObject;
 

@@ -107,9 +107,9 @@ class Account:
     default_region: Optional[str]
     spending_paused: Optional[PausedSpendingDefault]
     console_key_id: Optional[str]
-    #: What a key with every scope (``*``) holds.
+    #: Full access: what the console and ``noclick login`` give a key.
     scopes: List[str]
-    #: The scopes a key holds only when it names them.
+    #: The scopes Full access leaves out, each held by naming it.
     explicit_scopes: List[str]
     raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)
 
