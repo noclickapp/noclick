@@ -2293,6 +2293,7 @@ spacebring
 sparkgrid-da106579
 specstream
 speechmatics
+speko
 spider
 spike
 spiro
