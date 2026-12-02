@@ -1941,6 +1941,7 @@ ninety
 nmkr-studio
 nocodb
 northflank
+notifiqservice
 notion
 notra
 nozbe-teams
