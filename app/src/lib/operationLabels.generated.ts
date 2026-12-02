@@ -1168,6 +1168,7 @@ coveo
 cpy
 cradl-ai
 craftmypdf
+creatify
 credas
 credlys-acclaim-platform
 creem
@@ -2480,6 +2481,7 @@ transloadit
 trekksoft
 trello
 tremendous
+trendswap
 trestle
 trigger-dev
 tripadvisor
