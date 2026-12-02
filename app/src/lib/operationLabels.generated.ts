@@ -2236,6 +2236,7 @@ signable
 signal8
 signalwire
 signatureapi
+signhouse
 signify
 signpath
 signrequest
