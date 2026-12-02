@@ -2507,6 +2507,7 @@ visualstudio
 vocal-video
 voice-ai
 voiceflow
+voizee
 volunteerhub
 voluum
 voucherify
