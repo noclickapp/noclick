@@ -1406,6 +1406,7 @@ formstep
 fountain
 foursquare
 fourthwall
+foxmanager
 frame-io-v4
 freee
 freshsales
