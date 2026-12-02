@@ -855,7 +855,10 @@ export class ShareLink extends ApiObject {
  * `output_tokens`, where its harness reports its model calls'). On a machine,
  * a turn waiting for its harness's
  * image says `downloading` while it downloads (`text`, like "Downloading OpenCode for this machine: 450 MB of
- * 1.31 GB", with `downloaded_bytes` and `total_bytes` in `raw`), then `downloaded`.
+ * 1.31 GB", with `downloaded_bytes` and `total_bytes` in `raw`), then `downloaded`. A coding harness's turn whose
+ * container is starting says `starting` (`text`, like "Starting its computer"); one its machine holds for a free spot
+ * says `queued` (`text`, like "Waiting for a free spot on dev-box (2 ahead)", with `ahead` in `raw`); then `started`
+ * once its harness has it. One quiet a while says `waiting` (`text`, like "Waiting on the model").
  */
 export interface AgentEvent {
   type:
@@ -873,11 +876,13 @@ export interface AgentEvent {
   held: JsonObject | null;
   /**
    * A `status` event's: the conversation's new status, or a turn's own (`compacting`, then `compacted`; a coding
-   * harness's `events_dropped`; on a machine, `downloading`, then `downloaded`). A `turn_end`'s: how the turn ended.
+   * harness's `events_dropped`, and `starting`, `queued` or `waiting` until `started`; on a machine, `downloading`, then
+   * `downloaded`). A `turn_end`'s: how the turn ended.
    */
   status:
     | "active" | "awaiting_human" | "handed_off" | "compacting" | "compacted" | "events_dropped" | "downloading"
-    | "downloaded" | "succeeded" | "failed" | "canceled" | "expired" | null;
+    | "downloaded" | "starting" | "queued" | "waiting" | "started" | "succeeded" | "failed" | "canceled" | "expired"
+    | null;
   /** A `file` event's file. */
   file: Attachment | null;
   /** A `message` event's files. */

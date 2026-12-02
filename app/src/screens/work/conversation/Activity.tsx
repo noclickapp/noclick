@@ -130,8 +130,9 @@ function Spinner() {
 }
 
 /** "✻ Working · 4m 12s · ↑ 12k ↓ 988 tokens · thought for 10s", as Claude Code's CLI shows a turn under way, from
- *  the moment it's sent; "Compacting · 12s" while older history is summarized. */
-export function WorkingLine({ from, compacting, downloading, pace }: { from: number; compacting?: number | null; downloading?: Download | null; pace?: TurnPace }) {
+ *  the moment it's sent; "Compacting · 12s" while older history is summarized; what it waits on before its harness
+ *  has it ("Starting its computer · 9s", "Waiting for a free spot on dev-box (2 ahead) · 1m 3s"). */
+export function WorkingLine({ from, compacting, downloading, preparing, pace }: { from: number; compacting?: number | null; downloading?: Download | null; preparing?: string | null; pace?: TurnPace }) {
     const now = useNow();
     // A machine fetching its harness says so in NoClick's words, a thin bar under it where the size is known.
     if (downloading) {
@@ -154,11 +155,11 @@ export function WorkingLine({ from, compacting, downloading, pace }: { from: num
         // On a narrow screen the line wraps between its parts (each kept whole), never over the step under it.
         <p className="flex min-h-6 flex-wrap items-baseline gap-x-1.5 px-1 text-sm leading-relaxed text-muted-foreground" aria-live="polite" data-testid="working-line">
             {compacting ? <Minimize2 className="h-3.5 w-3.5 self-center" strokeWidth={2} /> : <Spinner />}
-            <Shine>{compacting ? 'Compacting' : 'Working'}</Shine>
+            <Shine>{compacting ? 'Compacting' : (preparing ?? 'Working')}</Shine>
             <span className="whitespace-nowrap tabular-nums" suppressHydrationWarning>
                 · {spent(now - (compacting ?? from))}
             </span>
-            {!compacting && pace && paceLine(pace, now) && (
+            {!compacting && !preparing && pace && paceLine(pace, now) && (
                 <span className="tabular-nums opacity-70" data-testid="turn-pace" suppressHydrationWarning>
                     · {paceLine(pace, now)}
                 </span>

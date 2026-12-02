@@ -33,4 +33,11 @@ describe('WorkingLine', () => {
         rerender(<WorkingLine from={98_000} compacting={99_000} pace={{ tokens: 5, estimated: true, thinkingMs: 0, thinkingSince: null }} />);
         expect(screen.queryByTestId('turn-pace')).toBeNull();
     });
+
+    it('says what it waits on before its harness has it, in place of Working', () => {
+        vi.useFakeTimers({ now: 100_000 });
+        render(<WorkingLine from={43_000} preparing="Waiting for a free spot on dev-box (2 ahead)" pace={{ tokens: null, estimated: false, thinkingMs: 0, thinkingSince: null }} />);
+        expect(screen.getByTestId('working-line').textContent).toBe('✻Waiting for a free spot on dev-box (2 ahead)· 57s');
+        expect(screen.queryByText('Working')).toBeNull();
+    });
 });

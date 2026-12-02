@@ -375,6 +375,24 @@ describe('statuses between and within turns', () => {
         expect(drawn(after).slice(2)).toEqual(['— Context compacted —', '— 3 moments of its work didn’t reach this page —']);
     });
 
+    it('says what a turn waits on before its harness has it: its computer starting, then a spot on its machine', () => {
+        const asked = started(sent(EMPTY_THREAD, 'sent:1', 'Why was I charged twice?', [], AT), 'sent:1', ASK);
+        const starting = play(asked, [{ type: 'status', status: 'starting', text: 'Starting its computer', operation_id: ASK }]);
+        expect(liveTurn(starting)!.preparing).toBe('Starting its computer');
+        const held = play(starting, [{ type: 'status', status: 'queued', text: 'Waiting for a free spot on dev-box (2 ahead)', ahead: 2, operation_id: ASK }]);
+        expect(liveTurn(held)!.preparing).toBe('Waiting for a free spot on dev-box (2 ahead)');
+        // NoClick's own word that it's delivering isn't its harness at work.
+        const delivering = play(held, [{ type: 'progress', working: true, stage: 'delivering', operation_id: ASK }]);
+        expect(liveTurn(delivering)!.preparing).toBe('Waiting for a free spot on dev-box (2 ahead)');
+        expect(liveTurn(play(held, [{ type: 'status', status: 'started', operation_id: ASK }]))!.preparing).toBeNull();
+        // A missed `started` still ends it: the harness's own word, or its first words.
+        expect(liveTurn(play(held, [{ type: 'progress', working: true, stage: 'working', operation_id: ASK }]))!.preparing).toBeNull();
+        expect(liveTurn(play(held, [{ type: 'text', text: 'Looking', operation_id: ASK }]))!.preparing).toBeNull();
+        // A quiet turn NoClick says is waiting on its model, until its next words.
+        const quiet = play(held, [{ type: 'status', status: 'waiting', text: 'Waiting on the model', by: 'watchdog', operation_id: ASK }]);
+        expect(liveTurn(quiet)!.preparing).toBe('Waiting on the model');
+    });
+
     it('starts a turn begun elsewhere from its compaction, which can be its first moment', () => {
         const texted = play(history(...SETTLED_HISTORY), [
             { type: 'message', id: '9', role: 'user', text: 'Anything new?', via: 'whatsapp', created_at: iso(0), operation_id: TEXTED },

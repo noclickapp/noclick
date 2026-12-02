@@ -283,7 +283,7 @@ export function TurnView({
                     {cards && <div className="px-1 pb-2">{cards}</div>}
                     {/* Last, as a terminal's is: where the turn is now, beside the box, however long its work runs. */}
                     <div className="px-1 pb-2">
-                        <WorkingLine from={turn.startedAt} compacting={turn.compacting} downloading={turn.downloading} pace={turn.pace} />
+                        <WorkingLine from={turn.startedAt} compacting={turn.compacting} downloading={turn.downloading} preparing={turn.preparing} pace={turn.pace} />
                     </div>
                 </>
             ) : (

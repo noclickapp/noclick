@@ -1071,7 +1071,11 @@ class AgentEvent:
     included, ``cached_tokens`` and ``output_tokens``, where its harness reports its model calls'). On a machine, a turn waiting for its harness's image says
     ``downloading`` while it downloads (``text``, like "Downloading OpenCode for this machine:
     450 MB of 1.31 GB", with ``downloaded_bytes`` and ``total_bytes`` in ``raw``), then
-    ``downloaded``."""
+    ``downloaded``. A coding harness's turn whose container is starting says ``starting``
+    (``text``, like "Starting its computer"); one its machine holds for a free spot says ``queued``
+    (``text``, like "Waiting for a free spot on dev-box (2 ahead)", with ``ahead`` in ``raw``);
+    then ``started`` once its harness has it. One quiet a while says ``waiting`` (``text``, like
+    "Waiting on the model")."""
 
     type: str
     text: Optional[str] = None
@@ -1087,8 +1091,9 @@ class AgentEvent:
     #: the approval's ``request_id`` and its page ``url``.
     held: Optional[Dict[str, Any]] = None
     #: A ``status`` event's: the conversation's new status (``active``, ``awaiting_human`` or ``handed_off``), or a
-    #: turn's own (``compacting``, then ``compacted``; on a machine, ``downloading``, then ``downloaded``). A
-    #: ``turn_end``'s: how the turn ended (``succeeded``, ``failed``, ``canceled`` or ``expired``).
+    #: turn's own (``compacting``, then ``compacted``; ``starting``, ``queued`` or ``waiting``, then ``started``; on a
+    #: machine, ``downloading``, then ``downloaded``). A ``turn_end``'s: how the turn ended (``succeeded``,
+    #: ``failed``, ``canceled`` or ``expired``).
     status: Optional[str] = None
     operation_id: Optional[str] = None
     raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)

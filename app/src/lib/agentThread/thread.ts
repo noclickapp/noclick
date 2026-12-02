@@ -239,6 +239,9 @@ export interface TurnEntry {
     compacting: number | null;
     /** Its machine downloading the harness before the turn can start. */
     downloading: Download | null;
+    /** What it waits on, in NoClick's words: its computer starting, a free spot on its machine, or the model (the
+     *  stream's `starting`, `queued` or `waiting` line), until its harness is at work. */
+    preparing: string | null;
     /** Why it failed, where its model connection was refused. */
     failure: Failure | null;
     /** What its stream announced of an approval it held or a long action it started (`kind` `approval` or
@@ -550,6 +553,7 @@ function settledTurn(m: Message, at: number, startedAt: number, key: string): Tu
         endedAt: at,
         compacting: null,
         downloading: null,
+        preparing: null,
         failure: m.raw.failed === true ? failureOf(m.raw.failure) : null,
         announced: [],
         outOfFunds: outOfFundsOf(m.raw.out_of_funds) ?? null,
@@ -652,6 +656,7 @@ export function runningTurn(operationId: string | null, at: number): TurnEntry {
         endedAt: null,
         compacting: null,
         downloading: null,
+        preparing: null,
         failure: null,
         announced: [],
         outOfFunds: null,
@@ -821,6 +826,7 @@ function withReply(thread: Thread, event: AgentEvent, at: number): Thread {
         endedAt: turn.endedAt ?? at,
         compacting: null,
         downloading: null,
+        preparing: null,
         failure: failed ? (failureOf(event.raw.failure) ?? turn.failure) : null,
         outOfFunds: outOfFundsOf(event.raw.out_of_funds) ?? turn.outOfFunds,
         asks: askList(event.raw.asks).length ? askList(event.raw.asks) : turn.asks,
@@ -915,6 +921,21 @@ export function closed(thread: Thread, operationId: string, status: string | nul
 
 /** The thread after one live event. `at` is when it arrived; `following`, the turns this page follows to their end. */
 export function applyEvent(thread: Thread, event: AgentEvent, at: number, following = NONE): Thread {
+    return applied(atWork(event) ? prepared(thread) : thread, event, at, following);
+}
+
+/** Its harness at work on the turn: its words, its thinking, a call, or its own word that it took the turn. */
+function atWork(event: AgentEvent): boolean {
+    return event.type === 'text' || event.type === 'reasoning' || event.type === 'tool_call' || (event.type === 'progress' && event.raw.stage === 'working');
+}
+
+/** The turn under way, done waiting for its computer or a spot on its machine. */
+function prepared(thread: Thread): Thread {
+    const live = liveTurn(thread);
+    return live?.preparing ? replace(thread, { ...live, preparing: null }) : thread;
+}
+
+function applied(thread: Thread, event: AgentEvent, at: number, following: ReadonlySet<string>): Thread {
     switch (event.type) {
         case 'message': {
             const note = noteOf({ ...event, text: event.text ?? '' }, at, `live:note:${at}:${thread.entries.length}`);
@@ -1062,6 +1083,13 @@ export function applyEvent(thread: Thread, event: AgentEvent, at: number, follow
                 if (!live) return thread;
                 const n = (v: unknown) => (typeof v === 'number' ? v : null);
                 return replace(thread, { ...live, downloading: event.status === 'downloading' && event.text ? { text: event.text, bytes: n(event.raw.downloaded_bytes), total: n(event.raw.total_bytes) } : null });
+            }
+            // What it waits on (its computer starting, a free spot on its machine, the model): the line, until its
+            // harness is at work.
+            if (event.status === 'starting' || event.status === 'queued' || event.status === 'waiting' || event.status === 'started') {
+                const live = liveTurn(thread);
+                if (!live) return thread;
+                return replace(thread, { ...live, preparing: event.status !== 'started' && event.text ? event.text : null });
             }
             if (event.status === 'events_dropped') {
                 return { ...thread, entries: [...thread.entries, { kind: 'marker', key: `live:dropped:${at}`, marker: 'dropped', text: `${event.count ?? 'Some'} moments of its work didn’t reach this page`, at }] };
@@ -1226,6 +1254,7 @@ export function ended(thread: Thread, operationId: string, outcome: { status: Tu
         pace: turn.pace && doneThinking(turn.pace, outcome.at),
         compacting: null,
         downloading: null,
+        preparing: null,
         failure: outcome.failure ?? null,
         outOfFunds: outcome.outOfFunds ?? turn.outOfFunds,
         unavailable: outcome.unavailable?.length ? outcome.unavailable : turn.unavailable,
