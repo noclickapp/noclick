@@ -2260,6 +2260,7 @@ scoro
 scrape-do
 scrapecreators
 scrapegraph-ai
+scrapio
 screenshotbase
 se-ranking
 seam
