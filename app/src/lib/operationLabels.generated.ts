@@ -1729,6 +1729,7 @@ loopy-loyalty
 loyverse
 luma
 lumapps
+lumen5
 lumin-pdf
 lusha
 luxury-presence
