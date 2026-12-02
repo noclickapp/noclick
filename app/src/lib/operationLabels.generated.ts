@@ -1090,6 +1090,7 @@ clickfunnels
 clickhouse
 clicksend
 clicksign
+clickterm
 clicktime
 clickup
 cliengo
