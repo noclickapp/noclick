@@ -2204,6 +2204,7 @@ ringcentral
 ringover
 rippling
 ritekit
+rizamo
 rkvst
 roam
 roblox
