@@ -2594,6 +2594,7 @@ virtualsms
 virtuous-crm
 virustotal
 visma-eaccounting
+vistaly
 visualping
 visualstudio
 vocal-video
