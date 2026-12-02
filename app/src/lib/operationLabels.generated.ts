@@ -2157,6 +2157,7 @@ rawg-video-games-database
 razorpay
 rbaskets
 rd-station
+readytotalk
 reapit-foundations
 rebrandly
 recallai
