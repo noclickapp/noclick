@@ -1654,6 +1654,7 @@ klaviyo
 klicktipp
 knips
 knowify
+knowledgeowl
 kobotoolbox
 kommo
 konnektivecrm
