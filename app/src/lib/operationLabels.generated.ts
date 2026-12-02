@@ -1051,6 +1051,7 @@ cartgenie
 casebook
 caspio
 cats
+cavuno
 centralstationcrm
 cert-seal
 certifier
@@ -1808,6 +1809,7 @@ meshy
 messagebird
 meta
 method-crm
+metorik
 metricool
 mews
 mezmo
@@ -1912,6 +1914,7 @@ octen
 octorate
 odoo
 office-365
+ohmyhost
 okta
 ollama
 olostep
@@ -1993,6 +1996,7 @@ perfect-venue
 perfectparser
 perfex-crm
 perigon
+perkstar
 permit-io
 perplexity
 persona
@@ -2049,6 +2053,7 @@ practice-better
 precisefp
 precisely
 predictleads
+prime-verifier
 printful
 printify
 prisma
@@ -2104,6 +2109,7 @@ reapit-foundations
 rebrandly
 recallai
 reclaim-ai
+record360
 recraft
 recruitcrm
 recruitee
@@ -2119,6 +2125,7 @@ refersion
 reflect
 regiondo
 rei-pebble
+relayshield
 relevance-ai
 reloadify
 remote
@@ -2402,6 +2409,7 @@ talend
 talenthr
 talentlms
 talkable
+talkfurther
 talkjs
 talkroute
 tally
