@@ -1528,6 +1528,7 @@ hetrixtools
 hetzner
 hevo
 hex
+hexvan
 heygen
 heymarket
 higgsfield
@@ -1568,6 +1569,7 @@ huntress
 hypeauditor
 hyperbrowser
 hyros
+i-reserve-da85973
 iclosed
 icypeas
 id4i
@@ -1624,6 +1626,7 @@ iterable
 itm-platform
 jackrabbit-class
 jaicob
+jamframe
 jenkins
 jev
 jibble
@@ -1765,8 +1768,10 @@ mailercloud
 mailerlite-classic
 mailersend
 mailgun
+mailinator
 mailjet
 mailmodo
+mailprobe
 mailslurp
 mailsoftly
 maintainx
