@@ -1582,6 +1582,7 @@ instatus
 intelliprint
 intercom
 intulse
+inventory-shield
 investment-dominator
 investorbase
 investorlift
