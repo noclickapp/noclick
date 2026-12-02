@@ -2480,6 +2480,7 @@ vdocipher
 vectara
 vendasta
 vendschat
+ventrata
 vercel-ai-gateway
 verifone
 vervoe
