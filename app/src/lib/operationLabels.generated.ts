@@ -1638,6 +1638,7 @@ iterable
 itm-platform
 jackrabbit-class
 jaicob
+jambo-contact
 jamframe
 jenkins
 jev
