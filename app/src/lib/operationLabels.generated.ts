@@ -2130,6 +2130,7 @@ salesforge
 salesloft
 salesmsg
 salesql
+salesqueze
 salesrabbit
 salesrobot
 samanage
