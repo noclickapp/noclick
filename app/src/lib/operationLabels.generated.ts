@@ -1387,6 +1387,7 @@ felt
 fiber
 fidel-api
 figma
+figranium
 figshare
 filepost
 filescan
