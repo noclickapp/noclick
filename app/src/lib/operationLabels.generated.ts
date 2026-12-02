@@ -2414,6 +2414,7 @@ telzio
 templated
 templatefox
 temporal
+temso-ai
 tenantcloud
 tentary
 terros
