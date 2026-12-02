@@ -1084,6 +1084,7 @@ clay
 clearblade
 clearooms
 clearout
+clearpoint-strategy
 clerk-io
 clerkfield
 clever
@@ -1178,6 +1179,7 @@ credlys-acclaim-platform
 creem
 crelate
 crew-ai
+crewtraka
 crisp
 crossmint
 crowdin
