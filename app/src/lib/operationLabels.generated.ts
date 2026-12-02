@@ -1199,6 +1199,7 @@ dadata-ru
 daily
 dante-ai
 dart
+dastra
 data
 databox
 databricks
