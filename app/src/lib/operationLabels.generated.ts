@@ -1652,6 +1652,7 @@ kizeo-forms
 klasio
 klaviyo
 klicktipp
+knips
 knowify
 kobotoolbox
 kommo
