@@ -1362,6 +1362,7 @@ fal
 faraday
 fareharbor
 farmbrite
+fastcomments
 fathom
 fatture-in-cloud
 feathr
@@ -1398,6 +1399,7 @@ flokzu
 flowsavvy
 flutterwave
 fly
+flyn
 folk
 followupboss
 fomo
@@ -1717,6 +1719,7 @@ lead-prosper
 leadboxer
 leadfeeder
 leadmagic
+leadport
 leadsforge
 leadsimple
 leanix
@@ -1810,6 +1813,7 @@ mem0
 membershipio
 memberspot
 memelord
+memorysync
 mentortools
 mercado-pago
 mercury
@@ -1920,6 +1924,7 @@ nutrient-document-web-services-api
 nutshell
 nylas
 oanda
+oboloo
 obono
 octen
 octorate
@@ -2221,6 +2226,7 @@ savvycal
 scale-ai
 scalepad
 scalr
+scanduro
 scheduleonce
 schoolmaker
 scoro
@@ -2565,6 +2571,7 @@ vc-deal-flow-signal
 vcita
 vdocipher
 vectara
+velotime
 vendasta
 vendschat
 ventrata
