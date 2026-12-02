@@ -84,7 +84,14 @@ export function listenerFixtures(world: ListenerWorld, now: number, machines: Js
         return [inbox, base({ id: 'tl-price', name: 'price-stream', machine: on('m-mac-mini'), lastWokeAt: ago(2 * MIN), message: 'Prices moved past a threshold. Say which and by how much.' })];
     const spare: ListenerMachineRef = { id: 'm-spare-box', name: 'spare-box', status: 'stopped' };
     return [
-        base({ id: 'tl-price', name: 'price-stream', machine: on('m-mac-mini'), lastWokeAt: ago(2 * MIN), message: 'Prices moved past a threshold. Say which and by how much.' }),
+        base({
+            id: 'tl-price',
+            name: 'price-stream',
+            machine: on('m-mac-mini'),
+            lastWokeAt: ago(2 * MIN),
+            lines: ['BTC 64,180 (+0.2%)', 'BTC 64,912 (+1.1%): past 64,800, woke Infra'],
+            message: 'Prices moved past a threshold. Say which and by how much.',
+        }),
         base({ id: 'tl-home', name: 'home-assistant', machine: on('m-mac-mini'), pinnedMachine: on('m-mac-mini'), lastWokeAt: ago(5 * MIN), message: 'A sensor at home changed. Tell me if it matters.' }),
         base({ id: 'tl-status', name: 'status-feed', state: 'starting', machine: on('m-ops-box') }),
         base({
@@ -140,7 +147,7 @@ export function listenerBlock(l: ListenerFixture, agentPaused: boolean): Json {
         next_run_at: null,
         last_run: l.lastRun,
         restarts: l.restarts,
-        lines: state === 'stopped' ? l.lines : null,
+        lines: l.lines,
         started_at: null,
         dict_id: null,
         wake_url: `https://api.noclick.test/v1/listeners/${l.id}/wake`,

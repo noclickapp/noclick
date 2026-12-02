@@ -79,6 +79,13 @@ describe('a listener in its agent’s Triggers', () => {
         );
     });
 
+    it('opened while it listens, shows the last lines it printed too', async () => {
+        await triggers(INFRA, { openId: 'tl-price' });
+        const facts = await screen.findByTestId('listener-facts');
+        expect(within(facts).getByTestId('listener-lines').textContent).toBe('BTC 64,180 (+0.2%)\nBTC 64,912 (+1.1%): past 64,800, woke Infra');
+        expect(row('tl-price')).toMatchObject({ text: 'Listening on mac-mini · woke it 2m ago', tone: 'ok', red: false });
+    });
+
     it('offers no Try it now: a test would hand its agent an empty wake', async () => {
         await triggers(INFRA, { openId: 'tl-price' });
         await screen.findByTestId('listener-facts');

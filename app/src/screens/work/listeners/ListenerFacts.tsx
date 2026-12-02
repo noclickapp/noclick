@@ -1,5 +1,5 @@
 // A listener opened in its row: where it runs, where it last moved from, how it last ran or woke its agent, why it isn't
-// listening when it says so, and its last lines (its error, where it stopped).
+// listening when it says so, and the last lines it printed, whatever its state (its error, where it stopped).
 import type { ReactNode } from 'react';
 import type { ListenerStatus } from 'noclick';
 import { agoText } from '../agents/states';

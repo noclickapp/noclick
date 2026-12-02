@@ -47,8 +47,8 @@ class ListenerStatus:
     ``starting``, ``reconnecting`` (its script ended and restarts, or its machine stopped answering a moment ago),
     ``waiting`` (for a machine: none of yours it can run on runs listeners; it starts by itself on the next),
     ``paused`` (its trigger or agent is, its machine is stopped, or your account is out of funds for its runs) or
-    ``stopped`` (an error: ``lines``, its last output, every value it was handed taken out); ``reason`` says it in
-    words. ``moved`` keeps where it last moved from; nothing moves back by itself."""
+    ``stopped`` (an error, which its ``lines`` show); ``reason`` says it in words. ``moved`` keeps where it last moved
+    from; nothing moves back by itself."""
 
     run: str
     state: str
@@ -65,6 +65,9 @@ class ListenerStatus:
     next_run_at: Any
     last_run: Optional[ListenerRun]
     restarts: int
+    #: The last lines it printed, whatever its state (at most 20, each cut at 500 characters, every value it was
+    #: handed taken out): an always-on one's as its machine last reported them, while it runs too; a recurring one's
+    #: from its last run, whether it went fine or failed. None before its first run or its machine's first report.
     lines: Optional[List[str]]
     started_at: Any
     #: The dict its cursor is kept in (made at its first write).
