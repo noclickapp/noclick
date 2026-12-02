@@ -2611,6 +2611,7 @@ youtrust
 youtube
 youtube-transcript
 zadarma
+zaprite
 zapsign
 zeeg
 zeffy
