@@ -1775,6 +1775,7 @@ listrak
 liveagent
 lobbytrack
 localazy
+lodasoft
 lofty
 logo-dev
 lokalise
