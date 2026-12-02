@@ -2502,6 +2502,7 @@ uploadcare
 upstash-vector
 uptimecom
 uptimerobot
+uptivo
 urable
 urlscanio
 us-global-mail
