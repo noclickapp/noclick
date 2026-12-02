@@ -1273,6 +1273,7 @@ dropbox-sign
 dropcontact
 dropinblog
 dub
+duranta
 dust
 dux-soup
 dv360
@@ -1363,6 +1364,7 @@ fatture-in-cloud
 feathr
 featureos
 fec
+feedspace
 fellow
 felt
 fiber
