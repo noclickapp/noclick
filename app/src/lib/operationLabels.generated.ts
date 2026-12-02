@@ -1963,6 +1963,7 @@ pennylane
 penpot
 people-data-labs
 perfect-venue
+perfectparser
 perfex-crm
 perigon
 permit-io
