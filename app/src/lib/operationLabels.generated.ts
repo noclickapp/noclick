@@ -1212,6 +1212,7 @@ datarobot
 daylite
 dbt-cloud
 dealboard
+dealerai
 dealmachine
 debitura
 debounce
