@@ -1830,6 +1830,7 @@ mediasilo
 meetgeekai
 meetstream-ai
 meilisearch
+meisterplan
 melo
 mem
 mem0
