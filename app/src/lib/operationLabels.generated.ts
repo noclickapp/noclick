@@ -2219,6 +2219,7 @@ sendfox
 sendgrid
 sendit
 sendlane
+sendr
 sendsafely
 sendspark
 sendx
