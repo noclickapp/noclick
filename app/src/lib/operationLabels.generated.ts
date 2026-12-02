@@ -1437,6 +1437,7 @@ getaccept
 getanyapi
 gettyimages
 giftbit
+giftpack-partner
 giphy
 gitea
 github-rest
