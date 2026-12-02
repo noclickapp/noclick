@@ -2159,6 +2159,7 @@ safetyculture
 sailpoint
 sakari-sms
 sales-simplify
+salesapeai
 salesforce
 salesforge
 salesloft
