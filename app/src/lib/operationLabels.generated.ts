@@ -1004,6 +1004,7 @@ bsc-designer
 btcpay-server
 bubbles
 bugbug
+bugfender
 bugherd
 bugsnag
 buildinai
