@@ -1219,6 +1219,7 @@ directus
 discord
 discourse
 disqus
+distari
 ditlead
 dixa
 dnsfilter
@@ -1272,6 +1273,7 @@ easy-email-verification
 easy-project
 easybizy
 easybroker-archive
+easycontent
 easydns
 easypromos
 ebi
@@ -1283,6 +1285,7 @@ elai
 elastic-email
 elasticsearch
 elevenlabs
+ellipsend
 elmah
 eloqua
 email-on-acid
