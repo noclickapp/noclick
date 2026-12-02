@@ -57,6 +57,12 @@ const steers = (result: Hooked) => {
 };
 const cancels = (fake: ReturnType<typeof fakeWorkAgent>) => fake.requests.filter((r) => r.method === 'POST' && r.path.endsWith('/cancel')).map((r) => r.path);
 
+function show(state: 'visible' | 'hidden') {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+}
+const settle = () => new Promise((done) => setTimeout(done, 400));
+
 const turns = (result: { current: ReturnType<typeof useAgentThread> }) => result.current.thread.entries.filter((e) => e.kind === 'turn');
 const users = (result: { current: ReturnType<typeof useAgentThread> }) => result.current.thread.entries.filter((e) => e.kind === 'user');
 
@@ -142,6 +148,34 @@ describe('useAgentThread', () => {
         const { result } = open(fake, waiting, async () => early);
         await waitFor(() => expect(turns(result)).toMatchObject([{ reply: 'Hello, from before the lookup.' }]));
         expect(result.current.ready).toBe(false);
+    });
+
+    it('while a turn works, reads what waits again each minute the page is in view: nothing while hidden, at once when looked at again', async () => {
+        const fake = fakeWorkAgent({ histories: { main: [] }, turn: () => ({ hold: true }) });
+        const { result } = open(fake);
+        await waitFor(() => expect(result.current.ready).toBe(true));
+        await act(async () => void (await result.current.send({ text: 'Run the migration' })));
+        await waitFor(() => expect(result.current.working).toBe(true));
+        const reads = () => fake.requests.filter((r) => r.method === 'GET' && r.path.endsWith('/waiting')).length;
+        try {
+            // Hidden while only the backstop's interval is faked (the stream, the reads and their settling run as they
+            // do), so the interval it starts again in view is one the test moves.
+            show('hidden');
+            await settle();
+            const before = reads();
+            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+            show('visible');
+            await vi.waitFor(() => expect(reads()).toBe(before + 1));
+            act(() => vi.advanceTimersByTime(60_000));
+            await vi.waitFor(() => expect(reads()).toBe(before + 2));
+            show('hidden');
+            act(() => vi.advanceTimersByTime(10 * 60_000));
+            await settle();
+            expect(reads()).toBe(before + 2);
+        } finally {
+            show('visible');
+            vi.useRealTimers();
+        }
     });
 
     it('keeps a message queued behind the turn on its row when the conversation is left and opened again, and drops it as its turn starts', async () => {

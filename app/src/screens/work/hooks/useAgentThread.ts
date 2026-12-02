@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Agent, APIConnectionError, NoClickError, NotFound, Operation, OperationFailed, OperationTimeout, PaymentRequired, RequestTimeout, ServerError, UpstreamError, type AgentCommands, type AgentEvent, type AgentStep, type Attachment, type ConversationChanges, type ConversationSettings, type HarnessRequest, type Message, type MessageSubagent, type NoClick, type RequestDecision, type WaitingMessage } from 'noclick';
 import { keepRead, peekV1, readsRestored, readV1 } from '@/sdk/useV1';
+import { useShownInterval } from '@/lib/usePageShown';
 import { useReportHeld } from '@/sdk/held';
 import { operationFollower, PushedOperations } from '@/sdk/useFollowedOperations';
 import type { ThreadJobs } from '@/lib/threadJobs';
@@ -118,7 +119,8 @@ interface Kept {
 const KEPT_MAX = 40;
 /** A burst of what moves the waiting messages (a few sent at once) reads them once. */
 const WAITING_SETTLE_MS = 250;
-/** While something waits or a turn works, what waits is read again this often, in case a word of its stream was missed. */
+/** While something waits or a turn works and the page is in view, what waits is read again this often (and when the page
+ *  comes back into view), in case a word of its stream was missed. */
 const WAITING_BACKSTOP_MS = 60_000;
 const keptByClient = new WeakMap<NoClick, Map<string, Kept>>();
 
@@ -356,11 +358,7 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
 
     // While something waits or a turn works, what waits is read again now and then: a backstop for a word of the stream
     // missed, never the way it's followed.
-    useEffect(() => {
-        if (!waits) return;
-        const timer = setInterval(() => rereadWaiting.current(), WAITING_BACKSTOP_MS);
-        return () => clearInterval(timer);
-    }, [waits]);
+    useShownInterval(() => rereadWaiting.current(), WAITING_BACKSTOP_MS, waits);
 
     const shownQueued = useMemo(() => queuedRows(queued, waiting, thread, dropped), [queued, waiting, thread, dropped]);
     const shownThread = useMemo(() => withWaitingSteers(thread, waiting), [thread, waiting]);
