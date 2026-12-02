@@ -1126,6 +1126,7 @@ coinbase
 coingecko
 coinmarketcal
 coinmarketcap
+collabcrm
 college-football-data
 combell
 cometapi
@@ -1203,6 +1204,7 @@ datagma
 datarobot
 daylite
 dbt-cloud
+dealboard
 dealmachine
 debitura
 debounce
