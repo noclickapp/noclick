@@ -2461,6 +2461,7 @@ splitwise
 spoonacular
 spotify
 spotio2
+spreadsheetweb-hub
 sprig
 spruce
 spydra
