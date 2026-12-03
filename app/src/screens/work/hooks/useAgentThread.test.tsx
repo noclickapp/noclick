@@ -255,8 +255,13 @@ describe('useAgentThread', () => {
         await act(async () => void (await here.result.current.send({ text: 'Run the migration' })));
         await waitFor(() => expect(there.result.current.working).toBe(true));
         // Two steers in the same words, and a message queued behind the turn.
-        await act(async () => void (await here.result.current.send({ text: 'yes' })));
-        await act(async () => void (await here.result.current.send({ text: 'yes' })));
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+        try {
+            await act(async () => void (await here.result.current.send({ text: 'yes' })));
+            await act(async () => void (await here.result.current.send({ text: 'yes' })));
+        } finally {
+            clock.mockRestore();
+        }
         await act(async () => void (await here.result.current.send({ text: 'Then email the team', delivery: 'queue' })));
         await waitFor(() => expect(steers(there.result)).toEqual([{ text: 'yes', pending: true }, { text: 'yes', pending: true }]));
         expect(steers(here.result)).toEqual([{ text: 'yes', pending: true }, { text: 'yes', pending: true }]);

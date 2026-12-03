@@ -117,6 +117,9 @@ interface Kept {
     waiting: WaitingMessage[];
 }
 const KEPT_MAX = 40;
+// Two sends can share a millisecond, and steers don't grow the thread's entry count.
+let nextSend = 0;
+
 /** A burst of what moves the waiting messages (a few sent at once) reads them once. */
 const WAITING_SETTLE_MS = 250;
 /** While something waits or a turn works and the page is in view, what waits is read again this often (and when the page
@@ -399,7 +402,7 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
             const behind = busy ? (command ? 'queue' : (delivery ?? 'steer')) : undefined;
             const shown = command ? `/${command.name}${command.arguments ? ` ${command.arguments}` : ''}` : text;
             const at = Date.now();
-            const key = `sent:${at}:${threadRef.current.entries.length}`;
+            const key = `sent:${at}:${++nextSend}`;
             if (behind === 'queue') setQueued((q) => [...q, { key, text: shown, command: command ?? null, operationId: null, at, waiting: false }]);
             else setThread((t) => sent(t, key, text, files, at, { steer: behind === 'steer', command, references }));
             try {
@@ -431,7 +434,7 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
         async (subagent: MessageSubagent, text: string): Promise<boolean> => {
             const busy = !!liveTurn(threadRef.current);
             const at = Date.now();
-            const key = `sent:${at}:${threadRef.current.entries.length}`;
+            const key = `sent:${at}:${++nextSend}`;
             setThread((t) => sent(t, key, text, [], at, { steer: busy, subagent }));
             try {
                 const op = await caller.conversation(conversation!).messageSubagent(subagent.id, text);
