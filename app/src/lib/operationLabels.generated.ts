@@ -1274,6 +1274,7 @@ deepgram
 deepidv
 deepimage
 deepl
+denim
 deployhq
 deputy
 design-pickle
