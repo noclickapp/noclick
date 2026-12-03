@@ -1479,6 +1479,7 @@ folk
 followupboss
 fomo
 fondaro
+forager
 force24
 forcemanager
 forgejo
