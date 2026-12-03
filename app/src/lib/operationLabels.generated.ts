@@ -2547,6 +2547,7 @@ smart-copy
 smartemailing
 smarthr
 smartlead
+smartling
 smartproxy
 smartroutes
 smartsheet
