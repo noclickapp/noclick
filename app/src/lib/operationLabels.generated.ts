@@ -1755,6 +1755,7 @@ kucoin-futures
 kudosity
 kumpeapps
 kvcore
+kwixeo
 lagrowthmachine
 lakera-guard
 lambdatest
