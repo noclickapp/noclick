@@ -1850,6 +1850,7 @@ mailercloud
 mailerlite-classic
 mailersend
 mailgun
+mailinapp
 mailinator
 mailjet
 mailmodo
