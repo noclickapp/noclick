@@ -2422,6 +2422,7 @@ simplyrets
 simpro
 singlestore
 sirv
+skuio
 skuvault
 skyvia
 slack
