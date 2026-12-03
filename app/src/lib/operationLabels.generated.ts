@@ -1403,6 +1403,7 @@ evoliz
 evolution-go
 eway-crm
 exa
+exayard
 excel
 exceptionless
 exercisecom
