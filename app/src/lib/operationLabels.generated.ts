@@ -790,6 +790,7 @@ export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
 1password
 2chat
 46elks
+6clicks
 7shifts
 8x8
 abcgymsales
