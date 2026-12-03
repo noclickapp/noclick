@@ -2392,6 +2392,7 @@ sec
 secured-signing
 securilayer
 securitytrails
+secuveri
 selectpdf
 sellercloud
 sellsy
