@@ -1267,6 +1267,7 @@ directiq
 directus
 discord
 discourse
+dispute-panda
 disqus
 distari
 distill-cv
