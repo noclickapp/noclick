@@ -1345,6 +1345,7 @@ envoke
 eodhd-apis
 epos-now
 epson-connect
+eroq
 esputnik
 etermin
 etsy
