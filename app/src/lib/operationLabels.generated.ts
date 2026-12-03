@@ -2381,6 +2381,7 @@ scrapio
 screenshotbase
 scrunch
 se-ranking
+seafile
 seam
 search-api
 search1api
