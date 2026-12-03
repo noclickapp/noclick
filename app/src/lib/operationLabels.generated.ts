@@ -2057,6 +2057,7 @@ ohmyhost
 okta
 ollama
 olostep
+omniscope-cloud
 omnisend
 on24
 onedesk
