@@ -1457,6 +1457,7 @@ funnelcockpit
 funtranslations
 fuseai
 futureagi
+fuxux
 fxapis
 fynk
 gainsight-customer-communities
