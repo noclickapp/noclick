@@ -2642,6 +2642,7 @@ twilio
 twitch
 twitter
 twittershots
+tyms
 typebot
 typecast
 typeform
