@@ -10,7 +10,7 @@
 // while a turn is at work goes before that turn, where the conversation keeps it; a turn NoClick turned down because
 // the account ran out carries what its card draws.
 import { needOf, type AgentNeed } from '@/lib/agentNeeds';
-import { outOfFundsOf, readMessage, turnEndText, type ChatReference } from './messages';
+import { outOfFundsOf, readMessage, TURN_FAILED_LINE, turnEndText, type ChatReference } from './messages';
 import { askList, type TurnAsk } from '../turnAsks';
 import type {
     AgentEvent, AgentStep, AgentStepDiff, AgentStepKind, Attachment, DiffStat, HarnessRequest, JsonObject, Message, MessageChannel, MessageSubagent, MessageTrigger, MessageVia, StepCategory, StepGroup, StepLabel, StepProgress, StepTests,
@@ -191,6 +191,14 @@ export function failureOf(raw: unknown): Failure | null {
     };
 }
 
+/** Why a failed reply failed in NoClick's words, from its history's `failure`, where no card says it (`failureOf`):
+ *  the conversation gives it to those who read the turn's operation, never to a guest or a visitor. */
+export function whyOf(raw: unknown): string | null {
+    if (!raw || typeof raw !== 'object' || failureOf(raw)) return null;
+    const message = (raw as JsonObject).message;
+    return typeof message === 'string' && message.trim() ? message.trim() : null;
+}
+
 /** A part of what's set up around the agent that its turn ran without (a repository it checks out, a setup command, a
  *  secret): what, why, and where it's fixed (`fix` names the link), as its result keeps it (`unavailable`). Only its
  *  model connection or its place failing fails a turn. */
@@ -244,6 +252,9 @@ export interface TurnEntry {
     preparing: string | null;
     /** Why it failed, where its model connection was refused. */
     failure: Failure | null;
+    /** Why it failed otherwise, in NoClick's words (its operation's error), where the conversation tells this reader:
+     *  shown folded under its line. */
+    why?: string | null;
     /** What its stream announced of an approval it held or a long action it started (`kind` `approval` or
      *  `operation`), newest word on each, for their cards where no call's answer names them. */
     announced: JsonObject[];
@@ -555,6 +566,7 @@ function settledTurn(m: Message, at: number, startedAt: number, key: string): Tu
         downloading: null,
         preparing: null,
         failure: m.raw.failed === true ? failureOf(m.raw.failure) : null,
+        why: m.raw.failed === true ? whyOf(m.raw.failure) : null,
         announced: [],
         outOfFunds: outOfFundsOf(m.raw.out_of_funds) ?? null,
         asks: askList(m.raw.asks),
@@ -828,6 +840,7 @@ function withReply(thread: Thread, event: AgentEvent, at: number): Thread {
         downloading: null,
         preparing: null,
         failure: failed ? (failureOf(event.raw.failure) ?? turn.failure) : null,
+        why: failed ? (whyOf(event.raw.failure) ?? turn.why ?? null) : null,
         outOfFunds: outOfFundsOf(event.raw.out_of_funds) ?? turn.outOfFunds,
         asks: askList(event.raw.asks).length ? askList(event.raw.asks) : turn.asks,
         unavailable: unavailableOf(event.raw.unavailable).length ? unavailableOf(event.raw.unavailable) : turn.unavailable,
@@ -1278,6 +1291,16 @@ export function refused(thread: Thread, key: string, refusal: { reply: string; o
 export function withFailure(thread: Thread, operationId: string, failure: Failure): Thread {
     const turn = thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === operationId);
     return turn && turn.status === 'failed' && !turn.failure ? replace(thread, { ...turn, failure }) : thread;
+}
+
+/** A failed turn as its history says it to this reader, read once the stream settled it (the stream's message says
+ *  neither): its own line (`text`, where it isn't the failure line every failure has) and why it failed (`whyOf`). */
+export function withWhy(thread: Thread, operationId: string, message: Message): Thread {
+    const turn = thread.entries.find((e): e is TurnEntry => e.kind === 'turn' && e.operationId === operationId);
+    if (!turn || turn.status !== 'failed' || message.raw.failed !== true) return thread;
+    const why = whyOf(message.raw.failure);
+    const said = message.text && message.text !== TURN_FAILED_LINE ? message.text : null;
+    return why || said ? replace(thread, { ...turn, why: why ?? turn.why ?? null, reply: said ?? turn.reply }) : thread;
 }
 
 /** A send that failed before any turn started: the message stays, marked, and its turn goes. */

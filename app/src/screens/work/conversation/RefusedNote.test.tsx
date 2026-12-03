@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { failureOf, unavailableOf } from '@/lib/agentThread/thread';
 import { WorkProviders } from '../agents/fixtures/providers';
 import { fakeWorkAgent } from './fixtures/workAgent';
-import { RanWithout, RefusedNote } from './Rows';
+import { RanWithout, RefusedNote, WhyItFailed } from './Rows';
 
 afterEach(cleanup);
 
@@ -81,5 +81,17 @@ describe('a turn that ran without part of its setup', () => {
         expect(screen.getAllByRole('link')).toHaveLength(1);
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.queryByTestId('refused-turn')).toBeNull();
+    });
+});
+
+describe('a turn that failed for a reason no card draws', () => {
+    it('says why folded under its line, open on a click', () => {
+        const why = 'The agent turn failed: Claude Code exited before it answered (exit code 1).';
+        render(<WhyItFailed why={why} />);
+        const fold = screen.getByText('Why it failed').closest('details')!;
+        expect(fold.open).toBe(false);
+        expect(fold.textContent).toContain(why);
+        fireEvent.click(screen.getByText('Why it failed'));
+        expect(fold.open).toBe(true);
     });
 });

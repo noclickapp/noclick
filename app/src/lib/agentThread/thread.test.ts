@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { composeMessage, TURN_FAILED_LINE } from './messages';
 import type { AgentEvent, JsonObject } from 'noclick';
 import { toAgentEvent, toMessage } from '@/sdk/source';
-import { applyEvent, EMPTY_THREAD, ended, failureOf, failuresTold, fromHistory, liveTurn, pendingRequests, reread, runningTurn, sent, started, stepsOf, subagentsOf, unanswered, unsent, withFailure, type Step, type Thread, type TurnEntry } from './thread';
+import { applyEvent, EMPTY_THREAD, ended, failureOf, failuresTold, fromHistory, liveTurn, pendingRequests, reread, runningTurn, sent, started, stepsOf, subagentsOf, unanswered, unsent, whyOf, withFailure, withWhy, type Step, type Thread, type TurnEntry } from './thread';
 
 const AT = Date.parse('2026-11-14T09:00:00Z');
 const iso = (s: number) => new Date(AT + s * 1000).toISOString();
@@ -312,6 +312,25 @@ describe('a turn that failed', () => {
         expect(turns(failed).at(-1)!.failure).toBeNull();
         const why = failureOf({ type: 'payment_required', reason: 'provider_out_of_funds', integration: 'openrouter', message: 'OpenRouter’s account is out of credit.', billing_url: 'https://openrouter.ai/settings/credits' })!;
         expect(turns(withFailure(failed, TEXTED, why)).at(-1)!.failure).toMatchObject({ reason: 'provider_out_of_funds', billingUrl: 'https://openrouter.ai/settings/credits' });
+    });
+
+    it('says why a failure no card draws failed, and its own line, where its history tells this reader', () => {
+        const WHY = 'The Claude sign-in in the "claude-plan" connection couldn’t be renewed in the agent’s container: Failed to authenticate.';
+        const LINE = 'I couldn’t use your Claude sign-in: it couldn’t be renewed in my container.';
+        // History, as the conversation keeps it for the account: the line, and why under it.
+        const read = history(...SETTLED_HISTORY, { id: '3', role: 'assistant', text: LINE, created_at: iso(4), failed: true, operation_id: TEXTED, failure: { type: 'platform_error', reason: 'sign_in_not_renewed', message: WHY, line: LINE } });
+        expect(turns(read).at(-1)).toMatchObject({ status: 'failed', reply: LINE, failure: null, why: WHY });
+        // A failure a card draws says why there, never twice; one with no message (a guest's read) says nothing.
+        expect(whyOf({ type: 'credential_disconnected', reason: 'signed_out', message: 'Your Claude sign-in ended.' })).toBeNull();
+        expect(whyOf(undefined)).toBeNull();
+        // Live, the stream's failed reply says neither: the history read once it settled does.
+        const failed = play(history(...SETTLED_HISTORY), [...TEXT_TURN, FAILED]);
+        expect(turns(failed).at(-1)!.why ?? null).toBeNull();
+        const kept = toMessage({ id: '3', role: 'assistant', text: LINE, created_at: iso(4), failed: true, operation_id: TEXTED, failure: { type: 'platform_error', reason: 'sign_in_not_renewed', message: WHY } });
+        expect(turns(withWhy(failed, TEXTED, kept)).at(-1)).toMatchObject({ status: 'failed', reply: LINE, why: WHY });
+        // A guest's read keeps the failure line and says no more.
+        const guests = toMessage({ id: '3', role: 'assistant', text: TURN_FAILED_LINE, created_at: iso(4), failed: true, operation_id: TEXTED });
+        expect(withWhy(failed, TEXTED, guests)).toBe(failed);
     });
 
     it('settles this page’s own turn failed when its operation’s wait fails, with why', () => {

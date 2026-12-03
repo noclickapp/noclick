@@ -4,7 +4,7 @@
 // you answer in place, and the files a turn changed as a card under it; a message's time and Copy on hover.
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ArrowUpRight, Bot, Check, CircleAlert, CircleHelp, Copy, EyeOff, FileDiff, FilePen, FileText, GitBranch, KeyRound, ListChecks, Minimize2, MoreHorizontal, Paperclip, Pencil, Redo2, RotateCw, ShieldAlert, ShieldCheck, SquareTerminal, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Bot, Check, ChevronRight, CircleAlert, CircleHelp, Copy, EyeOff, FileDiff, FilePen, FileText, GitBranch, KeyRound, ListChecks, Minimize2, MoreHorizontal, Paperclip, Pencil, Redo2, RotateCw, ShieldAlert, ShieldCheck, SquareTerminal, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import type { AgentStepDiff, HarnessRequest, RequestDecision } from 'noclick';
 import { ShortcutTooltip } from '@/ui/ShortcutTooltip';
 import { MENU_SURFACE } from '@/ui/menus';
@@ -307,6 +307,7 @@ export function TurnView({
                             </div>
                         )
                     )}
+                    {turn.status === 'failed' && !turn.failure && turn.why && <WhyItFailed why={turn.why} />}
                     <RanWithout items={turn.unavailable} className="pt-1" />
                     {cards}
                     {/* A turn the platform summed up says what it changed in its fold. */}
@@ -335,6 +336,20 @@ const PLAN_NAMES: Record<string, string> = { anthropic: 'Claude', openai: 'ChatG
 export function RefusedNote({ failure, told, onReconnect, className }: { failure: Failure; told?: boolean; onReconnect?: (failure: Failure) => void; className?: string }) {
     if (failure.reason === 'plan_limit') return told || !failure.message ? null : <PlanLimitLine message={failure.message} className={className} />;
     return <Refusal failure={failure} onReconnect={onReconnect} className={className} />;
+}
+
+/** Why a failed turn failed, in NoClick's words, folded under its line: only where the conversation tells this reader
+ *  (who reads the turn's operation already), never a guest or a visitor, who read the line alone. */
+export function WhyItFailed({ why }: { why: string }) {
+    return (
+        <details className="group pt-1" data-row="why-failed">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+                Why it failed
+            </summary>
+            <p className="whitespace-pre-wrap break-words pt-1 pl-[18px] text-[13px] leading-relaxed text-muted-foreground">{why}</p>
+        </details>
+    );
 }
 
 /** What was set up around the agent that its turn ran without (a repository it checks out, a setup command, a

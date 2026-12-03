@@ -20,7 +20,7 @@ import { watchConversation } from '@/lib/agentThread/watch';
 import { useWorkClient } from '../client';
 import { rereadAccounts } from '../newAgent/catalog';
 import { costlyModelOf, refusedForFunds, useFundsThenSwitch } from '../newAgent/funds';
-import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, steered, turnsOver, unanswered, unavailableOf, unsent, withFailure, type Failure, type Thread } from '@/lib/agentThread/thread';
+import { applyEvent, closed, EMPTY_THREAD, ended, failureOf, fromHistory, liveTurn, refused, reread, runningTurn, sent, started, steered, turnsOver, unanswered, unavailableOf, unsent, withFailure, withWhy, type Failure, type Thread } from '@/lib/agentThread/thread';
 import { queuedRows, withWaitingSteers, type Queued } from '@/lib/agentThread/waiting';
 
 export type { Queued } from '@/lib/agentThread/waiting';
@@ -41,6 +41,16 @@ const reasonOf = (error: unknown) => (error instanceof Error && error.message ? 
 
 /** A failed operation's error, where its model connection was refused. */
 const failureOfError = (error: unknown): Failure | null => (error instanceof NoClickError ? failureOf({ ...error.details, type: error.type, message: error.message, next_step: error.nextStep }) : null);
+
+/** How many of the newest messages are read for a failed turn's own (`readFailed`): it's among the last few. */
+const FAILED_READ = 8;
+
+/** A failed turn's reply as the conversation keeps it for this reader: its line and why it failed, which only its
+ *  history says (to those who read its operation), never the stream every watcher shares. */
+async function readFailed(agent: Agent, conversation: string, operationId: string): Promise<Message | null> {
+    const recent = await agent.history(conversation, { limit: FAILED_READ });
+    return recent.find((m) => m.operationId === operationId && m.role === 'assistant' && m.raw.failed === true) ?? null;
+}
 
 /** Why a turn the stream settled as failed failed, from its operation (the stream's message doesn't carry it). */
 async function failureOfOperation(client: NoClick, operationId: string): Promise<Failure | null> {
@@ -220,6 +230,8 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
     const [waiting, setWaiting] = useState<WaitingMessage[]>(() => seed()?.waiting ?? []);
     const [dropped, setDropped] = useState<ReadonlySet<string>>(() => new Set());
     const rereadWaiting = useRef<() => void>(() => undefined);
+    // A failed turn's own line and why it failed, read from the conversation once it settled (`readFailed`).
+    const tellWhy = useRef<(operationId: string) => void>(() => undefined);
     const [commands, setCommands] = useState<AgentCommands | null>(() => seed()?.commands ?? null);
     const { settings, updateSettings, rereadSettings, fundsDialog } = useConversationSettings(caller, loaded, conversation ?? '', seed()?.settings ?? null, setError, key);
     const threadRef = useRef(thread);
@@ -270,6 +282,12 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
         };
         signal.addEventListener('abort', () => settling && clearTimeout(settling), { once: true });
         readWaiting();
+        tellWhy.current = (operationId) => {
+            readFailed(caller, conversation, operationId).then(
+                (message) => message && !signal.aborted && setThread((t) => withWhy(t, operationId, message)),
+                (e: unknown) => console.warn(`[${label}] the failed turn’s reply didn’t read:`, e)
+            );
+        };
         if (!seen && !kept) {
             void readsRestored(client).then(() => {
                 kept = peekV1<Thread>(client, at);
@@ -310,7 +328,8 @@ export function useAgentThread(caller: Agent, conversation: string | null, { key
                     if (failedOp) {
                         failureOfOperation(client, failedOp).then(
                             (failure) => {
-                                if (!failure || signal.aborted) return;
+                                if (signal.aborted) return;
+                                if (!failure) return void tellWhy.current(failedOp);
                                 setThread((t) => withFailure(t, failedOp, failure));
                                 rereadAccounts();
                             },
