@@ -2314,6 +2314,7 @@ runsignup
 safetyculture
 sailpoint
 sakari-sms
+sakneen
 sales-simplify
 salesapeai
 salesdock
