@@ -1012,6 +1012,7 @@ brex
 brightcove
 brightdata
 brilliant-directories
+broadnet-sms
 browseai
 browserbase-tool
 browserless
