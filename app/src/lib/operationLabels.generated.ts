@@ -1347,6 +1347,7 @@ easybizy
 easybroker-archive
 easycontent
 easydns
+easymailing
 easypromos
 ebi
 echtpost
