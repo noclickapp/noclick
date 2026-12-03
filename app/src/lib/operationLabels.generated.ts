@@ -1418,6 +1418,7 @@ flatfile
 fleetio
 flipdish
 flokzu
+flowmingo
 flowsavvy
 flutterwave
 fly
