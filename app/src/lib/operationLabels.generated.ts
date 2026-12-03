@@ -1027,6 +1027,7 @@ browshot
 bsc-designer
 btcpay-server
 bubbles
+buddypt
 bugbug
 bugfender
 bugherd
