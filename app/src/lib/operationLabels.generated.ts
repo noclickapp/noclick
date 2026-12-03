@@ -1579,6 +1579,7 @@ hiver
 hjarni
 hlr-lookup
 holded
+hollyhr
 home-assistant
 homebase
 honeybadger
