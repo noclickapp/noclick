@@ -18,9 +18,9 @@ import { changeOf, platformTransport, sdkTyping, typingChangeOf, type Perspectiv
 import { standing } from '@/slots';
 import { Channel as PlatformChannel, type NoClick } from 'noclick';
 import { errorText } from '@/screens/console/pages/resources/shared';
-import { useChannels, type Channels } from '@/screens/channels/useChannels';
+import { CHANNELS_BACKSTOP_MS, CHANNELS_RECONCILE_MS, useChannels, type Channels } from '@/screens/channels/useChannels';
 import { useIntent } from '@/ui/useIntent';
-import { prefetchV1 } from '@/sdk/useV1';
+import { prefetchV1, useFollowed } from '@/sdk/useV1';
 import { AgentRoles, isSpaceNoClick, nameOf, SpaceNoClicksContext, statesKey, useAgents, useAgentStates, useHelperIds, useNoClickId, useSpaceNoClicks } from './agents/reads';
 import { readAgentStates } from './agents/states';
 import { ChannelPane } from './channels/ChannelPane';
@@ -90,9 +90,11 @@ function useClientChannels(client: NoClick, space: WorkSpace | null, openId: str
     const transport = useMemo(() => transportFor(client, key, person), [client, key]);
     useWorkFrames('platform:channel', (frame) => transport.deliver(changeOf(frame)));
     useWorkFrames('platform:channel_typing', (frame) => transport.deliver(typingChangeOf(frame)));
-    // The stream lost its place: the channels read everything they hold again (their own timer covers a backstop).
+    // The stream lost its place: the channels read everything they hold again (their own timer covers a backstop,
+    // a slow one while the stream follows this client and says what moved).
     useWorkFrames('reset', (reset) => reset.why === 'stream' && transport.deliver({ kind: 'reset' }));
-    return { transport, channels: useChannels(transport, openId) };
+    const following = useFollowed(client);
+    return { transport, channels: useChannels(transport, openId, following ? CHANNELS_RECONCILE_MS : CHANNELS_BACKSTOP_MS) };
 }
 
 /** The channel a laptop opens in a space's Home: where you last were there, else its oldest open one. */

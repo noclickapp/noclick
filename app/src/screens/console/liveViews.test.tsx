@@ -6,7 +6,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch as sdkWatch, type WatchOptions } from 'noclick';
 import { liveFromWatch, sdkLive, type LiveSource } from '@/sdk/watchLive';
-import { ConsoleProviders } from './ConsoleProviders';
+import { ACCOUNT_POLL_MS, ACCOUNT_RECONCILE_MS, ConsoleProviders } from './ConsoleProviders';
 import { fixtureConsole } from './fixtures/context';
 import { fixtureAccount, ok, type FixtureRoute } from './fixtures/core';
 import { useReadOnFrames } from './hooks/liveReads';
@@ -86,7 +86,7 @@ function liveConsole(routes: FixtureRoute[]) {
     const source = streamFor(base.client);
     const value = { ...base, live: liveFromWatch(source, { backstopMs: null }) };
     const settled = () => waitFor(() => expect([source.status(), accountReads]).toEqual(['live', 2]));
-    return { value, settled };
+    return { value, settled, accountReads: () => accountReads };
 }
 
 describe("the console's live views", () => {
@@ -123,6 +123,19 @@ describe("the console's live views", () => {
         act(() => RoomSocket.open[0].say(change('c_3', 'operation', 'op_1', 'succeeded')));
         await waitFor(() => expect(reads).toEqual(['op_1', 'op_1', 'op_1']));
         expect(consoleIntervals(timers)).toEqual([]);
+    });
+
+    it('read the account again when what it counts moves, on a five-minute timer while the stream follows', async () => {
+        const timers = vi.spyOn(window, 'setInterval');
+        const { value, settled, accountReads } = liveConsole([]);
+        render(<ConsoleProviders value={value}>{null}</ConsoleProviders>);
+        await settled();
+        // Every minute until the stream follows the client, then every five.
+        const accountTimers = consoleIntervals(timers).map(([, ms]) => ms).filter((ms) => ms === ACCOUNT_POLL_MS || ms === ACCOUNT_RECONCILE_MS);
+        expect(accountTimers).toEqual([ACCOUNT_POLL_MS, ACCOUNT_RECONCILE_MS]);
+
+        act(() => RoomSocket.open[0].say(change('c_1', 'account', null)));
+        await waitFor(() => expect(accountReads()).toBe(3));
     });
 
     it("read the tool-call log's newer calls when a burst of them is recorded", async () => {

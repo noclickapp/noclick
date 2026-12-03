@@ -60,6 +60,13 @@ export interface PlatformUsageEvent {
     at: string | null;
 }
 
+/** What the account counts moved (a key, user, channel, store, card or anything else `GET /v1/account` counts made,
+ *  removed or switched): one frame a burst, naming none of them. A page showing the account reads it again. */
+export interface PlatformAccountEvent {
+    /** When it was said; none where the host doesn't know. */
+    at: string | null;
+}
+
 /** Calls were added to the account's tool-call log (an agent's, an MCP client's, a connection's operation run from
  *  code): one frame a burst, naming none of them. A page showing the log reads the newer ones. */
 export interface PlatformToolCallsEvent {

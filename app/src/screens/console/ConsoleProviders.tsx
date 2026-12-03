@@ -12,11 +12,13 @@ import { staleReads } from '@/sdk/staleReads';
 import { AccountContext, ConsoleContext, useConsole, type ConsoleContextValue } from '@/screens/console/hooks/useConsole';
 import { coalesced, READ_GAP_MS, type Coalesced } from '@/screens/console/hooks/liveReads';
 import { LIVE_OPERATION_STATUSES } from '@/screens/console/lib/status';
-import { invalidateV1, useV1 } from '@/sdk/useV1';
+import { invalidateV1, useFollowed, useV1 } from '@/sdk/useV1';
 import { AccountNotRead } from './AccountNotRead';
 
-/** The account's counts take in kinds that send no frame (keys, users, inboxes, numbers, webhooks, stores, secrets,
- *  cards): read again this often, beside the frames that say it moved. */
+/** While the account's change stream follows the client, its frames say when the account moved (what it counts
+ *  included: `platform:account`), and one missed is caught this often. */
+export const ACCOUNT_RECONCILE_MS = 5 * 60_000;
+/** While it doesn't (it's off, or the host has none): the account is read again this often. */
 export const ACCOUNT_POLL_MS = 60_000;
 /** The account read is the heaviest the console makes: at most this often while frames keep saying it moved. */
 const ACCOUNT_GAP_MS = 5000;
@@ -27,7 +29,8 @@ const STATUSES_KEPT = 2000;
 
 function AccountProvider({ children }: { children: ReactNode }) {
     const { client, actsAs } = useConsole();
-    const account = useV1('account', (signal) => getAccount(client, signal), { pollMs: ACCOUNT_POLL_MS });
+    const following = useFollowed(client);
+    const account = useV1('account', (signal) => getAccount(client, signal), { pollMs: following ? ACCOUNT_RECONCILE_MS : ACCOUNT_POLL_MS });
     // A key the API won't read the account to: no page could say truthfully what the account has.
     if (actsAs === 'key' && account.data === undefined && account.error instanceof PermissionDenied) return <AccountNotRead error={account.error} />;
     return <AccountContext.Provider value={account}>{children}</AccountContext.Provider>;
@@ -37,7 +40,7 @@ function AccountProvider({ children }: { children: ReactNode }) {
  * Every read showing what a frame says moved is read again: a resource's (staleReads); an operation's own reads on each
  * of its moves, and the lists and counts it's in when its status moves (made, started, held, ended), not on each line
  * it prints; the account's agents when one is made, changed, deleted or takes a turn; what the account spent when it's
- * charged; and everything shown when too much moved to say. A list or a count is read at most once a READ_GAP_MS (the
+ * charged; the account when what it counts moves; and everything shown when too much moved to say. A list or a count is read at most once a READ_GAP_MS (the
  * account once an ACCOUNT_GAP_MS) while frames keep coming, the last never lost.
  */
 function useLiveFrames(live: WorkLive | null): void {
@@ -73,6 +76,7 @@ function useLiveFrames(live: WorkLive | null): void {
                 stale('usage');
                 stale('account', ACCOUNT_GAP_MS);
             }),
+            live.on('platform:account', () => stale('account', ACCOUNT_GAP_MS)),
             live.on('reset', () => invalidateV1('')),
         ];
         return () => {

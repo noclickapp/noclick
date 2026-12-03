@@ -251,6 +251,8 @@ describe('frames', () => {
         // The account was charged: when, and nothing about the charges.
         expect(at(change('usage', null, { at: new Date('2026-10-16T15:20:00Z') }))).toEqual(['platform:usage', { at: '2026-10-16T15:20:00.000Z' }]);
         expect(at(change('usage', null))).toEqual(['platform:usage', { at: null }]);
+        // What the account counts moved: when, and nothing about what.
+        expect(at(change('account', null, { at: new Date('2026-12-04T09:00:00Z') }))).toEqual(['platform:account', { at: '2026-12-04T09:00:00.000Z' }]);
         expect(at({ type: 'typing', channelId: 'ch_1', workspaceId: 'ws_1', userId: 'usr_ana', typing: true, raw: {} })).toEqual(['platform:channel_typing', { channel_id: 'ch_1', workspace_id: 'ws_1', user_id: 'usr_ana', name: '', typing: true }]);
         // What no screen follows.
         expect(at(change('something_new', 'x_1'))).toBeNull();

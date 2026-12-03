@@ -32,7 +32,7 @@ export type WatchedObject =
   | "durable_object_class" | "skill" | "memory" | "machine" | "sandbox" | "agent_move" | "connection" | "plan_usage"
   | "agent_trigger" | "approval" | "browser" | "agent" | "coding_agent" | "channel" | "workspace"
   | "workspace_resource" | "channel_sections" | "space_question" | "usage" | "spend_cap" | "notifications"
-  | "workstream" | "popups" | "phones" | "operation" | "share" | "hosted_mcp" | "tool_calls";
+  | "workstream" | "popups" | "phones" | "operation" | "share" | "hosted_mcp" | "tool_calls" | "account";
 
 /** The socket is open: `resumed` when it carried on from the last change you got, so nothing was missed. */
 export interface WatchReady {
@@ -48,8 +48,8 @@ export interface WatchChange {
   at: Date | null;
   object: WatchedObject | string;
   /**
-   * Its id; null for a `coding_agent` change that may be any of them, for `usage` (the account was charged) and for
-   * `tool_calls` (a tool call was recorded).
+   * Its id; null for a `coding_agent` change that may be any of them, for `usage` (the account was charged), for
+   * `tool_calls` (a tool call was recorded) and for `account` (what the account counts moved: read it again).
    */
   objectId: string | null;
   /** Its status as its read gave it then (advisory: the read is the truth); null once it's gone. */

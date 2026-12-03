@@ -5,6 +5,7 @@
 // again what it shows.
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type {
+    PlatformAccountEvent,
     PlatformAgentEvent,
     PlatformChannelEvent,
     PlatformChannelTypingEvent,
@@ -21,6 +22,7 @@ export interface WorkReset {
 }
 
 export interface WorkFrames {
+    'platform:account': PlatformAccountEvent;
     'platform:agent': PlatformAgentEvent;
     'platform:channel': PlatformChannelEvent;
     'platform:channel_typing': PlatformChannelTypingEvent;

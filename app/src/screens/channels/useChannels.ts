@@ -12,6 +12,9 @@ import type { AgentChoice, Channel, ChannelAttachment, ChannelMessage, ChannelMo
 
 /** How often the lists and the open channel are read again when no change arrived. */
 export const CHANNELS_BACKSTOP_MS = 60_000;
+/** The same while the account's change stream follows the transport's client: its frames say what moved, and one
+ *  missed is caught this often. */
+export const CHANNELS_RECONCILE_MS = 5 * 60_000;
 /** Changes that land together are read once. */
 export const SETTLE_MS = 250;
 
@@ -129,7 +132,7 @@ export function hold(transport: ChannelsTransport, kept: ChannelsHeld): void {
     if (!held.has(transport)) held.set(transport, kept);
 }
 
-export function useChannels(transport: ChannelsTransport, openId: string | null): Channels {
+export function useChannels(transport: ChannelsTransport, openId: string | null, backstopMs = CHANNELS_BACKSTOP_MS): Channels {
     const [lists, setLists] = useState<Lists>(() => held.get(transport)?.lists ?? { loading: true, error: null, workspaces: [], channels: [] });
     const [agents, setAgents] = useState<AgentChoice[]>(() => held.get(transport)?.agents ?? []);
     const [histories, setHistories] = useState<Record<string, ChannelHistory>>(() => held.get(transport)?.histories ?? {});
@@ -319,7 +322,7 @@ export function useChannels(transport: ChannelsTransport, openId: string | null)
             void readLists();
             if (openRef.current) void readNew(openRef.current);
         };
-        const timer = window.setInterval(tick, CHANNELS_BACKSTOP_MS);
+        const timer = window.setInterval(tick, backstopMs);
         const onVisible = () => {
             if (!document.hidden) tick();
         };
@@ -328,7 +331,7 @@ export function useChannels(transport: ChannelsTransport, openId: string | null)
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', onVisible);
         };
-    }, [readLists, readNew]);
+    }, [readLists, readNew, backstopMs]);
 
     // What you're reading is read: the open channel's unread count (and what mentions you) goes to zero, on the server too.
     const openChannel = lists.channels.find((c) => c.id === openId);
