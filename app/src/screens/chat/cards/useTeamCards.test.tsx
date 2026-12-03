@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// The card for an agent the coordinator made reads it again every few seconds while its turn settles (adding a trigger
-// sends no frame), but only while the page is in view: hidden, it asks nothing, and reads at once when looked at again.
+// The card for an agent the coordinator made reads it again every few seconds while its turn settles, but only while
+// the page is in view: hidden, it asks nothing, and reads at once when looked at again. Settled, it reads again on the
+// frames that say what it shows moved, never on a channel's messages.
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { DEFAULT_BASE_URL, NoClick } from 'noclick';
 import type { ReactNode } from 'react';
@@ -61,12 +62,25 @@ describe('useAgentCard while its turn settles', () => {
         expect(reads).toBe(4);
     });
 
-    it('settled, reads only on a channel frame', async () => {
+    it('settled, reads only on the frames that say what it shows moved', async () => {
         renderHook(() => useAgentCard('a1', false), { wrapper });
         await wait(10 * FOLLOW_READ_MS);
         expect(reads).toBe(1);
-        await act(async () => live.deliver('platform:channel', { kind: 'channel', channel_id: 'c1' }));
-        await wait(0);
-        expect(reads).toBe(2);
+        const after = async (deliver: () => void) => {
+            await act(async () => deliver());
+            await wait(0);
+            return reads;
+        };
+        // A channel's messages, another agent's change or trigger, its own turn: nothing it shows.
+        expect(await after(() => live.deliver('platform:channel', { kind: 'message', channel_id: 'c1' }))).toBe(1);
+        expect(await after(() => live.deliver('platform:channel', { kind: 'thread', channel_id: 'c1', thread_id: 'm1' }))).toBe(1);
+        expect(await after(() => live.deliver('platform:agent', { agent_id: 'a2', change: 'definition' }))).toBe(1);
+        expect(await after(() => live.deliver('platform:agent', { agent_id: 'a1', change: 'turn' }))).toBe(1);
+        expect(await after(() => live.deliver('platform:resource', { kind: 'trigger', id: 't9', status: 'live', parent_id: 'a2' }))).toBe(1);
+        // A channel's members, settings or schedules, a workspace, the agent itself, one of its triggers.
+        expect(await after(() => live.deliver('platform:channel', { kind: 'channel', channel_id: 'c1' }))).toBe(2);
+        expect(await after(() => live.deliver('platform:channel', { kind: 'workspace', workspace_id: 'w1' }))).toBe(3);
+        expect(await after(() => live.deliver('platform:agent', { agent_id: 'a1', change: 'definition' }))).toBe(4);
+        expect(await after(() => live.deliver('platform:resource', { kind: 'trigger', id: 't1', status: null, parent_id: 'a1' }))).toBe(5);
     });
 });

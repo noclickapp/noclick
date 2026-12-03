@@ -1,8 +1,8 @@
 // What the chat's card for an agent the coordinator made reads on /v1, with the dashboard's session: the agent with
-// its own triggers and the channels it's in (with their schedules). Read again when the account's channels move (a
-// platform:channel frame) and, while `follow` is on, every few seconds the page is in view: the turn that made it goes
-// on adding triggers and channels in the calls after, and adding a trigger sends no frame. (A channel's card is
-// useChannelReply.)
+// its own triggers and the channels it's in (with their schedules). Read again when a frame says one of those moved
+// (the agent changed or paused, one of its triggers added, changed, removed or fired, a channel's members, settings or
+// schedules, a workspace), never on a channel's messages, and, while `follow` is on, every few seconds the page is in
+// view: the turn that made it goes on changing it in the calls after. (A channel's card is useChannelReply.)
 import { useCallback, useEffect, useState } from 'react';
 import { useShownInterval } from '@/lib/usePageShown';
 import type { ChannelSeat } from '@/screens/chat/cards/agentWords';
@@ -15,8 +15,9 @@ import { list, str, type JsonObject } from '@/lib/toolCalls';
 export const FOLLOW_READ_MS = 4000;
 
 
-/** `read` once, again on a channel frame and while `follow` is on and the page in view; `gone` once it answers 404. */
-function useCardRead<T>(page: string, read: () => Promise<T>, follow: boolean) {
+/** `read` once, again on the frames that say what it shows moved (`agentId`'s) and while `follow` is on and the page
+ *  in view; `gone` once it answers 404. */
+function useCardRead<T>(page: string, read: () => Promise<T>, follow: boolean, agentId: string) {
     const [view, setView] = useState<T | null>(null);
     const [gone, setGone] = useState(false);
     const load = useCallback(async () => {
@@ -27,7 +28,9 @@ function useCardRead<T>(page: string, read: () => Promise<T>, follow: boolean) {
             else console.warn(`[coordinator] reading ${page} failed:`, error);
         }
     }, [read, page]);
-    useWorkFrames('platform:channel', () => void load());
+    useWorkFrames('platform:channel', (frame) => (frame.kind === 'channel' || frame.kind === 'workspace') && void load());
+    useWorkFrames('platform:agent', (frame) => frame.agent_id === agentId && frame.change === 'definition' && void load());
+    useWorkFrames('platform:resource', (frame) => frame.kind === 'trigger' && frame.parent_id === agentId && void load());
     useEffect(() => {
         if (!gone) void load();
         // `follow` too: the turn's end reads it once more.
@@ -56,5 +59,5 @@ export function useAgentCard(agentId: string, follow: boolean) {
         );
         return { agent: read.raw as JsonObject, triggers: triggers.map((t) => t.raw as JsonObject), seats };
     }, [client, agentId]);
-    return useCardRead('the agent', read, follow);
+    return useCardRead('the agent', read, follow, agentId);
 }
