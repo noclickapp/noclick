@@ -1998,6 +1998,7 @@ opencage
 opendatasoft
 openfigi
 openlayer
+openmic
 openpolicy
 openstates
 openstatus
