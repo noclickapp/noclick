@@ -2698,6 +2698,7 @@ timeero
 timelinesai
 timelink
 timely
+timeops
 timerex
 timescaledb
 timing
@@ -2742,6 +2743,7 @@ trustlayer
 tryfundable
 turbosmtp
 turbot-pipes
+turkeysms
 turso
 twelve-data
 twilio
@@ -2821,6 +2823,7 @@ vocal-video
 voice-ai
 voiceflow
 voicegram
+voiso
 voizee
 volunteerhub
 voluum
