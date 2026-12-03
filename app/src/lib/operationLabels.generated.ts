@@ -2443,6 +2443,7 @@ smol-machines
 smoove
 sms77
 smsapi
+smsboxbe
 smsglobal
 smsmobileapi
 smtp2go
