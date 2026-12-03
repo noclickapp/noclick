@@ -1120,6 +1120,7 @@ circle
 circleback
 circleci
 citemyai
+citypay
 claid-ai
 clay
 clearblade
@@ -1167,6 +1168,7 @@ codesearch
 cody
 coinapi
 coinbase
+coingate
 coingecko
 coinmarketcal
 coinmarketcap
@@ -2978,6 +2980,7 @@ zenegy
 zeno
 zenoti
 zenrows
+zentitle2-by-nalpeiron
 zenzap
 zep
 zeplin
