@@ -2237,6 +2237,7 @@ royalmail
 rss
 rudder
 rumble
+runcrate
 rundeck
 runn
 runpod
@@ -2289,6 +2290,7 @@ sellsy
 semanticscholar
 sematext
 semrush
+semuko
 send-email
 send-pulse
 sendbird
@@ -2331,6 +2333,7 @@ shorten-rest
 shortpen
 showmojo
 showpad
+shuttle
 sidetracker
 sierra-interactive
 sigma
@@ -2383,6 +2386,7 @@ smtp2go
 smtping
 snapchat
 snapdocs
+snapdub
 sncf
 snitcher
 snowflake
