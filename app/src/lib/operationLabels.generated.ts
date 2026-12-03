@@ -2502,6 +2502,7 @@ shortimize
 shortpen
 showmojo
 showpad
+shuffll
 shuttle
 sidetracker
 sierra-interactive
