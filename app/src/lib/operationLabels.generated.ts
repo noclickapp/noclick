@@ -2804,6 +2804,7 @@ voucherify
 voxelrank
 voxo
 voyage
+vromo
 vsa-by-veryswing
 vtex
 vtiger
@@ -2892,6 +2893,7 @@ youtube
 youtube-transcript
 zadarma
 zap-post
+zapcap
 zaprite
 zapsign
 zeeg
@@ -2926,6 +2928,7 @@ zsign
 zulip
 zuora
 zvanu-parvaldnieks
+zydon
 zyte-api`.split(/\s+/)
 );
 
