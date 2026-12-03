@@ -2837,6 +2837,7 @@ zoominfo
 zsign
 zulip
 zuora
+zvanu-parvaldnieks
 zyte-api`.split(/\s+/)
 );
 
