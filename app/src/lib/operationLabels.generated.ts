@@ -2428,6 +2428,7 @@ scalepad
 scaleway-transactional-email-ca2
 scalr
 scanduro
+schedchie
 scheduleonce
 schoolmaker
 scorechain
