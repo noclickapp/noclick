@@ -2397,6 +2397,7 @@ signrequest
 signupgenius
 signwell
 simla-com
+simple-fatoora
 simple-localize
 simplero
 simplesat
