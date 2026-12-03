@@ -2490,6 +2490,7 @@ supermemory
 supernormal
 superset
 superwall
+supportiyo
 suprsend
 sure-send
 surecart
