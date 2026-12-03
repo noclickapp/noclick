@@ -2600,6 +2600,7 @@ sumup
 supabase
 supadata
 super-dispatch
+superbot
 supercast
 superdocu
 supermemory
