@@ -1075,6 +1075,7 @@ campaign-cleaner
 canada-holidays
 canopy
 canopy-connect
+cantrip
 canva
 capgo
 captino
