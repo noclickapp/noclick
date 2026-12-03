@@ -1831,6 +1831,7 @@ mailgun
 mailinator
 mailjet
 mailmodo
+mailnaptic
 mailprobe
 mailrith
 mailslurp
