@@ -1504,6 +1504,7 @@ fynk
 gainsight-customer-communities
 ganttic
 gappeo-ai
+gately
 geekbot-da51177
 geekflare
 gender-api
