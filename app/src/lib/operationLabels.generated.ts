@@ -844,6 +844,7 @@ akta
 al-quran
 alchemy
 alegra
+algebras
 algolia
 algorand-developer-portal
 aligno
