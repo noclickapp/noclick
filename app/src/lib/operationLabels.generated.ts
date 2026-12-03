@@ -2953,6 +2953,7 @@ zoho-inventory
 zoho-mail
 zoho-people
 zoho-projects
+zoho-show
 zoho-work-drive
 zoho-writer
 zonnagps
