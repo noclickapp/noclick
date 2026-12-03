@@ -2894,6 +2894,7 @@ wistia
 wix
 wiza
 wodify-core
+wokelo
 wolfram-alpha-api
 woop-social
 woovi
