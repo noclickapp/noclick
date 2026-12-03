@@ -2313,6 +2313,7 @@ scalr
 scanduro
 scheduleonce
 schoolmaker
+scorechain
 scoro
 scrape-do
 scrapecreators
