@@ -1766,6 +1766,7 @@ kick
 kieai
 kindo
 kintone
+kipin
 kisi
 kit
 kiwify
