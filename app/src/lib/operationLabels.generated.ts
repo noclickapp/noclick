@@ -1247,6 +1247,7 @@ digicert
 digistore24
 digitalnz
 digitalocean
+digitink
 directiq
 directus
 discord
