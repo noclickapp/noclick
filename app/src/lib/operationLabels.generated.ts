@@ -1067,6 +1067,7 @@ certs365
 chainaware-ai
 channeladvisor
 charla
+chart-output
 chaser
 chatbase
 chatbotkit
