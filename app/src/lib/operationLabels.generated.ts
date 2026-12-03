@@ -981,6 +981,7 @@ bold-commerce
 boldsign
 bolna
 bonsai
+bonusqr
 bonzo
 bookeo
 booking-experts
