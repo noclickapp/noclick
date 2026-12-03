@@ -1576,6 +1576,7 @@ hackernews
 hackmd
 hailey-hr
 haku
+halict
 halopsa
 handwrytten
 happy-scribe
