@@ -2655,6 +2655,7 @@ voluum
 voucherify
 voxo
 voyage
+vsa-by-veryswing
 vtex
 vtiger
 vybit-notifications
