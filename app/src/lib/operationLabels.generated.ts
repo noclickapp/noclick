@@ -1354,6 +1354,7 @@ enforcedflow
 enginemailer
 enrich-layer
 env0
+envelope
 envoke
 eodhd-apis
 epos-now
