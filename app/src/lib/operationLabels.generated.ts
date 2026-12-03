@@ -920,6 +920,7 @@ audiobookshelf
 audius-ca120385
 aura-1
 auth0
+authkey
 autocontent-api
 autotask
 avaza
