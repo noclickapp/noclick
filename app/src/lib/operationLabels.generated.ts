@@ -1006,6 +1006,7 @@ botstar
 bouncer
 bouncie
 bouncify
+bounsel
 box
 brandfetch
 brandfolder
