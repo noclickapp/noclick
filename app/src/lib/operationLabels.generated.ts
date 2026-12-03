@@ -1424,6 +1424,7 @@ fireberry
 firecrawl
 firestore
 firmable
+firmadev
 fivetran
 fixer
 fixer-io
