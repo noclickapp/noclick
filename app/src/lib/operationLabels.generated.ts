@@ -1703,6 +1703,7 @@ jira-software-server
 jiraservicemanagement
 jobadder
 jobber
+jobbooker
 jogg-ai
 join-it
 joomla
