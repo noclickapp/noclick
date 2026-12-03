@@ -2484,6 +2484,7 @@ slicktext
 sling
 slite
 small-improvements
+smart-copy
 smartemailing
 smarthr
 smartlead
