@@ -2702,6 +2702,7 @@ temporal
 temso-ai
 tenantcloud
 tentary
+tenzo
 terros
 text-request
 textcortex
