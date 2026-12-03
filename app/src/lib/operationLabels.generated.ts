@@ -1623,6 +1623,7 @@ honeybadger
 honeycomb
 hookdeck
 hospitable
+hostedsms
 hostfully
 housecall-pro
 houzz-pro
