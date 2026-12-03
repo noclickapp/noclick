@@ -2326,6 +2326,7 @@ seam
 search-api
 search1api
 sec
+secured-signing
 securitytrails
 selectpdf
 sellercloud
