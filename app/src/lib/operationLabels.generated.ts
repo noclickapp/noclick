@@ -1839,6 +1839,7 @@ leap-crm
 learnifier
 learnworlds
 leexi
+legalesign
 legalmatch
 legl
 lemlist
