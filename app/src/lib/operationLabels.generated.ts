@@ -2512,6 +2512,7 @@ text-request
 textcortex
 textline
 textmagic
+texto
 thanks-io
 the-events-calendar
 the-odds-api
