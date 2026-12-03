@@ -2649,6 +2649,7 @@ typeform
 typefully
 uberduck
 uchat
+uku
 ulama
 unifi
 unione
