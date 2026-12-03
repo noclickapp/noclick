@@ -2414,6 +2414,7 @@ sendr
 sendsafely
 sendspark
 sendx
+sensible
 senta
 sentry
 seqera
