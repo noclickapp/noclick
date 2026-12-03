@@ -2451,6 +2451,7 @@ smtping
 snapchat
 snapdocs
 snapdub
+snappr
 sncf
 snitcher
 snowflake
