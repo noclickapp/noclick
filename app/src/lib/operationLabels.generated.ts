@@ -1422,6 +1422,7 @@ fillout
 final-pos
 financial-datasets-ai
 findymail
+finmap
 finmo
 finnhub
 fireberry
