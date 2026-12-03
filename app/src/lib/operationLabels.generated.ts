@@ -2579,6 +2579,7 @@ tapfiliate
 taplio
 tave
 tavily
+taxaroo
 teable
 teachable
 teamcamp
@@ -2656,6 +2657,7 @@ trackingmore
 trackvia
 trail
 trakt
+transglot
 translate-com
 transloadit
 trekksoft
