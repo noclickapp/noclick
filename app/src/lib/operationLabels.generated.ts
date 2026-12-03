@@ -840,6 +840,7 @@ akeneo
 akismet
 akkio
 akta
+al-quran
 alchemy
 alegra
 algolia
