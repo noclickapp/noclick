@@ -2011,6 +2011,7 @@ opusclip
 oracle-field-service
 oracle-hcm
 orca-scan
+organimi
 orgo
 orq-ai
 orshot
