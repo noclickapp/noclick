@@ -1239,6 +1239,7 @@ deepimage
 deepl
 deployhq
 deputy
+design-pickle
 dev-cycle
 devin
 devto
