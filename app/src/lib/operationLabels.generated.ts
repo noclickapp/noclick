@@ -1434,6 +1434,7 @@ findymail
 finmap
 finmo
 finnhub
+finolog
 fireberry
 firecrawl
 firestore
