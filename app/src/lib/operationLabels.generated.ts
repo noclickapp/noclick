@@ -2726,6 +2726,7 @@ wachete
 waiverfile
 walcu-crm
 walletap
+walletpassbuilder
 wallsio
 wappalyzer
 wati
