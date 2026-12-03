@@ -1257,6 +1257,7 @@ datagma
 datarobot
 daylite
 dbt-cloud
+deal-run
 dealboard
 dealerai
 dealmachine
