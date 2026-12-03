@@ -2082,6 +2082,7 @@ picsart
 pidgeon
 pims
 pinata
+pinbridge
 pinecone
 pingdom
 pinterest
@@ -2090,6 +2091,7 @@ pipedrive
 pipeless
 pipeline-crm
 pitchbox
+pixelpanda
 pixxi-crm
 placetel
 planable
@@ -2132,6 +2134,7 @@ preflight
 prime-verifier
 printful
 printify
+prioritio
 prisma
 process-street
 procore
