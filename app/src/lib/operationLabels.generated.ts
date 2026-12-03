@@ -2307,6 +2307,7 @@ scrapecreators
 scrapegraph-ai
 scrapio
 screenshotbase
+scrunch
 se-ranking
 seam
 search-api
@@ -2345,6 +2346,7 @@ servicem8
 servicenow
 servicetitan
 servicetrade
+sesamy
 setmore
 sevdesk
 seven-io
@@ -2422,6 +2424,7 @@ snowflake
 snyk
 social-fetch
 socialkit
+socialrails
 socket
 softr
 solcast
