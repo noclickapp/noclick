@@ -1807,6 +1807,7 @@ lettermint
 lettr
 lev
 levitate
+lexzur
 libretranslate
 lightspeed
 limoexpress
