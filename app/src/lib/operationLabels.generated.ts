@@ -2646,6 +2646,7 @@ upstash-vector
 uptimecom
 uptimerobot
 uptivo
+upvoted
 urable
 urlscanio
 us-global-mail
