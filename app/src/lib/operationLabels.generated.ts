@@ -2649,6 +2649,7 @@ teable
 teachable
 teamcamp
 teamhood
+teamretro
 teamup
 teamup-calendar
 teamwork
