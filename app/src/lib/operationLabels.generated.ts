@@ -2411,6 +2411,7 @@ shopify
 shopvox
 shortcut
 shorten-rest
+shortimize
 shortpen
 showmojo
 showpad
