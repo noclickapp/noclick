@@ -945,6 +945,7 @@ beehiiv
 benchmark-email
 benchmark-email-classic
 benzinga
+bertoai
 bettercontact
 beyond-presence
 bfl
