@@ -2360,6 +2360,7 @@ search-api
 search1api
 sec
 secured-signing
+securilayer
 securitytrails
 selectpdf
 sellercloud
