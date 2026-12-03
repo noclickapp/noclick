@@ -2303,6 +2303,7 @@ rollbar
 rootly
 rosette-text-analytics
 rossum
+roster
 route4me
 routee
 royalmail
