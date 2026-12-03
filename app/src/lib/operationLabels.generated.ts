@@ -1247,6 +1247,7 @@ dealmachine
 dealpath
 debitura
 debounce
+debtist
 decionis
 decisionvault
 deel
