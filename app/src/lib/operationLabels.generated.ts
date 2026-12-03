@@ -1826,6 +1826,7 @@ lodasoft
 lofty
 logo-dev
 lokalise
+lone-wolf-boost
 lonescale
 looker
 loops
