@@ -1454,6 +1454,7 @@ fellow
 felt
 festival-api
 fiber
+fiddle
 fidel-api
 figma
 figranium
