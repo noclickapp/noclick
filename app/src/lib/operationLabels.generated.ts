@@ -1330,6 +1330,7 @@ doqs
 dotcms
 dots
 dovetail
+doxi
 dpd-connect
 dpd2
 dporganizer
