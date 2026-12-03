@@ -1004,6 +1004,7 @@ botmaker
 botpress
 botsonic
 botstar
+bounce-watch
 bouncer
 bouncie
 bouncify
