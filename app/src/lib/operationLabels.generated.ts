@@ -1224,6 +1224,7 @@ dealmachine
 dealpath
 debitura
 debounce
+decionis
 decisionvault
 deel
 deepgram
