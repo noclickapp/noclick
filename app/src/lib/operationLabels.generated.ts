@@ -1873,6 +1873,7 @@ magento-v2
 magic-hour
 magicblocks-1
 magicplan
+mailchannels
 mailchimp
 maildroppa
 mailercloud
