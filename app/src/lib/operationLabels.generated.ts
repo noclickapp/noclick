@@ -1983,6 +1983,7 @@ nocodb
 northflank
 northgrc
 notifiqservice
+notifly
 notion
 notra
 nozbe-teams
