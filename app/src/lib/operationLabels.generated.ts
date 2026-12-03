@@ -2578,6 +2578,7 @@ staycharted-ca2
 stibee
 stigg
 stinto
+stockpilot
 stonly
 stora
 storeinspect
