@@ -2708,6 +2708,7 @@ visma-eaccounting
 vistaly
 visualping
 visualstudio
+vobiz
 vocal-video
 voice-ai
 voiceflow
