@@ -1900,6 +1900,7 @@ manychat
 manyreach
 manyrequests
 mapbox
+maqqie
 market-brew
 marketsharp
 marketstack
@@ -2002,6 +2003,7 @@ nango
 nanonets-ocr
 nationbuilder
 navigatr
+nbold
 nebl
 neetocal
 neetodesk
@@ -2019,6 +2021,7 @@ netlify
 neutrino
 new-relic
 newie
+next-1
 nextcloud
 nextdoor
 nfusionsolutions
