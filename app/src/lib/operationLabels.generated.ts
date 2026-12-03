@@ -786,6 +786,7 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
 export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
     `10000ft
 123formbuilder
+1lookup
 1password
 2chat
 46elks
