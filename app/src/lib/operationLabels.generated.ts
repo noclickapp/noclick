@@ -2662,6 +2662,7 @@ tidely
 tidio
 tidy
 tidycal
+tiiny-host
 tik-hub
 tiktok
 tiktok-ads
