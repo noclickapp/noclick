@@ -1867,6 +1867,7 @@ manychat
 manyreach
 manyrequests
 mapbox
+market-brew
 marketsharp
 marketstack
 markup-ai
