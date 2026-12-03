@@ -888,6 +888,7 @@ apple
 appointedd
 appointio
 appsheet
+appstruct
 apptivegrid
 apptoto
 appwrite
