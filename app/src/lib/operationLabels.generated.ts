@@ -1234,6 +1234,7 @@ decionis
 decisionvault
 deel
 deepgram
+deepidv
 deepimage
 deepl
 deployhq
