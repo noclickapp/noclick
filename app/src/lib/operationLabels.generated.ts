@@ -1488,6 +1488,7 @@ gettyimages
 giantpanda
 giftbit
 giftpack-partner
+gildedbox
 giphy
 gitea
 github-rest
