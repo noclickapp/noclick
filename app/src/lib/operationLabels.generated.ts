@@ -1970,6 +1970,7 @@ ninety
 nmkr-studio
 nocodb
 northflank
+northgrc
 notifiqservice
 notion
 notra
@@ -2004,6 +2005,7 @@ openapi
 opencage
 opendatasoft
 openfigi
+openfundraise
 openlayer
 openmic
 openpolicy
