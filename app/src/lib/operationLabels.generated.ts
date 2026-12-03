@@ -2289,6 +2289,7 @@ quickbooks
 quickchart
 quickfile
 quiltt
+quip
 quipuapp
 quo
 qwary
