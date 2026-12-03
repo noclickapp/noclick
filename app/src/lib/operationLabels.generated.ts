@@ -1849,6 +1849,7 @@ maildroppa
 mailercloud
 mailerlite-classic
 mailersend
+mailgraf
 mailgun
 mailinapp
 mailinator
@@ -2761,7 +2762,9 @@ vsa-by-veryswing
 vtex
 vtiger
 vybit-notifications
+vyond
 wachete
+waitq
 waiverfile
 walcu-crm
 walletap
