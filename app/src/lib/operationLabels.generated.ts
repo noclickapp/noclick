@@ -1441,6 +1441,7 @@ formcarry
 formspark
 formstack
 formstep
+forsta-plus
 fountain
 foursquare
 fourthwall
