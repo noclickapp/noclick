@@ -2483,6 +2483,7 @@ stigg
 stinto
 stonly
 stora
+storeinspect
 storydoc
 straico
 straker-verify
