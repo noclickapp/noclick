@@ -2300,6 +2300,7 @@ rootly
 rosette-text-analytics
 rossum
 route4me
+routee
 royalmail
 rss
 rudder
