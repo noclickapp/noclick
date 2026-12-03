@@ -1396,6 +1396,7 @@ factorial
 facturadirecta
 faktoora
 fal
+famulor-ai
 faraday
 fareharbor
 farmbrite
@@ -1408,6 +1409,7 @@ fec
 feedspace
 fellow
 felt
+festival-api
 fiber
 fidel-api
 figma
@@ -2559,6 +2561,7 @@ talkable
 talkfurther
 talkjs
 talkroute
+tallergp
 tally
 tapfiliate
 taplio
@@ -2669,6 +2672,7 @@ typecast
 typeform
 typefully
 uberduck
+ubiqod-by-taqt
 uchat
 uku
 ulama
