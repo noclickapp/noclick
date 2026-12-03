@@ -1780,6 +1780,7 @@ knowledgeowl
 kobotoolbox
 kommo
 konnektivecrm
+konnexme
 kontent-ai
 koyeb
 krisp
