@@ -1221,6 +1221,7 @@ dbt-cloud
 dealboard
 dealerai
 dealmachine
+dealpath
 debitura
 debounce
 decisionvault
