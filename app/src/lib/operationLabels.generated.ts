@@ -2673,6 +2673,7 @@ verifone
 vervoe
 veryfi
 vibe
+vibrato
 video
 video-db
 videoupscaler
