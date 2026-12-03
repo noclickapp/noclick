@@ -2117,6 +2117,7 @@ peliqan
 pencil-spaces
 pennylane
 penpot
+pentroy
 people-data-labs
 perfect-venue
 perfectparser
@@ -2149,6 +2150,7 @@ pitchbox
 pixelpanda
 pixxi-crm
 placetel
+plagiarismcheckorg
 planable
 planday
 planetscale
@@ -2185,6 +2187,7 @@ powerdns
 practice-better
 precisefp
 precisely
+predictive-sales-ai
 predictleads
 preflight
 pressable
