@@ -157,7 +157,8 @@ function ChannelPaneBody({
     // the account, never a person in its space) and the people typing, never you.
     const viewer = useWorkViewer();
     const own = viewer.type === 'account';
-    const states = useAgentStates(null, { enabled: own && mentionable.some((m) => m.agentId) });
+    // The channel's space's read, Work's own: every agent in a space's channel is a member of the space.
+    const states = useAgentStates(channel.workspaceId ?? null, { enabled: own && mentionable.some((m) => m.agentId) });
     useAgentFrames();
     const typists = useChannelTypists(transport, channel.id, own ? 'account' : (viewer.id ?? ''));
     const typing = useTypingSignal(transport, channel.id);
