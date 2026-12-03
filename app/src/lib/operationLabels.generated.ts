@@ -1280,6 +1280,7 @@ deputy
 design-pickle
 dev-cycle
 devin
+devskiller
 devto
 devtune
 dex
