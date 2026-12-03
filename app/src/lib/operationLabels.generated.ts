@@ -2857,6 +2857,7 @@ visma-eaccounting
 vistaly
 visualping
 visualstudio
+vizion
 vobiz
 vocal-video
 voice-ai
