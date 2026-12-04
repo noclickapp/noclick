@@ -1299,6 +1299,7 @@ digistore24
 digitalnz
 digitalocean
 digitink
+dilisense
 directiq
 directus
 discord
@@ -2582,6 +2583,7 @@ signalwire
 signater
 signatureapi
 signedby
+signedly
 signhouse
 signify
 signpath
@@ -3089,6 +3091,7 @@ zoho-show
 zoho-work-drive
 zoho-writer
 zonnagps
+zono-support
 zoom
 zoominfo
 zsign
