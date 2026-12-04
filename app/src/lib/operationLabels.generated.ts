@@ -2450,6 +2450,7 @@ robocorp
 rocket-reach
 rocketadmin
 rocketlane
+roe-ai
 roezan-sms
 rollbar
 rootly
