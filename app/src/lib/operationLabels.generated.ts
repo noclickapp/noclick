@@ -2716,6 +2716,7 @@ sumup
 supabase
 supadata
 super-dispatch
+superblog
 superbot
 supercast
 superdocu
