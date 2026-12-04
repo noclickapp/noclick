@@ -2801,6 +2801,7 @@ tidely
 tidio
 tidy
 tidycal
+tightly
 tiiny-host
 tik-hub
 tiktok
