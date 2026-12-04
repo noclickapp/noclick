@@ -1643,6 +1643,7 @@ hevo
 hex
 hexvan
 heygen
+heyhack
 heymarket
 hiflow
 higgsfield
