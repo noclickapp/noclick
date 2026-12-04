@@ -1044,6 +1044,7 @@ browshot
 bsc-designer
 btcpay-server
 bubbles
+buckaroo-1
 buddypt
 bugbug
 bugfender
