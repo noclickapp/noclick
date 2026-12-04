@@ -2255,6 +2255,7 @@ playbook-creative
 playhead
 pledge
 ploid
+pluraai
 plus-ai
 pneumatic
 pocketsmith
