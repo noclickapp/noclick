@@ -2640,6 +2640,7 @@ spacebring
 sparkgrid-da106579
 sparrowdesk
 specstream
+spectrafm
 speechmatics
 speko
 spider
