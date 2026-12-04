@@ -1518,6 +1518,7 @@ formspark
 formstack
 formstep
 forsta-plus
+foundationx
 fountain
 foursquare
 fourthwall
