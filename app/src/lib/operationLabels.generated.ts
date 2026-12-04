@@ -1502,6 +1502,7 @@ flokzu
 flowmingo
 flowsavvy
 flowsery
+flowup
 flutterwave
 fly
 flyn
