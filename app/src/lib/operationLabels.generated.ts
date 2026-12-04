@@ -1519,6 +1519,7 @@ fraudworks
 freee
 freshsales
 freshteam
+frihet
 front
 fulcrum
 fullenrich
