@@ -2325,6 +2325,7 @@ rawg-video-games-database
 razorpay
 rbaskets
 rd-station
+readyinkai
 readytotalk
 reapit-foundations
 rebrandly
@@ -2345,6 +2346,7 @@ redreplier
 reducto
 reepay
 reepl
+referly
 referralnow
 refersion
 reflect
