@@ -2921,6 +2921,7 @@ ventrata
 vercel-ai-gateway
 verificaremails
 verifone
+verix
 vervoe
 veryfi
 veryswing-vsp
