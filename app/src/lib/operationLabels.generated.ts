@@ -2744,6 +2744,7 @@ syncmate-by-assitro
 syncro
 synthflow-ai
 systemeio
+szamlama
 table
 tableau
 taggun
