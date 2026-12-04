@@ -2527,6 +2527,7 @@ servicetitan
 servicetrade
 sesamy
 setmore
+setyl
 sevdesk
 seven-io
 sheetdb
