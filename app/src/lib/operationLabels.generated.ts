@@ -1836,6 +1836,7 @@ knowify
 knowledgeowl
 kobotoolbox
 kommo
+koncile
 konnektivecrm
 konnexme
 kontent-ai
