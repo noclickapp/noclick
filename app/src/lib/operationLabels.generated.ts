@@ -2067,6 +2067,7 @@ mycartracks
 mycase
 mycashflow
 mycrm-leads
+mydevices
 myla
 myotp-app
 namsor
