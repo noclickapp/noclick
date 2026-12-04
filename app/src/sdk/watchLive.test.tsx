@@ -5,7 +5,7 @@
 // SDK's own, at the address the token names.
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NoClick, NoClickError, type WatchMessage, type WatchOptions, type WatchStatus } from 'noclick';
+import { NoClick, NoClickError, type WatchChange, type WatchMessage, type WatchOptions, type WatchStatus } from 'noclick';
 import { WorkLiveContext, type WorkLive } from '@/sdk/live';
 import { frameOf, liveFromWatch, RETRY_OFF_MS, sdkLive, type LiveMessage, type LiveSource, type LiveStatus } from '@/sdk/watchLive';
 import { useV1 } from '@/sdk/useV1';
@@ -69,7 +69,7 @@ function fakeWatch() {
 const client = new NoClick({ apiKey: 'sk_test_made_up', baseUrl: 'https://api.noclick.test', maxRetries: 0 });
 const change = (object: string, objectId: string | null, more: Partial<Extract<WatchMessage, { type: 'change' }>> = {}): WatchMessage => ({
     type: 'change', id: `c_${Math.random()}`, at: null, object, objectId, status: null, parent: null, change: null, version: null,
-    workspaceId: null, messageId: null, threadId: null, raw: {}, ...more,
+    workspaceId: null, messageId: null, threadId: null, state: null, raw: {}, ...more,
 });
 
 /** Work's own readers of what the stream names: agents, where they stand, and one machine. */
@@ -244,7 +244,10 @@ describe('frames', () => {
         expect(at(change('channel', 'ch_1', { change: 'thread', workspaceId: 'ws_1', threadId: 'm_9' }))).toEqual(['platform:channel', { kind: 'thread', channel_id: 'ch_1', workspace_id: 'ws_1', message_id: null, thread_id: 'm_9' }]);
         expect(at(change('workspace', 'ws_1'))).toEqual(['platform:channel', { kind: 'workspace', workspace_id: 'ws_1' }]);
         expect(at(change('channel_sections', 'ws_1'))).toEqual(['platform:channel', { kind: 'sections', workspace_id: 'ws_1' }]);
-        expect(at(change('agent', 'agt_1', { change: 'wakeups' }))).toEqual(['platform:agent', { agent_id: 'agt_1', change: 'wakeups', conversation: null }]);
+        expect(at(change('agent', 'agt_1', { change: 'wakeups' }))).toEqual(['platform:agent', { agent_id: 'agt_1', change: 'wakeups', conversation: null, state: null }]);
+        // An agent's state, where the stream carried it.
+        const state = { agentId: 'agt_1', state: 'working' } as NonNullable<WatchChange['state']>;
+        expect(at(change('agent', 'agt_1', { change: 'step', state }))).toEqual(['platform:agent', { agent_id: 'agt_1', change: 'step', conversation: null, state }]);
         expect(at(change('coding_agent', null, { change: 'pause' }))).toEqual(['platform:coding_agent', { agent_id: null, change: 'pause' }]);
         expect(at(change('agent_trigger', 't-1', { status: 'active', parent: { object: 'agent', id: 'agt_1' } }))).toEqual(['platform:resource', { kind: 'trigger', id: 't-1', status: 'active', parent_id: 'agt_1', version: null }]);
         expect(at(change('workflow', 'wf_1', { version: 7 }))).toEqual(['platform:resource', { kind: 'workflow', id: 'wf_1', status: null, parent_id: null, version: 7 }]);

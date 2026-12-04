@@ -296,6 +296,22 @@ def test_odd_frames_are_skipped_or_read_safely(frame):
     assert message is None or (message.type == "change" and message.parent is None)
 
 
+def test_an_agents_change_to_the_accounts_room_carries_its_state_as_states_reads_it(api, client):
+    row = {"object": "agent_state", "agent_id": "agt_1", "name": "Support", "noclick": False, "harness": "sdk",
+           "state": "working", "conversation": "main",
+           "now": {"tool": "web_search", "kind": "tool", "line": "web_search: pricing", "since": "2026-12-02T10:00:00Z",
+                   "running": True, "label": None, "category": None, "summary": None},
+           "waiting": {"asks": 0, "held_calls": 0, "requests": 0, "total": 0},
+           "turn_started_at": "2026-12-02T09:59:00Z", "last_active_at": "2026-12-02T09:59:00Z", "failed": None,
+           "waking": None, "machine": None}
+    api.get("/v1/agents/states").respond(200, json={"object": "list", "data": [row], "read_at": "2026-12-02T10:00:01Z"})
+    carried = _watch._message({"type": "change", "id": "c_1", "object": "agent", "object_id": "agt_1",
+                               "change": "step", "state": row})
+    assert carried.state == nc.Agent.states()[0]
+    assert _watch._message({"type": "change", "id": "c_2", "object": "agent", "object_id": "agt_1"}).state is None
+    assert _watch._message({"type": "change", "id": "c_3", "object": "agent", "state": "x"}).state is None
+
+
 async def test_a_token_for_a_plain_socket_is_never_sent(monkeypatch):
     opened = []
 

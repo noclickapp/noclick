@@ -276,6 +276,40 @@ test("frames that are not JSON objects, or carry wrong types, never reach the re
   for (const message of seen) assert.ok(["ready", "change", "typing", "reset"].includes(message.type));
 });
 
+test("an agent's change to the account's room carries its state as Agent.states() reads it; any other carries none", async () => {
+  FakeSocket.opened = [];
+  const { api } = setup();
+  api.on("POST", "/v1/watch/tokens", json(TOKEN(1), { status: 201 }));
+  const row = {
+    object: "agent_state", agent_id: "agt_1", name: "Support", noclick: false, harness: "sdk", state: "working",
+    conversation: "main", now: { tool: "web_search", kind: "tool", line: "web_search: pricing", since: "2026-12-02T10:00:00Z",
+                                 running: true, label: null, category: null, summary: null },
+    waiting: { asks: 0, held_calls: 0, requests: 0, total: 0 }, turn_started_at: "2026-12-02T09:59:00Z",
+    last_active_at: "2026-12-02T09:59:00Z", failed: null, waking: null, machine: null,
+  };
+  api.on("GET", "/v1/agents/states", json({ object: "list", data: [row], read_at: "2026-12-02T10:00:01Z" }));
+  const controller = new AbortController();
+  const seen: nc.WatchMessage[] = [];
+  const run = (async () => {
+    for await (const message of nc.watch({ WebSocket: FakeSocket as unknown as typeof WebSocket, signal: controller.signal })) seen.push(message);
+  })();
+  const socket = await opened(1);
+  socket.receive({ type: "ready", resumed: false });
+  socket.receive({ type: "change", id: "c_1", at: "2026-12-02T10:00:01Z", object: "agent", object_id: "agt_1", change: "step", state: row });
+  socket.receive({ type: "change", id: "c_2", at: "2026-12-02T10:00:02Z", object: "agent", object_id: "agt_1", change: "step" });
+  socket.receive({ type: "change", id: "c_3", at: "2026-12-02T10:00:03Z", object: "agent", object_id: "agt_1", change: "step", state: "x" });
+  await tick();
+  controller.abort();
+  await run;
+  const [withState, without, odd] = seen.slice(1) as nc.WatchChange[];
+  const { raw: _carried, ...carried } = withState.state!;
+  const { raw: _read, ...read } = (await nc.Agent.states()).data[0];
+  assert.deepEqual(carried, read);
+  assert.equal(carried.now?.line, "web_search: pricing");
+  assert.equal(without.state, null);
+  assert.equal(odd.state, null, "a state that isn't an object is none");
+});
+
 test("the token is the socket's first frame, never its protocol or URL, and a browser's origin goes with the token call", async () => {
   FakeSocket.opened = [];
   const { api } = setup();

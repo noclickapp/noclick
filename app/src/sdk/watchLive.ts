@@ -123,7 +123,7 @@ const one = <T extends string>(set: ReadonlySet<T>, value: string | null): value
 
 /** The frame a message of the stream becomes, as the platform's own relay would have sent it; null for one no screen
  *  follows. A change names no conversation (an agent's `conversation` is null: any of them), and typing no name (the
- *  channel's members say whose it is). */
+ *  channel's members say whose it is). An agent's carries its state where the stream gave it. */
 export function frameOf(message: LiveMessage): Frame | null {
     if (message.type === 'reset') return ['reset', { why: 'stream' }];
     if (message.type === 'typing') {
@@ -138,7 +138,7 @@ export function frameOf(message: LiveMessage): Frame | null {
         case 'channel_sections':
             return ['platform:channel', { kind: 'sections', workspace_id: id }];
         case 'agent':
-            return id && one(AGENT_CHANGES, change) ? ['platform:agent', { agent_id: id, change, conversation: null }] : null;
+            return id && one(AGENT_CHANGES, change) ? ['platform:agent', { agent_id: id, change, conversation: null, state: message.state }] : null;
         case 'coding_agent':
             return one(CODING_CHANGES, change) ? ['platform:coding_agent', { agent_id: id, change }] : null;
         case 'usage':

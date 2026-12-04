@@ -4,7 +4,7 @@
 // behind them in case the stream lost one.
 import { createContext, createElement, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { Agent, type NoClick } from 'noclick';
-import { invalidateV1, peekV1, useV1, type V1Options, type V1State } from '@/sdk/useV1';
+import { invalidateV1, patchV1, peekV1, useV1, type V1Options, type V1State } from '@/sdk/useV1';
 import { coalesced, type Coalesced } from '@/screens/console/hooks/liveReads';
 import { COORDINATOR_AGENT } from '../coordinatorAgent';
 import { AgentRolesContext } from '@/screens/channels/avatars';
@@ -79,24 +79,41 @@ function unfollowStates(): void {
     }
 }
 
-/** Reads where agents stand again when the backend says something moved (`STATES_GAP_MS` apart at most, however many
- *  frames come): any agent's turn or step, a coding agent's place, a pause, or an agent's definition (renamed, say:
- *  the agents themselves are read again too, and so are they when a space they work in changes, for its people's
- *  pages). */
+/** Puts an agent's state, as its frame carried it, in each read of where agents stand that lists the agent. */
+function patchAgentState(client: NoClick, state: AgentState): void {
+    patchV1<AgentState[]>(client, STATES_KEY, (rows) => {
+        const at = rows.findIndex((row) => row.agentId === state.agentId);
+        if (at < 0) return rows;
+        const patched = [...rows];
+        patched[at] = state;
+        return patched;
+    });
+}
+
+/** Keeps where agents stand current as the backend says something moved: an agent's frame that carries its state
+ *  patches that agent's row; any other move reads them all again (`STATES_GAP_MS` apart at most, however many frames
+ *  come): a frame without one, an agent made, changed or deleted (the agents themselves are read again too, and so are
+ *  they when a space they work in changes, for its people's pages), a coding agent's place or pause. */
 export function useAgentFrames(): void {
     const live = useWorkLive();
+    const client = useWorkClient();
     useEffect(() => {
         const states = followStates();
         const offs = [
             live.on('platform:agent', (frame) => {
-                states.kick();
+                if (frame.state) patchAgentState(client, frame.state);
+                // A definition may add an agent to a list, or take one off it.
+                if (!frame.state || frame.change === 'definition') states.kick();
                 if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
             }),
             live.on('platform:channel', (frame) => {
-                if (frame.kind === 'workspace') invalidateV1(AGENTS_KEY);
+                if (frame.kind !== 'workspace') return;
+                invalidateV1(AGENTS_KEY);
+                states.kick();
             }),
             live.on('platform:coding_agent', (frame) => {
-                states.kick();
+                // A coding agent's turn is an agent's turn too, whose own frame says where it stands.
+                if (frame.change !== 'turn') states.kick();
                 if (frame.change === 'definition') invalidateV1(AGENTS_KEY);
             }),
         ];
@@ -104,7 +121,7 @@ export function useAgentFrames(): void {
             offs.forEach((off) => off());
             unfollowStates();
         };
-    }, [live]);
+    }, [live, client]);
 }
 
 /** Each agent's face as Work draws it everywhere, seated as a channel seats it (`seatMembers`): the letters that tell

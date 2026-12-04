@@ -44,11 +44,14 @@ const caches = new WeakMap<object, Map<string, Entry>>();
 const revalidators = new Map<string, Set<() => void>>();
 /** A cache's reads: the one under way for each key, which a view asking meanwhile shares, and the newest begun (or set
  *  by `mutate`), the only one whose result is kept: a read begun before a write or a local change never lands over what
- *  came after it, in the cache or in a view. */
+ *  came after it, in the cache or in a view. `patches`: those `patchV1` made while a key's read was under way, which
+ *  its result takes too. */
 interface Reads {
     under: Map<string, Promise<unknown>>;
     newest: Map<string, Promise<unknown>>;
+    patches: Map<string, Patch[]>;
 }
+type Patch = (data: unknown) => unknown;
 const readsByCache = new WeakMap<object, Reads>();
 const allReads = new Set<Reads>();
 // Made on first read: Workers refuse an AbortController made at module scope.
@@ -64,7 +67,7 @@ function cacheFor(scope: object): Map<string, Entry> {
 function readsOf(cache: Map<string, Entry>): Reads {
     let reads = readsByCache.get(cache);
     if (!reads) {
-        readsByCache.set(cache, (reads = { under: new Map(), newest: new Map() }));
+        readsByCache.set(cache, (reads = { under: new Map(), newest: new Map(), patches: new Map() }));
         allReads.add(reads);
     }
     return reads;
@@ -132,6 +135,8 @@ interface Keeping {
 const keepings = new WeakMap<object, Keeping>();
 /** Views of a client showing nothing yet, by key: each takes a kept value that arrives after it drew. */
 const waiting = new WeakMap<object, Map<string, Set<() => void>>>();
+/** Views of a client by key: each draws what a patch (`patchV1`) put in the cache. */
+const patchedViews = new WeakMap<object, Map<string, Set<() => void>>>();
 
 /** Plain data, as IndexedDB clones it, within a bound on its size. */
 function plain(value: unknown, budget = { left: 100_000 }): boolean {
@@ -238,9 +243,15 @@ export function useFollowed(client: object): boolean {
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
-/** Begins a read of `key`, the newest from now: its result goes into the cache unless a newer one began meanwhile. */
+/** Begins a read of `key`, the newest from now: its result goes into the cache unless a newer one began meanwhile. What
+ *  was patched before it began it reads; what's patched while it's under way is applied to what it returns. */
 function begin<T>(client: object, reads: Reads, key: string, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
-    const read = fn(neverAborted());
+    reads.patches.delete(key);
+    const read: Promise<T> = fn(neverAborted()).then((data) => {
+        const later = reads.patches.get(key) ?? [];
+        if (reads.newest.get(key) === read) reads.patches.delete(key);
+        return later.reduce<unknown>((value, patch) => patch(value), data) as T;
+    });
     reads.under.set(key, read);
     reads.newest.set(key, read);
     const done = () => void (reads.under.get(key) === read && reads.under.delete(key));
@@ -311,9 +322,10 @@ let due: Set<() => void> | null = null;
 /** Revalidate every mounted read whose key starts with `prefix` (call after a successful write). A read still under
  *  way began before the write: none is shared or kept after it. */
 export function invalidateV1(prefix: string): void {
-    for (const { under, newest } of allReads) {
+    for (const { under, newest, patches } of allReads) {
         for (const key of [...under.keys()]) if (key.startsWith(prefix)) under.delete(key);
         for (const key of [...newest.keys()]) if (key.startsWith(prefix)) newest.delete(key);
+        for (const key of [...patches.keys()]) if (key.startsWith(prefix)) patches.delete(key);
     }
     if (!due) {
         const run = (due = new Set());
@@ -323,6 +335,25 @@ export function invalidateV1(prefix: string): void {
         });
     }
     for (const [key, set] of revalidators) if (key.startsWith(prefix)) set.forEach((fn) => due!.add(fn));
+}
+
+/** Changes what `client`'s reads whose key starts with `prefix` hold, without reading them again (what a frame said one
+ *  is now): `patch` answers a key's value changed, or the very value it was given where it doesn't apply. The views
+ *  showing a key draw it at once, and a read of it under way lands with it applied. */
+export function patchV1<T>(client: object, prefix: string, patch: (data: T) => T): void {
+    const cache = cacheFor(client);
+    const reads = readsOf(cache);
+    for (const key of new Set([...cache.keys(), ...reads.under.keys()])) {
+        if (!key.startsWith(prefix)) continue;
+        if (reads.under.has(key)) reads.patches.set(key, [...(reads.patches.get(key) ?? []), patch as Patch]);
+        const entry = cache.get(key);
+        if (!entry) continue;
+        const data = patch(entry.data as T);
+        if (data === entry.data) continue;
+        cache.set(key, { data, at: entry.at });
+        saveSoon(client);
+        patchedViews.get(client)?.get(key)?.forEach((show) => show());
+    }
 }
 
 export function useV1<T>(key: string | null, fn: (signal: AbortSignal) => Promise<T>, options: V1Options = {}): V1State<T> {
@@ -394,6 +425,12 @@ export function useV1<T>(key: string | null, fn: (signal: AbortSignal) => Promis
         if (!takers) held.set(key, (takers = new Set()));
         const take = () => setState((s) => (s.key === key && s.data === undefined ? { ...s, data: cache.get(key)?.data as T | undefined } : s));
         takers.add(take);
+        let views = patchedViews.get(client);
+        if (!views) patchedViews.set(client, (views = new Map()));
+        let showing = views.get(key);
+        if (!showing) views.set(key, (showing = new Set()));
+        const show = () => setState((s) => (s.key === key ? { ...s, data: cache.get(key)?.data as T | undefined } : s));
+        showing.add(show);
         const timer = every
             ? window.setInterval(() => {
                   if (!document.hidden) void read(true);
@@ -406,6 +443,8 @@ export function useV1<T>(key: string | null, fn: (signal: AbortSignal) => Promis
             if (!set!.size) revalidators.delete(key);
             takers!.delete(take);
             if (!takers!.size) held!.delete(key);
+            showing!.delete(show);
+            if (!showing!.size) views!.delete(key);
             if (timer !== undefined) window.clearInterval(timer);
         };
     }, [active, key, read, every, client, cache]);

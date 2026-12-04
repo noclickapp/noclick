@@ -1,7 +1,9 @@
-// The platform's frames a screen follows (src/sdk/live.ts): each says what moved in the account, never what it is now,
-// so the screen reads that again through the platform client.
+// The platform's frames a screen follows (src/sdk/live.ts): each says what moved in the account, never what it is now
+// (but an agent's state, where its frame carries it), so the screen reads that again through the platform client.
+import type { AgentStateRow } from 'noclick';
 
-/** One of the account's agents moved: the pages listing agents read their states again. */
+/** One of the account's agents moved: the pages listing agents patch its state from the frame, or read their states
+ *  again when it carries none. */
 export interface PlatformAgentEvent {
     agent_id: string;
     /** turn: a turn of its started, moved on (waiting on a person included) or settled; step: it reported a tool call;
@@ -13,6 +15,8 @@ export interface PlatformAgentEvent {
     /** The conversation a tool_servers or wakeups change is about, and a turn's, when it is one of the account's own
      *  threads. */
     conversation?: string | null;
+    /** Its state as `Agent.states()` reads it, when the frame carries it (the account's own, about a live agent). */
+    state?: AgentStateRow | null;
 }
 
 /** Something in the account's own channels moved (a message posted, its reactions, a channel's members or settings, a

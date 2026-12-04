@@ -7,7 +7,8 @@
             refresh_all()
 
 A change names an object (as its read's ``object`` says it: ``deployment``, ``channel``, ``agent``, ...) and its
-id, never its data: read it again. It is not the event log (``noclick.Event``, webhooks), which records what
+id, never its data: read it again. The one exception: an agent's change to the account's own room carries the agent's
+``state``, as ``Agent.states()`` reads it. It is not the event log (``noclick.Event``, webhooks), which records what
 happened, with data, for 30 days and delivers each event at least once. A change is a hint, delivered at most once:
 re-read everything you show on ``reset``, on a ``ready`` that didn't resume (the first one too, for anything you read
 before it), and on a slow timer of your own if you must never be stale.
@@ -34,6 +35,7 @@ from ._client import Client, resolve_client
 from ._object import parse_time
 from ._scope import AMBIENT
 from ._sync import synced
+from .agent_conversations import AgentStateRow
 from .exceptions import Error
 
 # The room's close codes: renew (lifetime reached: reconnect), refused (the token, or access), too many connections.
@@ -136,6 +138,10 @@ class WatchChange:
     workspace_id: Optional[str] = None
     message_id: Optional[str] = None
     thread_id: Optional[str] = None
+    #: An agent's state on an ``agent`` change to the account's own room (the account's keys, or its owner signed in;
+    #: never a key acting for a user): its row as ``Agent.states()`` reads it, so a list of agents updates that one
+    #: without reading them all again. None on any other change, and on one whose state couldn't be sent.
+    state: Optional[AgentStateRow] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
     type: str = "change"
 
@@ -182,7 +188,9 @@ def _message(raw: Any) -> Optional[WatchMessage]:
             object_id=raw.get("object_id"), status=raw.get("status"),
             parent=dict(parent) if isinstance(parent, dict) else None, change=raw.get("change"),
             version=raw.get("version"), workspace_id=raw.get("workspace_id"), message_id=raw.get("message_id"),
-            thread_id=raw.get("thread_id"), raw=raw)
+            thread_id=raw.get("thread_id"),
+            state=AgentStateRow._from(raw["state"]) if isinstance(raw.get("state"), dict) and raw["state"] else None,
+            raw=raw)
     return None
 
 

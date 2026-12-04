@@ -7,8 +7,9 @@
  *     }
  *
  * A change names an object (as its read's `object` says it: `deployment`, `channel`, `agent`, ...) and its id, never
- * its data: read it again. It is not the event log (`Event`, webhooks), which records what happened, with data, for
- * 30 days and delivers each event at least once. A change is a hint, delivered at most once: re-read everything you
+ * its data: read it again. The one exception: an agent's change to the account's own room carries the agent's `state`,
+ * as `Agent.states()` reads it. It is not the event log (`Event`, webhooks), which records what happened, with data,
+ * for 30 days and delivers each event at least once. A change is a hint, delivered at most once: re-read everything you
  * show on `reset`, on a `ready` that didn't resume (your first one too, for anything you read before it), and on a
  * slow timer of your own if you must never be stale.
  *
@@ -17,6 +18,8 @@
  * (it asks for the token there, then opens the socket itself), or a `token` function that asks your server for one.
  */
 
+import { toAgentStateRow } from "./agentConversations.ts";
+import type { AgentStateRow } from "./agentConversations.ts";
 import { resolveClient } from "./client.ts";
 import type { NoClick } from "./client.ts";
 import { NoClickError } from "./errors.ts";
@@ -66,6 +69,12 @@ export interface WatchChange {
   workspaceId: string | null;
   messageId: string | null;
   threadId: string | null;
+  /**
+   * An agent's state on an `agent` change to the account's own room (the account's keys, or its owner signed in; never
+   * a key acting for a user): its row as `Agent.states()` reads it, so a list of agents updates that one without
+   * reading them all again. Null on any other change, and on one whose state couldn't be sent.
+   */
+  state: AgentStateRow | null;
   raw: JsonObject;
 }
 
@@ -200,7 +209,8 @@ function toMessage(raw: JsonObject): WatchMessage | null {
         objectId: str(raw.object_id), status: str(raw.status),
         parent: parent && str(parent.object) && str(parent.id) ? { object: str(parent.object)!, id: str(parent.id)! } : null,
         change: str(raw.change), version: num(raw.version), workspaceId: str(raw.workspace_id),
-        messageId: str(raw.message_id), threadId: str(raw.thread_id), raw,
+        messageId: str(raw.message_id), threadId: str(raw.thread_id),
+        state: Object.keys(asObject(raw.state)).length ? toAgentStateRow(asObject(raw.state)) : null, raw,
       };
     }
     default:

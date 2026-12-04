@@ -335,32 +335,31 @@ export interface AgentStates {
 export function toAgentStates(value: unknown): AgentStates {
   const raw = asObject(value);
   const rows = Array.isArray(raw.data) ? (raw.data as JsonObject[]) : [];
+  return { data: rows.map(toAgentStateRow), readAt: parseTime(raw.read_at), raw };
+}
+
+/** @internal */
+export function toAgentStateRow(row: JsonObject): AgentStateRow {
+  const now = row.now ? asObject(row.now) : null;
+  const waiting = asObject(row.waiting);
+  const failed = row.failed ? asObject(row.failed) : null;
+  const waking = row.waking ? asObject(row.waking) : null;
+  const machine = row.machine ? asObject(row.machine) : null;
   return {
-    data: rows.map((row) => {
-      const now = row.now ? asObject(row.now) : null;
-      const waiting = asObject(row.waiting);
-      const failed = row.failed ? asObject(row.failed) : null;
-      const waking = row.waking ? asObject(row.waking) : null;
-      const machine = row.machine ? asObject(row.machine) : null;
-      return {
-        agentId: String(row.agent_id), name: String(row.name ?? ""), harness: row.harness as HarnessName,
-        state: (str(row.state) ?? "idle") as AgentState, conversation: str(row.conversation),
-        now: now && { tool: String(now.tool ?? ""), kind: (str(now.kind) ?? "tool") as AgentNow["kind"],
-                      line: String(now.line ?? ""), since: parseTime(now.since), running: now.running !== false,
-                      label: str(now.label), category: str(now.category) as StepCategory | null,
-                      summary: str(now.summary) },
-        waiting: { asks: num(waiting.asks) ?? 0, heldCalls: num(waiting.held_calls) ?? 0,
-                   requests: num(waiting.requests) ?? 0, total: num(waiting.total) ?? 0 },
-        turnStartedAt: parseTime(row.turn_started_at), lastActiveAt: parseTime(row.last_active_at),
-        failed: failed && { message: String(failed.message ?? ""), at: parseTime(failed.at) },
-        waking: waking && { at: parseTime(waking.at), why: String(waking.why ?? "") },
-        machine: machine && { id: String(machine.id ?? ""), name: String(machine.name ?? ""),
-                              lastSeenAt: parseTime(machine.last_seen_at), givesUpAt: parseTime(machine.gives_up_at) },
-        raw: row,
-      };
-    }),
-    readAt: parseTime(raw.read_at),
-    raw,
+    agentId: String(row.agent_id), name: String(row.name ?? ""), harness: row.harness as HarnessName,
+    state: (str(row.state) ?? "idle") as AgentState, conversation: str(row.conversation),
+    now: now && { tool: String(now.tool ?? ""), kind: (str(now.kind) ?? "tool") as AgentNow["kind"],
+                  line: String(now.line ?? ""), since: parseTime(now.since), running: now.running !== false,
+                  label: str(now.label), category: str(now.category) as StepCategory | null,
+                  summary: str(now.summary) },
+    waiting: { asks: num(waiting.asks) ?? 0, heldCalls: num(waiting.held_calls) ?? 0,
+               requests: num(waiting.requests) ?? 0, total: num(waiting.total) ?? 0 },
+    turnStartedAt: parseTime(row.turn_started_at), lastActiveAt: parseTime(row.last_active_at),
+    failed: failed && { message: String(failed.message ?? ""), at: parseTime(failed.at) },
+    waking: waking && { at: parseTime(waking.at), why: String(waking.why ?? "") },
+    machine: machine && { id: String(machine.id ?? ""), name: String(machine.name ?? ""),
+                          lastSeenAt: parseTime(machine.last_seen_at), givesUpAt: parseTime(machine.gives_up_at) },
+    raw: row,
   };
 }
 
