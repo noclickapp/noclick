@@ -843,6 +843,7 @@ akismet
 akkio
 akta
 al-quran
+alai
 alchemy
 alegra
 algebras
