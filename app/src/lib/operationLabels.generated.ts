@@ -2160,6 +2160,7 @@ opsgenie
 opusclip
 oracle-field-service
 oracle-hcm
+oracle-primavera-cloud
 orca-scan
 orderingco
 organimi
