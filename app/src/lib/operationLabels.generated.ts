@@ -1824,6 +1824,7 @@ konnektivecrm
 konnexme
 kontent-ai
 koyeb
+kraaft
 krisp
 kubernetes
 kucoin-futures
