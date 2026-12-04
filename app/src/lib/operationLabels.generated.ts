@@ -2496,6 +2496,7 @@ sapling-ai
 saucelabs
 savvycal
 scale-ai
+scalelist
 scalepad
 scaleway-transactional-email-ca2
 scalr
