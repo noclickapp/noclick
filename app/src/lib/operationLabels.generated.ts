@@ -2261,6 +2261,7 @@ printful
 printify
 prioritio
 prisma
+prismeai
 process-street
 procore
 productboard
