@@ -1509,6 +1509,7 @@ fondaro
 forager
 force24
 forcemanager
+foreplay
 forgejo
 formaloo
 formbricks
