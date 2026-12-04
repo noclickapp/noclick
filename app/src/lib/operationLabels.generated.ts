@@ -2631,6 +2631,7 @@ smsglobal
 smsmobileapi
 smtp2go
 smtping
+snackmagic
 snapchat
 snapdocs
 snapdub
