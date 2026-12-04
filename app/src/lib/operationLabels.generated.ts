@@ -2472,6 +2472,7 @@ runpod
 runscope
 runsignup
 safetyculture
+safina-ai
 safsira
 sailpoint
 sakari-sms
