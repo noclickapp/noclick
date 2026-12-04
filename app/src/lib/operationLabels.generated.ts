@@ -2914,6 +2914,7 @@ video-db
 videoupscaler
 vimeo
 viral-loops
+viralnote
 virtualbadgeio
 virtualsms
 virtuous-crm
