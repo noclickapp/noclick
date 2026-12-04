@@ -2633,6 +2633,7 @@ smartemailing
 smarthr
 smartlead
 smartling
+smartlook
 smartproxy
 smartroutes
 smartsheet
