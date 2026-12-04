@@ -1885,6 +1885,7 @@ leap
 leap-crm
 learnifier
 learnworlds
+lecom
 ledgerbox
 leexi
 legalesign
