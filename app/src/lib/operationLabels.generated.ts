@@ -2619,6 +2619,7 @@ simpro
 singlestore
 sintegrum
 sirv
+sitefotos
 skribble
 skuio
 skuvault
