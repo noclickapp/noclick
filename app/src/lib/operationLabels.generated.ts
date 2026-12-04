@@ -2931,6 +2931,7 @@ video
 video-db
 videoupscaler
 vimeo
+vindaris
 viral-loops
 viralnote
 virtualbadgeio
