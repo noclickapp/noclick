@@ -2924,6 +2924,7 @@ verifone
 verix
 vervoe
 veryfi
+veryswing-vse
 veryswing-vsp
 vibe
 vibrato
