@@ -1320,6 +1320,7 @@ docraptor
 docsautomator
 docsbot-ai
 docspell
+doctly
 docugenerate
 documenso
 docupilot
@@ -2873,6 +2874,7 @@ us-global-mail
 uscreen
 user-intuition-ai-voice-surveys
 userback
+userclouds
 usersnap
 usertour
 v0
@@ -2894,6 +2896,7 @@ verificaremails
 verifone
 vervoe
 veryfi
+veryswing-vsp
 vibe
 vibrato
 video
@@ -2969,6 +2972,7 @@ whatsable-ca185063
 whatsapp
 wheelbase
 when-i-work
+whispir
 whitelabelcro
 whitepages
 whoisfreaks
