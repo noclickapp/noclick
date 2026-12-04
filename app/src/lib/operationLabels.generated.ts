@@ -1820,6 +1820,7 @@ kieai
 kindo
 kintone
 kipin
+kippsai
 kisi
 kit
 kiwify
