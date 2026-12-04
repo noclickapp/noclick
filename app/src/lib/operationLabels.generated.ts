@@ -2602,6 +2602,7 @@ smoove
 sms77
 smsapi
 smsboxbe
+smseagle
 smsglobal
 smsmobileapi
 smtp2go
