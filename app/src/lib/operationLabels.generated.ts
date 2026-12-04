@@ -2988,6 +2988,7 @@ walletap
 walletpassbuilder
 wallsio
 wappalyzer
+warmy
 wati
 wayfront
 wbiztool
