@@ -1542,6 +1542,7 @@ funnelchat
 funnelcockpit
 funtranslations
 fuseai
+fusion-signage
 futureagi
 fuxux
 fxapis
@@ -1639,6 +1640,7 @@ gusto
 habitify
 hackernews
 hackmd
+hagbard
 hailey-hr
 haku
 halict
@@ -1737,6 +1739,7 @@ inmobalia-crm
 inmobile-sms-gateway
 insightly
 inspect-point
+instabase-ca229197
 instafillai
 instagram
 instamojo
@@ -3038,6 +3041,7 @@ youtrust
 youtube
 youtube-transcript
 zadarma
+zanke-ai
 zap-post
 zapcap
 zaprite
