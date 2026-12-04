@@ -1328,6 +1328,7 @@ docupilot
 docuseal
 docusign
 docusnap365
+docxtract
 dodo
 doit
 dokploy
