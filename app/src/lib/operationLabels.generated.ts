@@ -1484,6 +1484,7 @@ finmap
 finmo
 finnhub
 finolog
+finseo
 fireberry
 firecrawl
 firestore
