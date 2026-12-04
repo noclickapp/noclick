@@ -1943,6 +1943,7 @@ magento-v2
 magic-hour
 magicblocks-1
 magicplan
+mailazy
 mailchannels
 mailchimp
 maildroppa
