@@ -2204,6 +2204,7 @@ paypro
 paystack
 pdfco
 pdfgine
+pdfik
 pdfless
 pdfops
 pdq-connect
