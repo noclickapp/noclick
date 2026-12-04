@@ -2430,6 +2430,7 @@ retell-ai
 reteno
 retiva
 returnista
+revdesk
 review-wolf
 reviewflowz
 reviewwheel
