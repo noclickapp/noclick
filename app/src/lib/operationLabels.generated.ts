@@ -2015,6 +2015,7 @@ minelead
 minerstat
 mineskin
 minimax
+mip
 mirakl
 miro
 missedcalls-help
