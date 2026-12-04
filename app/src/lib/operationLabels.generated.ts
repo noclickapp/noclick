@@ -1517,6 +1517,7 @@ forsta-plus
 fountain
 foursquare
 fourthwall
+foxentry
 foxmanager
 frame-io-v4
 fraudworks
