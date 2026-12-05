@@ -1664,6 +1664,7 @@ habitify
 hackernews
 hackmd
 hagbard
+hail
 hailey-hr
 haku
 halict
