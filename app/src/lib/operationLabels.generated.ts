@@ -2125,6 +2125,7 @@ ninety
 nitro-sign
 nmkr-studio
 nocodb
+northbeam
 northflank
 northgrc
 notifiqservice
