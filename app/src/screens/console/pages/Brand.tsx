@@ -112,8 +112,11 @@ const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 /** The providers an app can be brought for (`brand/service.OAUTH_APP_PROVIDERS`), as people write them. */
 const PROVIDER_NAMES: Record<string, string> = {
-    asana: 'Asana', box: 'Box', clickup: 'ClickUp', gitlab: 'GitLab', google: 'Google', intercom: 'Intercom', klaviyo: 'Klaviyo',
-    monday: 'monday.com', pagerduty: 'PagerDuty', pipedrive: 'Pipedrive', slack: 'Slack', webflow: 'Webflow', zoom: 'Zoom',
+    airtable: 'Airtable', asana: 'Asana', atlassian: 'Atlassian', box: 'Box', clickup: 'ClickUp', cloudflare: 'Cloudflare',
+    github: 'GitHub', gitlab: 'GitLab', google: 'Google', intercom: 'Intercom', klaviyo: 'Klaviyo', linear: 'Linear',
+    linkedin: 'LinkedIn', mailchimp: 'Mailchimp', microsoft: 'Microsoft', monday: 'monday.com', notion: 'Notion',
+    pagerduty: 'PagerDuty', pipedrive: 'Pipedrive', salesforce: 'Salesforce', slack: 'Slack', stripe: 'Stripe',
+    tiktok: 'TikTok', twitter: 'X', webflow: 'Webflow', wordpress: 'WordPress.com', zoom: 'Zoom',
 };
 const providerName = (provider: string) => PROVIDER_NAMES[provider] ?? provider;
 

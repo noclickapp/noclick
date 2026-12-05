@@ -488,8 +488,16 @@ const INTEGRATION_OPERATIONS: Record<string, string[]> = {
 const GOOGLE_OAUTH_SECRET_ID = fixtureId(7, 112_004);
 
 /** `brand/service.OAUTH_APP_PROVIDERS`, each with the redirect URI its app registers. */
-const OAUTH_APP_PROVIDERS = ['asana', 'box', 'clickup', 'gitlab', 'google', 'intercom', 'klaviyo', 'monday', 'pagerduty', 'pipedrive', 'slack', 'webflow', 'zoom'];
-const OAUTH_REDIRECT_URLS = Object.fromEntries(OAUTH_APP_PROVIDERS.map((p) => [p, `https://noclick.com/api/auth/${p}/callback`]));
+const OAUTH_APP_PROVIDERS = [
+    'airtable', 'asana', 'atlassian', 'box', 'clickup', 'cloudflare', 'github', 'gitlab', 'google', 'intercom', 'klaviyo', 'linear',
+    'linkedin', 'mailchimp', 'microsoft', 'monday', 'notion', 'pagerduty', 'pipedrive', 'salesforce', 'slack', 'stripe',
+    'tiktok', 'twitter', 'webflow', 'wordpress', 'zoom',
+];
+// X's sign-in pages sit under its own name, not the provider's.
+const SIGN_IN_PATHS: Record<string, string> = { twitter: 'x' };
+const OAUTH_REDIRECT_URLS = Object.fromEntries(
+    OAUTH_APP_PROVIDERS.map((p) => [p, `https://noclick.com/api/auth/${SIGN_IN_PATHS[p] ?? p}/callback`])
+);
 
 export const CUSTOM_BRAND = {
     object: 'brand',
