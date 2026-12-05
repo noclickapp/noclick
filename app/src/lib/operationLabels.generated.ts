@@ -2215,6 +2215,7 @@ onesignal
 onlyoffice-docspace
 opal
 open-hands
+open-router
 open-sea
 openalex
 openapi
@@ -2839,6 +2840,7 @@ sure-send
 surecart
 surevoip
 surf
+surrealdb
 surveylab
 surveymethods
 surveyrock
