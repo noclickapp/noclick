@@ -817,6 +817,7 @@ addresszen
 adobe-acrobat-sign
 adobe-analytics
 adobe-campaign
+adoxx
 adyen
 adyntel
 affinda
