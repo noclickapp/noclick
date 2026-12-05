@@ -2844,6 +2844,7 @@ swaggerhub
 swarmsyncai
 sweap
 swidoc
+swiftfox
 swit
 sympla
 synap
