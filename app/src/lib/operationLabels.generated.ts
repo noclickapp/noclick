@@ -2328,6 +2328,7 @@ playbook-creative
 playhead
 pledge
 ploid
+plot
 pluraai
 plus-ai
 pluspoint
