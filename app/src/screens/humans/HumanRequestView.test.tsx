@@ -3,7 +3,7 @@
 // preview of it, which renders the same page contained and never submits.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { answerFromFields, answerSummary, HumanRequestView, type HumanRequestContent } from '@/screens/humans/HumanRequestView';
+import { answerFromFields, answerSummary, DEFAULT_BRAND, HumanRequestView, Shell, type HumanRequestContent } from '@/screens/humans/HumanRequestView';
 
 afterEach(cleanup);
 
@@ -136,6 +136,15 @@ describe('HumanRequestView', () => {
         render(<HumanRequestView request={{ ...handOff, handoff: { ...handOff.handoff!, emailed_to: 'ada@customer.example' } }}
                                  brand={BRAND} onReply={onReply} />);
         expect(screen.getByText('Your replies are emailed to ada@customer.example.')).toBeTruthy();
+    });
+
+    it("wears NoClick's mark on NoClick's own page alone: a brand without a logo goes by its name", () => {
+        const { container } = render(<Shell brand={BRAND}><p>Q</p></Shell>);
+        expect(screen.getByText('Acme Travel')).toBeTruthy();
+        expect(container.querySelector('img')).toBeNull();
+        cleanup();
+        const ours = render(<Shell brand={DEFAULT_BRAND}><p>Q</p></Shell>);
+        expect(ours.container.querySelector('img')?.getAttribute('src')).toBe('/logo.svg');
     });
 
     it('maps what was submitted to the answer body', () => {

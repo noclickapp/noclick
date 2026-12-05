@@ -28,7 +28,7 @@ class Brand:
     raw: Dict[str, Any] = dc_field(repr=False)
     # True while nothing is set (the defaults are shown).
     is_default: bool = False
-    # The host your approval, question and hand-off pages are served from; None: NoClick's.
+    # The host your approval, question, hand-off and connect pages are served from; None: NoClick's.
     domain: Optional[str] = None
     oauth_apps: Dict[str, str] = dc_field(default_factory=dict)
     oauth_redirect_urls: Dict[str, str] = dc_field(default_factory=dict)
@@ -99,12 +99,12 @@ class Brand:
         ``noclick.InvalidRequest`` naming those it can.
 
         ``domain`` (a ``Domain`` your account holds, or its name, such as ``connect.acme.com``)
-        serves the approval, question and hand-off pages NoClick shows your users from your own
-        host, and the emails that bring people there link to it and name only your brand (they come
-        from NoClick's address under ``email_from_name``; connect links stay on NoClick's host for
-        now). A bought domain gets its CNAME at once; a connected one lists the records to add in
-        its ``records``: the CNAME, and a TXT that proves the name is yours. The domain's
-        ``serves`` then includes ``brand``. ``None`` moves the pages back to NoClick's host.
+        serves the approval, question, hand-off and connect pages NoClick shows your users from
+        your own host, and the emails and connect links that bring people there link to it and name
+        only your brand (the emails come from NoClick's address under ``email_from_name``). A bought
+        domain gets its CNAME at once; a connected one lists the records to add in its ``records``:
+        the CNAME, and a TXT that proves the name is yours. The domain's ``serves`` then includes
+        ``brand``. ``None`` moves the pages back to NoClick's host.
 
         Returns:
             The saved brand, with ``color`` lowercased and ``is_default`` ``False``. A field you left out is now empty.

@@ -20,9 +20,9 @@ export interface BrandFields {
   emailFromName?: string | null;
   /**
    * A domain your account holds (a `Domain` or its name, like `connect.acme.com`) that serves the
-   * approval, question and hand-off pages NoClick shows your users, and that the emails bringing them
-   * there link to (they come from NoClick's address under `emailFromName`; connect links stay on
-   * NoClick's host for now). A bought domain gets its CNAME at once; a connected one lists the records
+   * approval, question, hand-off and connect pages NoClick shows your users, and that the emails and
+   * connect links bringing them there link to (the emails come from NoClick's address under
+   * `emailFromName`). A bought domain gets its CNAME at once; a connected one lists the records
    * to add in its `records`: the CNAME, and a TXT that proves the name is yours. The domain's
    * `serves` then includes `brand`. `null` moves the pages back to NoClick's host.
    */
@@ -47,7 +47,7 @@ export class Brand {
   readonly emailFromName: string | null;
   /** True while nothing is set (the defaults are shown). */
   readonly isDefault: boolean;
-  /** The host your approval, question and hand-off pages are served from; null: NoClick's. */
+  /** The host your approval, question, hand-off and connect pages are served from; null: NoClick's. */
   readonly domain: string | null;
   /** Your own OAuth app per provider, as `{ provider: secret id }`. */
   readonly oauthApps: Record<string, string>;

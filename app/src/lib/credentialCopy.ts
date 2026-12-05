@@ -188,12 +188,13 @@ export function methodName(method: CopyMethod, app: string, provider = app): str
     }
 }
 
-export function methodLine(method: CopyMethod, app: string, provider = app): string {
+/** `holder`: who the page is for, never seeing a password signed in with (a page another brand sends names it). */
+export function methodLine(method: CopyMethod, app: string, provider = app, holder = 'NoClick'): string {
     switch (method.kind) {
         case 'oauth':
             return method.requiresCustomClient
                 ? `Signs in through your own ${provider} OAuth app.`
-                : `Opens ${provider} to sign in. NoClick never sees your password.`;
+                : `Opens ${provider} to sign in. ${holder} never sees your password.`;
         case 'agent_oauth':
             return `Uses your ${app} subscription, so nothing is billed per call.`;
         case 'qr_scan':
@@ -355,10 +356,10 @@ export function sourceLink(method: CopyMethod): SourceLink | null {
     }
 }
 
-export function methodCopy(method: CopyMethod, app: string, provider = app): MethodCopy {
+export function methodCopy(method: CopyMethod, app: string, provider = app, holder?: string): MethodCopy {
     return {
         name: methodName(method, app, provider),
-        line: methodLine(method, app, provider),
+        line: methodLine(method, app, provider, holder),
         howTo: howToGet(method, app),
         source: method.kind === 'api_key' ? sourceLink(method) : null,
     };

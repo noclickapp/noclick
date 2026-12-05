@@ -112,9 +112,10 @@ export function Shell({
                     <div className="mb-9 flex items-center gap-2 text-[13px] font-medium text-muted-foreground sm:mb-11">
                         {logoUrl ? (
                             <img src={logoUrl} alt="" referrerPolicy="no-referrer" className="h-[18px] w-[18px] rounded object-contain" />
-                        ) : (
+                        ) : name === DEFAULT_BRAND.name ? (
+                            // NoClick's mark is NoClick's alone: another brand without a logo goes by its name.
                             <LogoMark className="h-[18px] w-[18px]" />
-                        )}
+                        ) : null}
                         <span className="min-w-0 truncate">{name}</span>
                     </div>
                     {children}
