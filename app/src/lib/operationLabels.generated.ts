@@ -1508,6 +1508,7 @@ finmo
 finnhub
 finolog
 finseo
+finta
 fireberry
 firecrawl
 firestore
