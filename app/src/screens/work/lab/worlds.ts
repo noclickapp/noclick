@@ -11,8 +11,8 @@ import { DEFAULT_BASE_URL, type NoClick } from 'noclick';
 import { makeFixtureFetch } from '@/screens/console/fixtures/fixtureFetch';
 import { refusedToAccountKey, scopeFor } from '@/screens/console/ownerOnly';
 import type { WorkLive } from '@/sdk/live';
-import { fakeWork } from '../fixtures/workApi';
-import { fakeWork as fakeWorkAgents } from '../agents/fixtures/workAgents';
+import { fakeWork, type FakeWork } from '../fixtures/workApi';
+import { fakeWork as fakeWorkAgents, id as agentId } from '../agents/fixtures/workAgents';
 import { AGENT_ID, catalogRoutes, COMMANDS, fakeWorkAgent, settingsFor } from '../conversation/fixtures/workAgent';
 import { busyHistory, busyLive, liveOperation } from '../conversation/fixtures/scenes';
 import { ROBLOX_CHANNEL, forAppsRoutes, type AgentForAppsState } from '../fixtures/agentForApps';
@@ -23,9 +23,10 @@ import { seedTemplateWelcome, templateRoutes } from '../templates/fixtures';
  *  two machines; `listeners_last`, two listeners on the account's one machine that runs them), one mid-turn
  *  (`session`), or the spaces' with the agent an agents page made in its channel of your own (`agent_for_apps`,
  *  waiting on what it needs; `agent_for_apps_ready`, saying hello), or the spaces' with a space template just added
- *  (`template_added`: its space, its channels and #noclick's welcome post). Any world answers a template's dry run and
+ *  (`template_added`: its space, its channels and #noclick's welcome post), or the spaces' with #launch's Growth at work
+ *  past its turn's reply, its subagents running on (`background_work`). Any world answers a template's dry run and
  *  add. */
-export type LabWorld = 'spaces' | 'agents' | 'agents_raced' | 'listeners' | 'listeners_last' | 'session' | 'agent_for_apps' | 'agent_for_apps_ready' | 'template_added';
+export type LabWorld = 'spaces' | 'agents' | 'agents_raced' | 'listeners' | 'listeners_last' | 'session' | 'agent_for_apps' | 'agent_for_apps_ready' | 'template_added' | 'background_work';
 
 export interface Lab {
     client: NoClick;
@@ -122,6 +123,14 @@ function agentMidTurn() {
     return fake;
 }
 
+/** #launch's Growth replied to the ask and its subagents run on, as the channel's read says it (its member's `background`). */
+function workingInBackground(spaces: FakeWork) {
+    const launch = spaces.channels.find((c) => c.id === 'ch_launch')!;
+    const growth = (launch.members as Json[]).find((m) => m.agent_id === 'agt_growth')!;
+    const since = new Date(Date.now() - 12 * 60_000).toISOString();
+    growth.background = { what: ['Rewrite the pricing page', 'Draft the launch email', 'Update the comparison table'], count: 3, subagents: 3, since, reporting: false };
+}
+
 /** The agent an agents page made, over the spaces': its channel in your personal space, it, the account's
  *  connections and the harnesses as forAppsRoutes answers them. */
 function forAppsLayer(state: AgentForAppsState, spaces: Fetch): Fetch {
@@ -152,6 +161,7 @@ const refusedToKey = (method: string, path: string) => {
 export function labWorld(world: LabWorld, actsAs: 'owner' | 'key' = 'owner', observe?: Observe): Lab {
     const spaces = fakeWork();
     if (world === 'template_added') seedTemplateWelcome(spaces);
+    if (world === 'background_work') workingInBackground(spaces);
     const template = templateRoutes(spaces, { settleAfterMs: 1500 });
     const templateLayer: Fetch = async (input, init) => {
         const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -164,11 +174,14 @@ export function labWorld(world: LabWorld, actsAs: 'owner' | 'key' = 'owner', obs
         instructionsRaced: world === 'agents_raced',
         listeners: world === 'listeners' ? 'spread' : world === 'listeners_last' ? 'last' : undefined,
     });
+    // Release, idle in the agents' fixture, at work past its turn: its commands run on in the background.
+    if (world === 'background_work')
+        agents.setState(agentId(5), { state: 'working', conversation: 'main', turn_started_at: new Date(Date.now() - 8 * 60_000).toISOString(), background: { conversation: 'main', what: ['npm run build', 'Write the changelog'], count: 2, subagents: 1, since: new Date(Date.now() - 8 * 60_000).toISOString(), reporting: false } });
     const session = world === 'session' ? agentMidTurn() : null;
     const parts = sessionParts(agents);
     const account = makeFixtureFetch({ set: 'populated', actsAs });
     const appState: AgentForAppsState | null = world === 'agent_for_apps' ? 'waiting' : world === 'agent_for_apps_ready' ? 'ready' : null;
-    const owner: Fetch | null = ['agents', 'agents_raced', 'listeners', 'listeners_last'].includes(world) ? agents.fetch : (session?.fetch ?? null);
+    const owner: Fetch | null = ['agents', 'agents_raced', 'listeners', 'listeners_last', 'background_work'].includes(world) ? agents.fetch : (session?.fetch ?? null);
     const answer: Fetch = (input, init) => {
         const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
         // An agent's channels are the agent fixture's; a space's are the spaces'.

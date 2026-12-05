@@ -173,7 +173,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
     // any of the chats it shows.
     const browserChats = useMemo(() => chatsOf(thread), [thread]);
     const browser = useConversationBrowser(agentId, conversation, c.ready ? agent.name : 'The agent', browserChats);
-    const besideOwn = useBeside(thread, requests, browser?.browser ?? null);
+    const besideOwn = useBeside(thread, requests, browser?.browser ?? null, { agentId, chats: [conversation, ...browserChats] });
     const loops = useLoops(agentId, conversation, live?.operationId ?? null);
     const besideItems = useMemo(() => [...besideOwn, ...loops], [besideOwn, loops]);
     const besideFresh = useFresh(besideItems);
@@ -374,12 +374,12 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
             ? { face: faces.get(b.id) ?? { id: b.id, kind: 'agent', name: b.agent?.name ?? 'An agent', agentId: b.id }, harness: null, runsOn: agents?.find((a) => a.id === b.id)?.model ?? null }
             : b.kind === 'loop'
               ? { harness: null, runsOn: null }
-              : { harness, runsOn: harness ? `${harnessLabel(harness)} subagent` : null };
+              : { harness, runsOn: harness && b.kind === 'subagent' ? `${harnessLabel(harness)} subagent` : null };
     // A NoClick agent's task stops on its own, and a loop; a harness subagent only with the turn that started it, while
     // it runs.
     const stoppable = (b: BesideItem) => isLive(b) && (b.kind === 'agent' ? !!b.agent?.jobId : b.kind === 'loop' || b.turnRunning);
     const pickBeside = (b: BesideItem | null) => {
-        if (b?.kind === 'loop') return; // its runs are this session's turns
+        if (b?.kind === 'loop' || b?.kind === 'background') return; // its runs are this session's turns; work beside it has no log
         // Where the rail covers the timeline, a row's log takes the pane from it.
         if (inPhone || !railBeside) setRail(false);
         if (b?.kind === 'agent') return nav.openAgent(b.id);

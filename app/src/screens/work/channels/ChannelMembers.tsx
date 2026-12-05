@@ -14,6 +14,7 @@ import { ShortcutTooltip } from '@/ui/ShortcutTooltip';
 import { cn } from '@/ui/utils';
 import { usePickerAgents } from './pickerAgents';
 import { SearchField } from '@/ui/SearchField';
+import { backgroundWords } from '../agents/states';
 
 const CIRCLE = 'grid h-8 w-8 shrink-0 place-items-center rounded-full max-md:h-10 max-md:w-10 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70';
 const ROW = 'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors';
@@ -23,7 +24,7 @@ function detailOf(m: ChannelMember): string {
     if (m.kind === 'you') return 'You';
     if (m.kind === 'outside') return 'Outside agent';
     if (m.kind !== 'agent') return 'Person';
-    if (m.busy) return 'Working…';
+    if (m.busy) return backgroundWords(m.background) ?? 'Working…';
     return m.role ?? (m.workflowName ? `Agent in ${m.workflowName}` : 'Agent');
 }
 

@@ -135,7 +135,7 @@ it('calls the task off from the card, and the ask goes with it', async () => {
 it('says both in the Agents list when a turn runs while a step waits on you', () => {
     const row = (now: AgentStateRow['now']): AgentStateRow => ({
         agentId: AGENT_ID, name: 'oauth-registrar', harness: 'claude_code', state: 'needs_you', conversation: CHAT, now,
-        waiting: { asks: 1, heldCalls: 0, requests: 0, total: 1 }, turnStartedAt: new Date(at(70)), lastActiveAt: new Date(at(70)), failed: null, waking: null, machine: null, raw: {},
+        waiting: { asks: 1, heldCalls: 0, requests: 0, total: 1 }, turnStartedAt: new Date(at(70)), lastActiveAt: new Date(at(70)), failed: null, waking: null, machine: null, background: null, raw: {},
     });
     const running = { tool: 'browser__goto', kind: 'tool', line: 'browser__goto', since: new Date(at(70)), running: true, label: null, category: null, summary: null } as const;
     expect(entryOf(row(null), undefined, Date.parse(at(80))).line).toBe('Waiting on you');

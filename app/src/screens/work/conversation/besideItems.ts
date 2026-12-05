@@ -4,7 +4,7 @@
 // again and again until stopped). Each one's status, timing and newest moment; spend only where the platform meters it
 // on its own (an agent's task). Pure: the conversation reads the thread, the agents' tasks and its loops, and the rail
 // draws this.
-import type { AgentStateRow, Browser, HarnessRequest, Operation, Wakeup } from 'noclick';
+import type { AgentBackground, AgentStateRow, Browser, HarnessRequest, Operation, Wakeup } from 'noclick';
 import { describeCronIn } from '@/lib/scheduleFormat';
 import { nowWords } from '../agents/states';
 import { captionOf, isLiveState, newestStep, stateOf } from '../browser/words';
@@ -15,9 +15,10 @@ import { flatSteps, isSubagentCall, stepsOf, type Step, type Thread, type TurnEn
 export type BesideStatus = 'needs' | 'running' | 'done' | 'failed' | 'stopped';
 
 export interface BesideItem {
-    /** A harness subagent's call id, a NoClick agent's id, the browser's, or a loop's wake-up id. */
+    /** A harness subagent's call id, a NoClick agent's id, the browser's, a loop's wake-up id, or what its harness
+     *  runs in the background past a turn (`background`: a command, or a subagent no turn here shows). */
     id: string;
-    kind: 'subagent' | 'agent' | 'browser' | 'loop';
+    kind: 'subagent' | 'agent' | 'browser' | 'loop' | 'background';
     title: string;
     status: BesideStatus;
     startedAt: number;
@@ -84,6 +85,17 @@ function subagentItem(turn: TurnEntry, call: Step, requests: readonly HarnessReq
 /** Its harness's subagents, in every turn of the conversation, in the order they started. */
 export function subagentItems(thread: Thread, requests: readonly HarnessRequest[]): BesideItem[] {
     return thread.entries.flatMap((e) => (e.kind === 'turn' ? stepsOf(e).filter(isSubagentCall).map((call) => subagentItem(e, call, requests)) : []));
+}
+
+/** What its harness runs on past a turn's reply (the agent's state's `background`) that no row here shows already as a
+ *  running subagent: a background command, or a subagent another chat's turn started. Each runs till the work ends. */
+export function backgroundItems(background: AgentBackground | null | undefined, shown: readonly BesideItem[]): BesideItem[] {
+    if (!background || background.count <= 0) return [];
+    const running = new Set(shown.filter((b) => b.kind === 'subagent' && isLive(b)).map((b) => b.title));
+    const startedAt = background.since?.getTime() ?? Date.now();
+    return background.what
+        .filter((what) => !running.has(what))
+        .map((what, i) => ({ id: `background:${i}:${what}`, kind: 'background', title: what, status: 'running', startedAt, endedAt: null, activeAt: startedAt, line: 'Running in the background', call: null, turnRunning: false, agent: null, spendUsd: null }));
 }
 
 /** The NoClick agents it started (each `agents__spawn` it made), with the step that started each. */

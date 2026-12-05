@@ -6,12 +6,13 @@ import { Agent, Operation, type Browser, type HarnessRequest } from 'noclick';
 import { invalidateV1 } from '@/sdk/useV1';
 import { useAgentStates, useWorkV1 } from '../agents/reads';
 import { useWorkFrames } from '@/sdk/live';
-import { agentItem, browserItems, startedAgents, subagentItems, type BesideItem } from './besideItems';
+import { agentItem, backgroundItems, browserItems, startedAgents, subagentItems, type BesideItem } from './besideItems';
 import { readActiveSession } from './sessions';
 import type { Thread } from '@/lib/agentThread/thread';
 
-/** `browser`: the conversation's own, drawn in the card as its live tile. */
-export function useBeside(thread: Thread, requests: readonly HarnessRequest[], browser: Browser | null = null): BesideItem[] {
+/** `browser`: the conversation's own, drawn in the card as its live tile. `own`: the agent and the chats the session
+ *  shows, whose work its harness runs on past a turn (its state's `background`) is listed too. */
+export function useBeside(thread: Thread, requests: readonly HarnessRequest[], browser: Browser | null = null, own?: { agentId: string; chats: readonly string[] }): BesideItem[] {
     const started = useMemo(() => startedAgents(thread), [thread]);
     const jobIds = started.flatMap((s) => (s.child.jobId ? [s.child.jobId] : []));
     const agentIds = started.map((s) => s.child.agentId);
@@ -36,9 +37,13 @@ export function useBeside(thread: Thread, requests: readonly HarnessRequest[], b
         if (jobsKey) invalidateV1(jobsKey);
         if (spendKey && frame.change === 'turn') invalidateV1(spendKey);
     });
-    return useMemo(
-        () => [
-            ...subagentItems(thread, requests),
+    const background = own && states.data?.find((x) => x.agentId === own.agentId)?.background;
+    const ownBackground = background && background.conversation && own.chats.includes(background.conversation) ? background : null;
+    return useMemo(() => {
+        const subagents = subagentItems(thread, requests);
+        return [
+            ...subagents,
+            ...backgroundItems(ownBackground, subagents),
             ...started.map((s) =>
                 agentItem(
                     s,
@@ -48,7 +53,6 @@ export function useBeside(thread: Thread, requests: readonly HarnessRequest[], b
                 )
             ),
             ...browserItems(browser),
-        ],
-        [thread, requests, started, jobs.data, states.data, spend.data, browser]
-    );
+        ];
+    }, [thread, requests, started, jobs.data, states.data, spend.data, browser, ownBackground]);
 }

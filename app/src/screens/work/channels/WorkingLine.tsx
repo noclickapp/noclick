@@ -10,7 +10,7 @@ import { MemberAvatar } from '@/screens/channels/avatars';
 import type { ChannelMember, ChannelMessage } from '@/screens/channels/types';
 import { cn } from '@/ui/utils';
 import { AgentRing, WorkMotion } from '../agents/AgentRing';
-import { elapsed, nowWords, type AgentState } from '../agents/states';
+import { backgroundWords, elapsed, nowWords, type AgentState } from '../agents/states';
 import { channelOfChat } from '../conversation/sessions';
 import type { Typist } from '@/screens/channels/typing';
 
@@ -102,7 +102,8 @@ export function workingLineOf({ channelId, members, busy, states, messages, typi
     const at = busy.map((member) => {
         const state = member.agentId ? states?.find((s) => s.agentId === member.agentId && s.state === 'working' && here(s)) : undefined;
         const since = ms(member.busySince) ?? state?.turnStartedAt?.getTime() ?? null;
-        return { member, since, step: nowWords(state?.now), stepAt: state?.now?.since?.getTime() ?? since ?? 0 };
+        // Its turn here replied and what it left running runs on: what that is, till its report is in.
+        return { member, since, step: nowWords(state?.now) ?? backgroundWords(member.background), stepAt: state?.now?.since?.getTime() ?? since ?? 0 };
     });
     const stepping = at.filter((a) => a.step);
     const shown = stepping.length ? stepping.reduce((a, b) => (b.stepAt > a.stepAt ? b : a)) : at[0];

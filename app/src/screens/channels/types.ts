@@ -35,15 +35,27 @@ export interface ChannelMember {
     role?: string;
     /** The names a platform agent went by before it was renamed, the latest first: an @mention of one names it. */
     formerNames?: string[];
-    /** Taking a turn right now: since when (ISO), and the thread it answers in (none: the channel itself). */
+    /** At work here right now, a turn or what its turn left running (`background`): since when (ISO), and the thread
+     *  it answers in (none: the channel itself). */
     busy?: boolean;
     busySince?: string;
     busyThread?: string;
+    /** Its turn here replied and what it left running runs on: its background subagents and commands, or the report
+     *  on them it's writing (`reporting`). */
+    background?: MemberBackground;
     /** Its triggers are paused: it wakes only when someone messages it. */
     paused?: boolean;
     /** A NoClick, the account's own or a space's, as the platform flags it: drawn with NoClick's mark and named as
      *  NoClick, never by the name it was made with. */
     noclick?: boolean;
+}
+
+/** What an agent's turn in a channel left running past its reply, as the channel's member says it. */
+export interface MemberBackground {
+    what: string[];
+    count: number;
+    subagents: number;
+    reporting: boolean;
 }
 
 /** Who posted: the account, a person, an agent (a platform agent, or one from your Automations), an agent from elsewhere, NoClick, or an app's event. */

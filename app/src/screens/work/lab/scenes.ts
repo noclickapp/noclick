@@ -35,6 +35,7 @@ const MACHINE_PAGE = (id: string) => ({ space: 'home', show: 'resources', res: '
 export const SCENES: readonly LabScene[] = [
     { id: 'home', title: 'Home', group: 'Spaces', world: 'spaces', place: SPACE },
     { id: 'channel', title: 'A channel', group: 'Spaces', world: 'spaces', place: { ...SPACE, channel: 'ch_launch' } },
+    { id: 'channel-background', title: 'A channel whose agent works on past its turn (its subagents running)', group: 'Spaces', world: 'background_work', place: { ...SPACE, channel: 'ch_launch' } },
     { id: 'thread', title: 'A thread beside its channel', group: 'Spaces', world: 'spaces', place: { ...SPACE, channel: 'ch_launch', thread: 'l4' } },
     { id: 'threads', title: 'Threads you follow', group: 'Spaces', world: 'spaces', place: { ...SPACE, channel: 'threads' } },
     { id: 'templates', title: 'Templates: NoClick’s gallery', group: 'Spaces', world: 'spaces', place: { ...SPACE, channel: 'templates' } },
@@ -58,6 +59,7 @@ export const SCENES: readonly LabScene[] = [
     { id: 'space-archive', title: 'Archive the space', group: 'Space settings', world: 'spaces', place: SPACE, steps: [SPACE_MENU, { item: 'Archive space' }] },
     { id: 'space-delete', title: 'Delete the space', group: 'Space settings', world: 'spaces', place: SPACE, steps: [SPACE_MENU, { item: 'Delete space' }] },
     { id: 'agents', title: 'Agents', group: 'Agents', world: 'agents', place: HOME_AGENTS },
+    { id: 'agents-background', title: 'Agents: one working on past its turn (its background tasks)', group: 'Agents', world: 'background_work', place: HOME_AGENTS },
     { id: 'session', title: 'A session, with what works beside it', group: 'Agents', world: 'session', place: { ...HOME_AGENTS, agent: AGENT_ID } },
     { id: 'profile', title: 'Profile', group: 'Agents', world: 'agents', place: PROFILE },
     {

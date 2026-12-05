@@ -6,7 +6,7 @@
 import { ChannelNameTaken, type ChannelChange, type ChannelHistoryPage, type ChannelsTransport, type VoiceClipInfo } from './transport';
 import { automationKey, hueFor } from './model';
 import type { SendTyping } from './typing';
-import type { AgentChoice, Channel, ChannelAttachment, ChannelAuthor, ChannelMember, ChannelMembership, ChannelMessage, ChannelReaction, ChannelSchedule, ChannelWorkspace } from './types';
+import type { AgentChoice, Channel, ChannelAttachment, ChannelAuthor, ChannelMember, ChannelMembership, ChannelMessage, ChannelReaction, ChannelSchedule, ChannelWorkspace, MemberBackground } from './types';
 import { agentMarkType } from '@/ui/primitives';
 import type { PlatformChannelEvent, PlatformChannelTypingEvent } from '@/sdk/frames';
 import { errorText } from '@/screens/console/pages/resources/shared';
@@ -36,10 +36,21 @@ const HISTORY_LIMIT = 50;
 
 const AUTHORS = new Set<ChannelAuthor['type']>(['account', 'user', 'agent', 'workflow_agent', 'a2a', 'system', 'app']);
 
+/** What a member's turn left running past its reply, as the platform says it (`background`). */
+function backgroundOf(raw: Record<string, unknown>): MemberBackground | undefined {
+    const b = raw.background;
+    if (!b || typeof b !== 'object') return undefined;
+    const r = b as Record<string, unknown>;
+    return { what: Array.isArray(r.what) ? r.what.map(String) : [], count: Number(r.count) || 0, subagents: Number(r.subagents) || 0, reporting: r.reporting === true };
+}
+
 export function memberOf(member: PlatformMember): ChannelMember {
-    const busy = member.raw.busy === true;
+    const background = backgroundOf(member.raw);
+    // At work here: a turn, or what its turn left running, from when that began.
+    const busy = member.raw.busy === true || !!background;
+    const since = member.raw.busy === true ? member.raw.busy_since : (member.raw.background as { since?: unknown } | undefined)?.since;
     const turn = busy
-        ? { ...(typeof member.raw.busy_since === 'string' ? { busySince: member.raw.busy_since } : {}), ...(typeof member.raw.busy_thread_id === 'string' ? { busyThread: member.raw.busy_thread_id } : {}) }
+        ? { ...(typeof since === 'string' ? { busySince: since } : {}), ...(typeof member.raw.busy_thread_id === 'string' ? { busyThread: member.raw.busy_thread_id } : {}), ...(background ? { background } : {}) }
         : {};
     if (member.type === 'agent') {
         // The names its agent went by before a rename: an @mention of one still names it.

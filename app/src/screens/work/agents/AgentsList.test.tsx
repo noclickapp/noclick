@@ -83,7 +83,7 @@ it('says an agent whose turn waits for its machine waits for it, by name', () =>
         now: null, waiting: { asks: 0, heldCalls: 0, requests: 0, total: 0 }, turnStartedAt: new Date(now - 60_000),
         lastActiveAt: new Date(now - 3_600_000), failed: null, waking: null,
         machine: { id: 'mch_1', name: 'home-pc', lastSeenAt: new Date(now - 600_000), givesUpAt: new Date(now + 20_000_000) },
-        raw: {},
+        background: null, raw: {},
     }, undefined, now);
     expect([entry.status, entry.line, entry.ago]).toEqual(['waking', 'Waiting for home-pc to come online', 0]);
 });

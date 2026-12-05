@@ -241,7 +241,7 @@ export interface CardRows {
 /** The card's body: what needs you (`asks`), the conversation's facts, then what works beside it: its subagents at work
  *  (`rows`), and a row that opens the rail. */
 function CardBody({ facts, items, asks = [], rows, onOpen, onDone }: { facts: ReactNode; items: readonly BesideItem[]; asks?: readonly BesideAsk[]; rows?: CardRows; onOpen: () => void; onDone?: () => void }) {
-    const working = rows ? items.filter((b) => b.kind === 'subagent' && isLive(b)).slice(0, CARD_ROWS) : [];
+    const working = rows ? items.filter((b) => (b.kind === 'subagent' || b.kind === 'background') && isLive(b)).slice(0, CARD_ROWS) : [];
     // The row to the rail counts what the card doesn't name.
     const rest = items.filter((b) => !working.includes(b));
     const { live } = sum(rest);

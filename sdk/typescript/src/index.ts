@@ -127,6 +127,7 @@ export type {
   WakeTiming,
 } from "./agent.ts";
 export type {
+  AgentBackground,
   AgentNow,
   AgentSpeed,
   AgentState,

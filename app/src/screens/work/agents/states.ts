@@ -100,6 +100,15 @@ export function nowWords(now: AgentNow | null | undefined): string | null {
     return ID_LIKE.test(words) ? 'Working' : words;
 }
 
+/** What an agent's harness runs on after its turn replied, in words: its subagents ("3 subagents running"), else
+ *  how much runs in the background; with nothing left running, the report on it it's writing. Null: nothing. */
+export function backgroundWords(b: { count: number; subagents: number; reporting: boolean } | null | undefined): string | null {
+    if (!b) return null;
+    if (b.count <= 0) return b.reporting ? 'Reporting back' : null;
+    if (b.subagents === b.count) return b.count === 1 ? '1 subagent running' : `${b.count} subagents running`;
+    return `${b.count} ${b.count === 1 ? 'task' : 'tasks'} running in the background`;
+}
+
 /** "4m ago", "yesterday", "3 days ago", "last week", "a month ago". */
 export function agoText(ms: number): string {
     const m = Math.max(0, Math.floor(ms / 60_000));
@@ -124,7 +133,7 @@ export function entryOf(state: AgentState, facts: AgentFacts | undefined, now: n
     // Both, when a turn runs while something waits on you (a browser's step it asked of you): "Working · needs you".
     if (state.state === 'needs_you' && state.now) line = `${nowWords(state.now) || 'Working'} · ${state.waiting.total > 1 ? `${state.waiting.total} things wait on you` : 'needs you'}`;
     else if (state.state === 'needs_you') line = state.waiting.total > 1 ? `${state.waiting.total} things wait on you` : 'Waiting on you';
-    else if (state.state === 'working') line = `${nowWords(state.now) || 'Working'} · ${elapsed(now - started)}`;
+    else if (state.state === 'working') line = `${nowWords(state.now) || backgroundWords(state.background) || 'Working'} · ${elapsed(now - started)}`;
     else if (state.state === 'waking') line = state.waking?.why || 'Waking';
     else if (state.state === 'machine_offline') line = `Waiting for ${state.machine?.name || 'its machine'} to come online`;
     else if (state.state === 'failed') line = `Failed: ${state.failed?.message ?? 'its last turn didn’t finish'}`;

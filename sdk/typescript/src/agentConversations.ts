@@ -302,10 +302,10 @@ export interface AgentNow {
 /**
  * One agent as a list shows it: its `state` (`needs_you`: something waits on a person, its harness's request
  * included; `machine_offline`: a turn its trigger or a wake-up started waits for its own machine to come back online,
- * which `machine` names; `working`: a turn runs; `with_you`: a person has one of its conversations; `waking`: a turn
- * of its own is about to start; `failed`: its last turn failed; `idle`), the `conversation` that state is in, the
- * tool call it runs `now`, what `waiting` counts (asks, held calls and its harness's requests: `total` is the badge),
- * and when.
+ * which `machine` names; `working`: a turn runs, or what one left running does (`background`); `with_you`: a person
+ * has one of its conversations; `waking`: a turn of its own is about to start; `failed`: its last turn failed;
+ * `idle`), the `conversation` that state is in, the tool call it runs `now`, what `waiting` counts (asks, held calls
+ * and its harness's requests: `total` is the badge), and when.
  */
 export interface AgentStateRow {
   agentId: string;
@@ -321,7 +321,29 @@ export interface AgentStateRow {
   waking: { at: Date | null; why: string } | null;
   /** The machine a `machine_offline` agent's turn waits on: when it last answered, and when the turn stops waiting. */
   machine: { id: string; name: string; lastSeenAt: Date | null; givesUpAt: Date | null } | null;
+  /** Its turn replied and its harness runs on in that turn's chat: its background subagents and commands (`what`,
+   *  `count`, how many are `subagents`), since when, and whether it's writing their report (`reporting`). */
+  background: AgentBackground | null;
   raw: JsonObject;
+}
+
+/** What an agent's harness runs on after a turn replied, in the chat (`conversation`) that turn was asked in. */
+export interface AgentBackground {
+  conversation: string | null;
+  what: string[];
+  count: number;
+  subagents: number;
+  since: Date | null;
+  reporting: boolean;
+}
+
+/** @internal */
+export function toAgentBackground(value: unknown): AgentBackground | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as JsonObject;
+  return { conversation: str(raw.conversation), what: Array.isArray(raw.what) ? raw.what.map(String) : [],
+           count: num(raw.count) ?? 0, subagents: num(raw.subagents) ?? 0, since: parseTime(raw.since),
+           reporting: raw.reporting === true };
 }
 
 /** Every agent's state: `data`, and when it was read. */
@@ -359,6 +381,7 @@ export function toAgentStateRow(row: JsonObject): AgentStateRow {
     waking: waking && { at: parseTime(waking.at), why: String(waking.why ?? "") },
     machine: machine && { id: String(machine.id ?? ""), name: String(machine.name ?? ""),
                           lastSeenAt: parseTime(machine.last_seen_at), givesUpAt: parseTime(machine.gives_up_at) },
+    background: toAgentBackground(row.background),
     raw: row,
   };
 }
