@@ -2439,6 +2439,7 @@ ragic
 raisely
 rally-corp
 ramp
+rapid7
 rasa
 rawg-video-games-database
 razorpay
