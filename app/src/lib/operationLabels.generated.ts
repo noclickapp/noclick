@@ -1742,6 +1742,7 @@ hubstaff
 humanitec
 humanitix
 humanloop
+hummingdeck
 hunter
 huntress
 hydradb
