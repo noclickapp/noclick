@@ -1537,6 +1537,7 @@ foxmanager
 frame-io-v4
 fraudworks
 freee
+freepik
 freshsales
 freshteam
 frihet
