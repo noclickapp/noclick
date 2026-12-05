@@ -2341,6 +2341,7 @@ printify
 prioritio
 prisma
 prismeai
+privatus-analytics
 process-street
 procore
 productboard
