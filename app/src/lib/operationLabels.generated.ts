@@ -3116,6 +3116,7 @@ wevion
 whatsable-ca185063
 whatsapp
 whatsplaid
+whatsscale
 wheelbase
 when-i-work
 whispir
