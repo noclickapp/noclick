@@ -2034,6 +2034,7 @@ microsoft-entra-id
 microsoft-exchange
 microsoft-graph-api-daemon-app
 microsoft-graph-security
+microsoft-intune
 microsoft-onenote
 microsoft-power-bi
 microsoft-powerpoint
