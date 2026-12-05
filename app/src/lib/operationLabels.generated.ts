@@ -1587,6 +1587,7 @@ get-paid-for-time
 get-the-referral
 getaccept
 getanyapi
+getsales
 gettyimages
 giantpanda
 giftbit
