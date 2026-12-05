@@ -2872,6 +2872,7 @@ tentary
 tenzo
 terminal49
 terros
+tess
 text-request
 textcortex
 textline
