@@ -2179,6 +2179,7 @@ opn-form
 opsemble
 opsgenie
 opusclip
+oracle-cloud-identity
 oracle-field-service
 oracle-hcm
 oracle-primavera-cloud
