@@ -2791,6 +2791,7 @@ stonly
 stora
 storeinspect
 storydoc
+straddle
 straico
 straker-verify
 strale
