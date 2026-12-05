@@ -1885,6 +1885,7 @@ krisp
 ksaar
 kubernetes
 kucoin-futures
+kudoboard
 kudosity
 kumpeapps
 kvcore
