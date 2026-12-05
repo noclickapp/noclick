@@ -24,6 +24,7 @@ export const WORK_MOTION_CSS = `@keyframes work-spin { to { transform: rotate(36
   background-size: 4.5rem 100%, 100% 100%; animation: work-shine 2.2s steps(30) infinite }
 @keyframes work-step-in { from { transform: translateY(5px); opacity: 0 } }
 .work-step-in { display: inline-block; animation: work-step-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both }
+.work-step-in.work-shine { animation: work-step-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both, work-shine 2.2s steps(30) infinite }
 @keyframes work-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45 } 30% { transform: translateY(-1.5px); opacity: 1 } }
 .work-dot { animation: work-dot 1.3s ease-in-out infinite }
 @keyframes work-rise { from { transform: scale(0.98); opacity: 0 } }
@@ -32,7 +33,7 @@ export const WORK_MOTION_CSS = `@keyframes work-spin { to { transform: rotate(36
 .work-trigger-running { animation: work-trigger-ring 1.8s ease-out infinite }
 @keyframes work-bolt { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }
 .work-bolt { animation: work-bolt 1.2s ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .work-spin, .work-breathe, .work-rise, .work-bolt, .work-step-in, .work-dot { animation: none } .work-trigger-running { animation: none; box-shadow: inset 0 0 0 1px rgb(16 185 129 / .5) } .work-shine { animation: none; color: hsl(var(--muted-foreground)); background: none } }`;
+@media (prefers-reduced-motion: reduce) { .work-spin, .work-breathe, .work-rise, .work-bolt, .work-step-in, .work-dot, .work-step-in.work-shine { animation: none } .work-trigger-running { animation: none; box-shadow: inset 0 0 0 1px rgb(16 185 129 / .5) } .work-shine { animation: none; color: hsl(var(--muted-foreground)); background: none } }`;
 
 /** Puts Work's motion on the page once (React 19 dedupes a style by its href). */
 export function WorkMotion() {
