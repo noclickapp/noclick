@@ -2914,6 +2914,7 @@ thinkific
 thoughtspot
 threads
 thrivecart
+thrivedesk
 thunder-compute
 ticket-tailor
 ticketsource
