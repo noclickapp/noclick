@@ -2210,6 +2210,7 @@ onelake
 onepage-crm
 onesignal
 onlyoffice-docspace
+opal
 open-hands
 open-sea
 openalex
