@@ -2427,6 +2427,7 @@ pylon-1
 qase
 qdrant
 qigu
+qminder
 qomon
 qonto
 qonversion
