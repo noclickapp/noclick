@@ -40,11 +40,11 @@ import { CONVERSATION_CSS, ICON_BUTTON, LANE } from './styles';
 import { ConversationFooter } from './footer';
 import { MachineChip } from '../profile/facts';
 import { useAgentChannels } from '../profile/reads';
-import { changedFiles, flatSteps, isSubagentCall, liveTurn, pendingRequests, stepsOf, subagentsOf, type Entry, type Step, type Thread, type TurnEntry, type UserEntry } from '@/lib/agentThread/thread';
+import { changedFiles, flatSteps, isSubagentCall, liveTurn, pendingRequests, stepsOf, type Entry, type Step, type Thread, type TurnEntry, type UserEntry } from '@/lib/agentThread/thread';
 import { useConversation } from './useConversation';
 import { STOP_FIRST, useSessionControls } from './sessionControls';
 import { cameByOf, repliedOn, SourceChip, viaBubble } from './sources';
-import { BesideCard, BesideLog, BesidePill, HelpersLine, BesideRail, CARD_MIN_PANE, cardReserve, ConversationFacts, MIN_COLUMN, RAIL_ROOM, RailPanel, RailSheet, StopBeside, useFresh, type RowLook, type SaidTo } from './Beside';
+import { BesideCard, BesideLog, BesidePill, HelpersLine, BesideRail, CARD_MIN_PANE, CARD_ROOM, ConversationFacts, MIN_COLUMN, RAIL_ROOM, RailPanel, RailSheet, StopBeside, useFresh, type CardRows, type RowLook, type SaidTo } from './Beside';
 import { SubagentBox } from './SubagentBox';
 import { isLive, type BesideItem } from './besideItems';
 import { BrowserMotion } from '../browser/pieces';
@@ -98,8 +98,8 @@ function useWidth() {
     return { ref, width };
 }
 
-/** The reading lane's widest text (46rem less its padding). */
-const LANE_TEXT_PX = 696;
+/** How the column steps aside for the open rail. */
+const SLIDE = 'transition-[padding] duration-300 motion-reduce:transition-none';
 /** The narrowest column whose header has room for the harness's name and the machine's state. */
 const TIGHT_PANE = 720;
 
@@ -205,10 +205,9 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
         scrolledToAsk.current = askedOf;
         card.scrollIntoView?.({ block: 'center' });
     });
-    // The line above the box shows its subagents: the log goes to the first at work, which lights up a moment.
-    const showSubagents = () => {
-        const first = subagentsOf(thread)[0];
-        const el = first ? [...(scrollRef.current?.querySelectorAll<HTMLElement>('[data-subagent]') ?? [])].find((x) => x.dataset.subagent === first.id) : undefined;
+    // The card's Show: the log goes to that subagent, which lights up a moment.
+    const showSubagent = (id: string) => {
+        const el = [...(scrollRef.current?.querySelectorAll<HTMLElement>('[data-subagent]') ?? [])].find((x) => x.dataset.subagent === id);
         if (!el) return;
         const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
         el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
@@ -349,8 +348,8 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
     const fact = 'inline-flex h-7 min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs max-md:h-10 text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70';
     const status = requests.length ? 'Waiting on you' : live ? (lineOf(live) ?? 'Working') : '';
 
-    // The card floats over the pane's top right from CARD_MIN_PANE, the lane keeping its text clear of it; below that a
-    // pill in the header, and on a phone its rail is a sheet.
+    // The card floats over the pane's top right from CARD_MIN_PANE, the lane centring in the room left of it; below that
+    // a pill in the header, and on a phone its rail is a sheet.
     const cardFits = !inPhone && pane.width >= CARD_MIN_PANE;
     const besideShown = c.ready && besideItems.length > 0;
     const pickedItem = besideItems.find((b) => b.id === picked && b.kind === 'subagent') ?? null;
@@ -406,7 +405,14 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
         setPutBack((p) => ({ text: '', n: (p?.n ?? 0) + 1, subagent: item.title }));
     };
     const cardShown = besideShown && cardFits && !railOpen && !pickedItem;
-    const reserve = cardShown ? { paddingRight: cardReserve(pane.width, LANE_TEXT_PX) } : undefined;
+    // Where the card has its place, the timeline and the box centre in the room left of it. Opening the rail hands that
+    // room to the rail's in step with the column's slide; the card coming or going moves the lane at once, as it did.
+    const cardPlace = besideShown && cardFits;
+    const [placed, setPlaced] = useState(cardPlace);
+    useEffect(() => setPlaced(cardPlace), [cardPlace]);
+    const reserve = cardPlace && !railOpen ? { paddingRight: CARD_ROOM } : undefined;
+    const reserveSlides = cardPlace && placed ? SLIDE : undefined;
+    const cardRows: CardRows = { look, onShow: (b) => showSubagent(b.id), stoppable, onStop: setStopping };
     const railProps = { items: besideItems, facts, face, look, selected: pickedItem?.id ?? null, onSelect: pickBeside, stoppable, onStop: setStopping, fresh: besideFresh, ...(loops.length ? { title: 'Beside it' } : {}) };
 
     return (
@@ -418,7 +424,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
             <ConversationBrowserView />
             <style>{CONVERSATION_CSS}</style>
             {/* The timeline steps left for the open rail, where the pane keeps it a column beside it. */}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col transition-[padding] duration-300 motion-reduce:transition-none" style={railBeside ? { paddingRight: RAIL_ROOM } : undefined}>
+            <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', SLIDE)} style={railBeside ? { paddingRight: RAIL_ROOM } : undefined}>
                 {pickedItem ? (
                     <BesideLog
                         item={pickedItem}
@@ -475,7 +481,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
                             <div className="ml-auto flex shrink-0 items-center">
                                 {besideShown && !cardFits && !railOpen && (
                                     <span className="mr-1">
-                                        <BesidePill agentId={agentId} conversation={conversation} items={besideItems} facts={facts} phone={inPhone} onOpenRail={() => setRail(true)} />
+                                        <BesidePill agentId={agentId} conversation={conversation} items={besideItems} facts={facts} rows={cardRows} phone={inPhone} onOpenRail={() => setRail(true)} />
                                     </span>
                                 )}
                                 {harness && (
@@ -531,7 +537,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
                                 )}
                             </div>
                         </header>
-                        <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto scrollbar-subtle" style={reserve} data-testid="timeline">
+                        <div ref={scrollRef} onScroll={onScroll} className={cn('relative min-h-0 flex-1 overflow-y-auto scrollbar-subtle', reserveSlides)} style={reserve} data-testid="timeline">
                             <div className={cn(LANE, 'flex min-h-full flex-col justify-end px-5 pb-2')}>
                                 {c.loadError ? (
                                     <div className="py-16 text-center text-sm text-muted-foreground">
@@ -575,7 +581,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
                         onAskMain={() => askMainAbout(pickedItem)}
                     />
                 )}
-                <div style={reserve} hidden={!!pickedItem}>
+                <div className={reserveSlides} style={reserve} hidden={!!pickedItem}>
                     <Composer
                         key={`${agentId}:${conversation}`}
                         footer={c.ready ? <ConversationFooter agent={agent} chip={account.chip} /> : null}
@@ -586,9 +592,6 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
                         commands={c.commands}
                         queued={c.queued}
                         requests={requests}
-                        // On a phone they're the helpers line's, under the working line.
-                        subagents={inPhone ? [] : subagentsOf(thread)}
-                        onShowSubagents={showSubagents}
                         mentionables={mentionables}
                         controls={c.ready && renamable(agent) ? undefined : KEPT_NAME_CONTROLS}
                         listFiles={(query) => accountFiles(workClient, query)}
@@ -606,7 +609,7 @@ export function AgentConversation({ agentId, conversation, onOpenProfile, onOpen
                     />
                 </div>
             </div>
-            {cardShown && <BesideCard facts={facts} items={besideItems} onOpen={() => setRail(true)} />}
+            {cardShown && <BesideCard facts={facts} items={besideItems} rows={cardRows} onOpen={() => setRail(true)} />}
             {railOpen && (
                 <RailPanel>
                     <BesideRail {...railProps} onClose={() => setRail(false)} />

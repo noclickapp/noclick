@@ -374,7 +374,8 @@ export function AgentsList({ spaceId, selectedAgentId, onOpen, onNew }: AgentsLi
                 add={phone ? { label: 'New agent', icon: Plus, onClick: onNew, pressed: drafting } : undefined}
             />
             {chipsShown && (
-                <div className="-mx-2 mb-2 flex gap-1 overflow-x-auto px-2 scrollbar-hide max-md:-mt-1 max-md:mb-1 max-md:px-4 max-md:py-1" role="group" aria-label="Show">
+                // The rail folds this row away (its height set, so it folds smoothly).
+                <div data-rail-folds className="-mx-2 mb-2 flex gap-1 overflow-x-auto px-2 scrollbar-hide md:h-7 max-md:-mt-1 max-md:mb-1 max-md:px-4 max-md:py-1" role="group" aria-label="Show">
                     {chips.map((c) => {
                         const on = c.id === current.id;
                         return (

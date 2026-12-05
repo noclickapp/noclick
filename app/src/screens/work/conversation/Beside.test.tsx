@@ -73,6 +73,25 @@ describe('Work’s Beside', () => {
         expect(card.innerHTML).not.toMatch(/emerald|red-/);
     });
 
+    it('names its subagents at work on the card, at most three, and counts the rest on the row to the rail', () => {
+        const sub = (id: string, status: BesideItem['status']): BesideItem => ({ ...item(id, status), kind: 'subagent', agent: null, turnRunning: true });
+        const shown = vi.fn();
+        const rows = { look: () => ({ harness: null, runsOn: null }), onShow: shown, stoppable: () => true, onStop: () => undefined };
+        const { unmount } = draw(<BesideCard facts={null} items={[sub('s1', 'running')]} rows={rows} onOpen={() => undefined} />);
+        let card = screen.getByTestId('beside-card');
+        // Only a subagent at work: its row, and a way to the rail with nothing left to count.
+        expect([...card.querySelectorAll('[data-beside]')].map((r) => r.getAttribute('data-beside'))).toEqual(['s1']);
+        expect(card.textContent).toMatch(/See all$/);
+        fireEvent.click(within(card).getByRole('button', { name: 'Show it in the conversation' }));
+        expect(shown).toHaveBeenCalledWith(expect.objectContaining({ id: 's1' }));
+        unmount();
+
+        draw(<BesideCard facts={null} items={[sub('s1', 'running'), sub('s2', 'needs'), sub('s3', 'running'), sub('s4', 'running'), sub('s5', 'done'), item('a', 'running')]} rows={rows} onOpen={() => undefined} />);
+        card = screen.getByTestId('beside-card');
+        expect([...card.querySelectorAll('[data-beside]')].map((r) => r.getAttribute('data-beside'))).toEqual(['s1', 's2', 's3']);
+        expect(card.textContent).toMatch(/2 running$/);
+    });
+
     it('names the workstream a NoClick agent’s task belongs to on its card, as its operation names it', async () => {
         const started = { child: { agentId: 'pages', name: 'morrow-pages', task: 'Write the pages', jobId: 'op-pages' }, step: { at: Date.now() - 60_000 } } as Parameters<typeof agentItem>[0];
         const job = { id: 'op-pages', status: 'running', workstream: { id: 'ws-launch', name: 'Spring launch' }, startedAt: null, createdAt: null, finishedAt: null, result: null } as unknown as Operation;

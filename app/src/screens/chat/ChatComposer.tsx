@@ -5,7 +5,7 @@
 // switchers on and under it.
 import { useMemo } from 'react';
 import { useChatSource, type ChatComposerProps } from './source';
-import { pendingRequests, subagentsOf } from '@/lib/agentThread/thread';
+import { pendingRequests } from '@/lib/agentThread/thread';
 import { Composer } from '@/screens/work/conversation/Composer';
 import { runLoop } from '@/screens/work/conversation/loops';
 import type { Control } from '@/screens/work/conversation/menus';
@@ -19,7 +19,6 @@ export function ChatComposer({ placeholder, size, putBack, transition, transitio
     const chat = useChatSource();
     const controls = chat.composerControls;
     const conversation = useMemo(() => (session ? state.agent.conversation(session) : null), [state.agent, session]);
-    const subagents = useMemo(() => subagentsOf(state.thread), [state.thread]);
     return (
         <Composer
             className={className}
@@ -36,8 +35,6 @@ export function ChatComposer({ placeholder, size, putBack, transition, transitio
             controls={CHAT_CONTROLS}
             queued={state.queued}
             requests={pendingRequests(state.thread)}
-            subagents={subagents}
-            onShowSubagents={() => undefined}
             listFiles={chat.listFiles}
             session={sessions.menu}
             model={controls?.model ?? null}

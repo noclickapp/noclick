@@ -91,8 +91,6 @@ export function SubagentBox({ item, mainName, harness, requests, mentionables, o
                 commands={null}
                 queued={[]}
                 requests={requests}
-                subagents={[]}
-                onShowSubagents={() => undefined}
                 mentionables={mentionables}
                 model={<Standing item={item} harness={harness} model={model} />}
                 onControl={() => undefined}

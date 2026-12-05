@@ -62,8 +62,6 @@ export function AgentOpening({ agentId }: { agentId: string }) {
                         commands={null}
                         queued={[]}
                         requests={[]}
-                        subagents={[]}
-                        onShowSubagents={() => undefined}
                         model={null}
                         onControl={() => undefined}
                         drawer={null}

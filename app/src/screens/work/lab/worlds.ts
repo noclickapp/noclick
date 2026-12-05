@@ -93,7 +93,7 @@ async function first(order: Fetch[], input: Parameters<Fetch>[0], init: Paramete
 }
 
 /** The `session` world's agent: mid-turn on the fix it found this morning (a subagent of its harness's went through
- *  the migrations for it), its edits and its test run streaming. */
+ *  the migrations for it), its edits and its test run streaming, and another subagent at work on what gave up. */
 function agentMidTurn() {
     const history = busyHistory();
     const finding = history.find((m) => m.id === 'm4')!;
@@ -114,7 +114,11 @@ function agentMidTurn() {
             { ...idle, agent_id: 'a-growth', name: 'Growth', harness: 'claude_code', state: 'idle' },
         ],
     });
-    fake.emit(busyLive());
+    fake.emit([
+        ...busyLive(),
+        { type: 'tool_call', id: 'sub-2', source: 'harness', kind: 'tool', tool: 'Task', arguments: { description: 'List every webhook that gave up since Friday, grouped by customer, with its last error' }, operation_id: 'op-live' },
+        { type: 'tool_call', id: 'sub-2a', parent: 'sub-2', source: 'harness', kind: 'search', tool: 'Grep', arguments: { pattern: 'gave_up' }, query: 'gave_up', operation_id: 'op-live' },
+    ]);
     return fake;
 }
 

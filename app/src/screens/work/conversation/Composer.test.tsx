@@ -30,8 +30,6 @@ function box(over: Partial<ComposerProps> = {}) {
         commands: null,
         queued: [],
         requests: [],
-        subagents: [],
-        onShowSubagents: () => undefined,
         model: null,
         onControl: vi.fn(),
         drawer: null,

@@ -1,6 +1,6 @@
 // What works beside a session, as one surface: a card at its top right with the session's facts (where it
-// runs, its repo and branch, what it changed) ending in "Beside it" ("1 needs you · 3 running", a dot
-// each), which grows into the rail. The rail keeps the facts on top, then main (this session) as the anchor, and
+// runs, its repo and branch, what it changed) ending in "Beside it": its harness's subagents at work, each with Show
+// and Stop, then "1 needs you · 3 running" (a dot each), which grows into the rail. The rail keeps the facts on top, then main (this session) as the anchor, and
 // the groups: Needs you, Running, then a Done today fold. A row is a subagent's mark in its status ring, its task over
 // its newest moment, and its time over what its task cost (only a NoClick agent's: the platform meters no harness
 // subagent on its own); hovered, Open and Stop. Opening a harness subagent puts its log in the pane (`BesideLog`); a NoClick
@@ -11,7 +11,7 @@
 // runs next, and its Stop ends the loop.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, ArrowUpRight, Box, Check, ChevronRight, CircleAlert, CornerDownRight, FileDiff, FolderGit2, GitBranch, Monitor, Repeat, Square, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Box, Check, ChevronRight, CircleAlert, CornerDownRight, Eye, FileDiff, FolderGit2, GitBranch, Monitor, Repeat, Square, X } from 'lucide-react';
 import type { Agent, AgentStepDiff, HarnessName, HarnessRequest, RequestDecision } from 'noclick';
 import { HAIRLINE } from '@/ui/primitives';
 import { BUTTON_DANGER, BUTTON_GHOST } from '@/ui/buttons';
@@ -41,11 +41,13 @@ export const RAIL_ROOM = 344;
  *  conversation beside it (on a narrower pane it floats over it instead). */
 export const CARD_MIN_PANE = 900;
 export const MIN_COLUMN = 480;
-const CARD_SPAN = CARD_WIDTH + 24;
+/** The card's span: its width and its margin either side. A lane that centres in the room left of it keeps its box as
+ *  clear of the card as the card is of the pane's edge. */
+export const CARD_ROOM = CARD_WIDTH + 24;
 
 /** What a reading lane gives up on its right so its text (`laneText` at its widest) clears the card: none where its
  *  margin holds it, else as much as centres it clear of it, never more than the card's span past the lane's padding. */
-export const cardReserve = (pane: number, laneText: number) => Math.min(Math.max(0, laneText + 2 * CARD_SPAN - pane), CARD_SPAN - 20);
+export const cardReserve = (pane: number, laneText: number) => Math.min(Math.max(0, laneText + 2 * CARD_ROOM - pane), CARD_ROOM - 20);
 
 /** The open rail on a laptop, floating at the pane's right under its header. */
 export function RailPanel({ children }: { children: ReactNode }) {
@@ -224,10 +226,25 @@ export function ConversationFacts({ agent, conversation, changes }: { agent: Age
     );
 }
 
-/** The card's body: what needs you (`asks`), the conversation's facts, then what works beside it, a row that opens the
- *  rail. */
-function CardBody({ facts, items, asks = [], onOpen, onDone }: { facts: ReactNode; items: readonly BesideItem[]; asks?: readonly BesideAsk[]; onOpen: () => void; onDone?: () => void }) {
-    const { live } = sum(items);
+/** How many of its subagents at work the card names: the rest are in its count, and in the rail. */
+const CARD_ROWS = 3;
+
+/** The card's rows of its harness's subagents at work, where the conversation has them: Show finds one in the
+ *  conversation, Stop stops the turn that runs it. */
+export interface CardRows {
+    look: (item: BesideItem) => RowLook;
+    onShow: (item: BesideItem) => void;
+    stoppable: (item: BesideItem) => boolean;
+    onStop: (item: BesideItem) => void;
+}
+
+/** The card's body: what needs you (`asks`), the conversation's facts, then what works beside it: its subagents at work
+ *  (`rows`), and a row that opens the rail. */
+function CardBody({ facts, items, asks = [], rows, onOpen, onDone }: { facts: ReactNode; items: readonly BesideItem[]; asks?: readonly BesideAsk[]; rows?: CardRows; onOpen: () => void; onDone?: () => void }) {
+    const working = rows ? items.filter((b) => b.kind === 'subagent' && isLive(b)).slice(0, CARD_ROWS) : [];
+    // The row to the rail counts what the card doesn't name.
+    const rest = items.filter((b) => !working.includes(b));
+    const { live } = sum(rest);
     const browser = items.some((b) => b.kind === 'browser');
     // Facts that come to nothing (no sandbox, repo or change) draw no rule under them.
     const rule = (className?: string) => <div className={cn('mx-1 my-1.5 border-t', HAIRLINE, className)} />;
@@ -241,6 +258,30 @@ function CardBody({ facts, items, asks = [], onOpen, onDone }: { facts: ReactNod
                 <>
                     {(facts || browser) && rule('peer-empty:hidden')}
                     <p className="px-2 pb-0.5 text-[11.5px] text-muted-foreground">Beside it</p>
+                    {rows &&
+                        working.map((b) => (
+                            <RailRow
+                                key={b.id}
+                                item={b}
+                                look={rows.look(b)}
+                                selected={false}
+                                phone={false}
+                                fresh={false}
+                                show
+                                onSelect={() => {
+                                    rows.onShow(b);
+                                    onDone?.();
+                                }}
+                                onStop={
+                                    rows.stoppable(b)
+                                        ? () => {
+                                              rows.onStop(b);
+                                              onDone?.();
+                                          }
+                                        : undefined
+                                }
+                            />
+                        ))}
                     <button type="button" onClick={onOpen} className="group/sub flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2 text-left text-[13px] transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70">
                         {live.length > 0 && (
                             <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
@@ -250,7 +291,7 @@ function CardBody({ facts, items, asks = [], onOpen, onDone }: { facts: ReactNod
                             </span>
                         )}
                         <span className="min-w-0 flex-1 truncate">
-                            <Count items={items} />
+                            {rest.length ? <Count items={rest} /> : 'See all'}
                         </span>
                         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover/sub:translate-x-0.5" strokeWidth={2} />
                     </button>
@@ -263,10 +304,10 @@ function CardBody({ facts, items, asks = [], onOpen, onDone }: { facts: ReactNod
 const CARD_SURFACE = cn('rounded-[22px] p-1.5', MENU_SURFACE);
 
 /** The card at the conversation's top right, where the pane is wide enough to float it. */
-export function BesideCard({ facts, items, asks, onOpen }: { facts: ReactNode; items: readonly BesideItem[]; asks?: readonly BesideAsk[]; onOpen: () => void }) {
+export function BesideCard({ facts, items, asks, rows, onOpen }: { facts: ReactNode; items: readonly BesideItem[]; asks?: readonly BesideAsk[]; rows?: CardRows; onOpen: () => void }) {
     return (
         <div className={cn('wc-panel absolute right-3 top-[60px] z-20', CARD_SURFACE)} style={{ width: CARD_WIDTH }} data-testid="beside-card">
-            <CardBody facts={facts} items={items} asks={asks} onOpen={onOpen} />
+            <CardBody facts={facts} items={items} asks={asks} rows={rows} onOpen={onOpen} />
         </div>
     );
 }
@@ -279,6 +320,7 @@ export function BesidePill({
     items,
     asks = [],
     facts,
+    rows,
     phone,
     onOpenRail,
 }: {
@@ -287,6 +329,7 @@ export function BesidePill({
     items: readonly BesideItem[];
     asks?: readonly BesideAsk[];
     facts: ReactNode;
+    rows?: CardRows;
     phone: boolean;
     onOpenRail: () => void;
 }) {
@@ -311,11 +354,24 @@ export function BesidePill({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>{pill}</PopoverTrigger>
-            <PopoverContent align="end" sideOffset={8} collisionPadding={12} className={cn('wc-panel', CARD_SURFACE)} style={{ width: CARD_WIDTH }} data-testid="beside-card">
+            <PopoverContent
+                align="end"
+                sideOffset={8}
+                collisionPadding={12}
+                // Focus the card itself, not its first row: a row's focus opens its hover card over the conversation.
+                onOpenAutoFocus={(e) => {
+                    e.preventDefault();
+                    (e.currentTarget as HTMLElement).focus();
+                }}
+                className={cn('wc-panel outline-none', CARD_SURFACE)}
+                style={{ width: CARD_WIDTH }}
+                data-testid="beside-card"
+            >
                 <CardBody
                     facts={facts}
                     items={items}
                     asks={asks}
+                    rows={rows}
                     onOpen={() => {
                         setOpen(false);
                         onOpenRail();
@@ -389,11 +445,12 @@ export interface RowLook {
 }
 
 /** One row: its mark in its ring, its task over its newest moment, its time over its spend; hovered, Open and Stop
- *  take that column's place. Selected, it holds a bar at its edge. */
-function RailRow({ item, look, selected, phone, fresh, onSelect, onStop }: { item: BesideItem; look: RowLook; selected: boolean; phone: boolean; fresh: boolean; onSelect: () => void; onStop?: () => void }) {
+ *  take that column's place. Selected, it holds a bar at its edge. On the card (`show`), Show takes Open's place: it
+ *  finds the row's subagent in the conversation. */
+function RailRow({ item, look, selected, phone, fresh, show = false, onSelect, onStop }: { item: BesideItem; look: RowLook; selected: boolean; phone: boolean; fresh: boolean; show?: boolean; onSelect: () => void; onStop?: () => void }) {
     const [hover, setHover] = useState(false);
     const icon = 'grid h-7 w-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70';
-    const open = item.kind === 'agent' ? 'Open it' : item.kind === 'subagent' ? 'Open its log' : null;
+    const open = show ? 'Show it in the conversation' : item.kind === 'agent' ? 'Open it' : item.kind === 'subagent' ? 'Open its log' : null;
     return (
         <div
             data-beside={item.id}
@@ -434,10 +491,10 @@ function RailRow({ item, look, selected, phone, fresh, onSelect, onStop }: { ite
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <button type="button" aria-label={open} onClick={onSelect} className={icon}>
-                                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+                                        {show ? <Eye className="h-3.5 w-3.5" strokeWidth={2} /> : <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />}
                                     </button>
                                 </TooltipTrigger>
-                                <TooltipContent side="top">Open</TooltipContent>
+                                <TooltipContent side="top">{show ? 'Show' : 'Open'}</TooltipContent>
                             </Tooltip>
                         )}
                         {onStop && (

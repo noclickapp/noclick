@@ -1,9 +1,10 @@
 // Work's list column on a laptop, and the rail it folds to where the conversation needs the room. One element in every
 // state: docked (the full list beside what's open), folded (that same list laid out at its full width and clipped to
-// its faces, the actions and search as circles), and open over the conversation (the folded list widening in place),
-// so no state change moves a face. Whether there's room is measured on Work's own pane, never the window: the full list
-// stays while the pane it leaves keeps LIST_ROOM, and comes back from LIST_OPENS. Folding it by choice ("Hide agents")
-// gives the rail at any width, remembered on this device.
+// its faces, the actions and search as circles, its filters folded away), and open over the conversation (the folded
+// list widening in place, its filters back only when it was opened on purpose), so resting on it never moves a face.
+// Whether there's room is measured on Work's own pane, never the window: the full list stays while the pane it leaves
+// keeps LIST_ROOM, and comes back from LIST_OPENS. Folding it by choice ("Hide agents") gives the rail at any width,
+// remembered on this device.
 //
 // What each gesture on the rail means, and what it does:
 // - passing over it on the way elsewhere means nothing: it opens only once the pointer rests on it (useRestToOpen), and
@@ -282,6 +283,7 @@ export function ListColumn({
                 aria-label="The list"
                 data-expanded={expanded}
                 data-docked={!folded}
+                data-open={folded ? (intent.open ?? undefined) : undefined}
                 className={cn('work-rail absolute inset-y-0 left-0 flex flex-col overflow-hidden border-r bg-background', floating && 'z-40', HAIRLINE)}
                 style={{ width: expanded ? width : RAIL_WIDTH, boxShadow: floating ? '12px 0 32px -12px rgb(0 0 0 / 0.35)' : undefined }}
                 {...(folded ? intent.handlers : {})}
@@ -356,7 +358,8 @@ const PLUS =
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\")";
 
 /** The rail's look: the column gliding between states; folded, only the faces, their counts (on the face) and the two
- *  actions as matching circles with a hairline under them, every row where the full list puts it. */
+ *  actions as matching circles with a hairline under them, every row where the full list puts it but the filters',
+ *  which folds away (`data-rail-folds`) and stays away while a resting pointer has the list open. */
 export const RAIL_CSS = `.work-rail, .work-rail-slot { transition: width 220ms ${EASE} }
 .work-rail-resizing, .work-rail-resizing .work-rail { transition: none }
 .work-rail-glyph > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9999px; transition: background-color 120ms ease, box-shadow 120ms ease }
@@ -366,6 +369,8 @@ export const RAIL_CSS = `.work-rail, .work-rail-slot { transition: width 220ms $
 ${F} [data-space-head], .work-rail[data-expanded="true"] .work-rail-show { opacity: 0; visibility: hidden; pointer-events: none }
 ${F} [data-rail-text] { opacity: 0; pointer-events: none }
 ${F} [data-rail-hide], ${F} [role="group"], ${F} p { visibility: hidden }
+.work-rail-list [data-rail-folds] { transition: height 220ms ${EASE}, margin-bottom 220ms ${EASE}, opacity 160ms ease, visibility 160ms }
+${F} [data-rail-folds], .work-rail[data-open="rest"] [data-rail-folds] { height: 0; margin-bottom: 0; overflow: hidden; opacity: 0; visibility: hidden }
 ${F} button { background-color: transparent !important; box-shadow: none !important }
 ${F} .sticky > button { font-size: 0 }
 ${F} li > button:first-child { position: relative; isolation: isolate }

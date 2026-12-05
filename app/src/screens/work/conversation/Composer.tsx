@@ -20,10 +20,8 @@ import { ShortcutTooltip } from '@/ui/ShortcutTooltip';
 import { cn } from '@/ui/utils';
 import { ChoiceMark } from '../ui';
 import { commandIn, MenuOverlay, mentionMenu, skillsMenu, slashCommands, slashMenu, type Control, type Menu, type Mentionable, type SlashCommand } from './menus';
-import { DRAWER, INLINE, LANE, spent, TUCK, XS_BUTTON, XS_GHOST } from './styles';
+import { DRAWER, LANE, TUCK, XS_BUTTON, XS_GHOST } from './styles';
 import type { Queued, SendInput } from './useConversation';
-import type { Step } from '@/lib/agentThread/thread';
-import { subagentTask } from './Activity';
 
 /** Something waiting in the box, sent with the next message: a file (uploading, then stored), what the message points
  *  at (an automation, an account), a skill, or one of its subagents the message is about (`Ask main about it`). */
@@ -107,40 +105,6 @@ function QuestionPanel({ question, index, total, picked, onToggle, onDismiss }: 
                     })}
                 </div>
             )}
-        </div>
-    );
-}
-
-/** What runs beside the turn: its subagents, one line, as t3code's ThreadNow; it shows them in the log. Stop while
- *  their turn runs (one can outlive its turn's reply). */
-function RunningBeside({ subagents, onShow, onStop }: { subagents: Step[]; onShow: () => void; onStop?: () => void }) {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        const t = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(t);
-    }, []);
-    const [only] = subagents.length === 1 ? subagents : [];
-    return (
-        <div className="flex min-h-10 items-center gap-2.5 pl-4 pr-2 text-xs text-muted-foreground" data-testid="running-beside">
-            <Bot className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-            {/* What each was given, cut to a line here and whole on hover. */}
-            <ShortcutTooltip label={subagents.map(subagentTask).join(', ')}>
-                <button type="button" onClick={onShow} className="min-w-0 truncate rounded-full text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70">
-                    <span className="text-foreground/85">{only ? 'Running a subagent' : `Running ${subagents.length} subagents`}</span>
-                    <span className="ms-1.5 text-muted-foreground/70">{only ? subagentTask(only) : subagents.map(subagentTask).join(', ')}</span>
-                </button>
-            </ShortcutTooltip>
-            <span className="ml-auto flex shrink-0 items-center gap-2.5">
-                {only && <span className="tabular-nums">{spent(now - only.at)}</span>}
-                <button type="button" onClick={onShow} className={cn(INLINE, 'text-muted-foreground hover:text-foreground')}>
-                    Show
-                </button>
-                {onStop && (
-                    <button type="button" onClick={onStop} className={cn(INLINE, 'text-foreground')}>
-                        Stop
-                    </button>
-                )}
-            </span>
         </div>
     );
 }
@@ -232,9 +196,6 @@ export interface ComposerProps {
     queued: Queued[];
     /** What its harness waits on you for, oldest first. */
     requests: HarnessRequest[];
-    subagents: Step[];
-    /** Scrolls the log to its subagents. */
-    onShowSubagents: () => void;
     /** Its files, agents and people for @, read the first time @ is typed; without it, @ is plain text. */
     mentionables?: () => Promise<Mentionable[]>;
     /** Which of NoClick's own commands its / offers (every one where absent): a page offers those it can run. */
@@ -473,7 +434,6 @@ export function Composer(p: ComposerProps) {
     const drawers: ReactNode[] = [];
     if (question && current)
         drawers.push(<QuestionPanel key={`${question.id}:${q.index}`} question={current} index={q.index} total={question.questions.length} picked={picked} onToggle={toggleOption} onDismiss={() => answerQuestion(true)} />);
-    if (p.subagents.length) drawers.push(<RunningBeside key="beside" subagents={p.subagents} onShow={p.onShowSubagents} onStop={p.working ? p.onStop : undefined} />);
 
     const hint =
         !!text.trim() && !control && !question && !menu && (p.working || p.scope)

@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 // Work's agent conversation over the fake /v1, through the real SDK: a turn no one on this page started (a wake-up)
 // stops working when the stream says it ended, even when it saved no reply, so the box sends again rather than
-// steering into a finished turn and the header stops saying it's working. Its Stop is the one every box shares.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+// steering into a finished turn and the header stops saying it's working. Its Stop is the one every box shares. With the
+// beside card up, the conversation centres in the room left of it, and the card names its subagents at work.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { recordingNav, WorkProviders } from '../agents/fixtures/providers';
 import { AgentConversation } from './AgentConversation';
+import { CARD_ROOM, RAIL_ROOM } from './Beside';
 import { AGENT_ID, fakeWorkAgent } from './fixtures/workAgent';
 
 // Nothing real is called: the reads beside the conversation (the session, the instance's capabilities) find nothing.
@@ -13,6 +15,7 @@ beforeEach(() => vi.stubGlobal('fetch', async () => new Response(null, { status:
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 const WAKE = '7c1f3e2a-5b4d-4e6f-8a9b-0c1d2e3f4a02';
@@ -142,4 +145,96 @@ it('draws app testing’s switches as one quiet line each, with no row for NoCli
     expect(timeline).not.toContain('Triggered by');
     fireEvent.click(view.getByRole('button', { name: 'Change in Wirefern’s profile' }));
     expect(went.filter((w) => w.to === 'openProfile').map((w) => w.args)).toEqual([[AGENT_ID]]);
+});
+
+it('centres the timeline and the box in the room left of the beside card, and hands that room to the rail as it opens', async () => {
+    // A laptop's pane, wide enough for the card and for the rail beside the column.
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.matches('[data-testid="agent-conversation"]') ? DOMRect.fromRect({ width: 1180, height: 800 }) : measure.call(this);
+    });
+    const open = (history: Record<string, unknown>[]) => {
+        const fake = fakeWorkAgent({ histories: { main: history } });
+        return render(
+            <WorkProviders client={fake.client}>
+                <AgentConversation agentId={AGENT_ID} conversation="main" onOpenProfile={() => undefined} onOpenMachine={() => undefined} />
+            </WorkProviders>
+        );
+    };
+    const asked = { id: 'm0', role: 'user', text: 'Why do retries stop after the first failure?', created_at: at(0), operation_id: 'op-1' };
+    const subagent = { id: 'sub-1', source: 'harness', kind: 'tool', tool: 'Task', arguments: { description: 'Find what changed max_attempts' }, result: 'Migration 0042 set it to 1.', created_at: at(10) };
+    const view = open([asked, { id: 'm1', role: 'assistant', text: 'Found it.', created_at: at(30), operation_id: 'op-1', tool_calls: [subagent] }]);
+
+    const card = await view.findByTestId('beside-card');
+    const timeline = view.getByTestId('timeline');
+    const column = timeline.parentElement!;
+    const box = view.getByRole('textbox', { name: /^Message / }).closest<HTMLElement>('[style]')!;
+    // The card's whole span comes off the right of the timeline and the box alike, so both centre clear of it.
+    expect(timeline.style.paddingRight).toBe(`${CARD_ROOM}px`);
+    expect(box.style.paddingRight).toBe(`${CARD_ROOM}px`);
+    expect(column.style.paddingRight).toBe('');
+
+    // Opened, the rail takes the room over: one step of the column's, the card's room easing away with it.
+    fireEvent.click(within(card).getByRole('button', { name: /done today/ }));
+    await view.findByTestId('beside-rail');
+    expect(column.style.paddingRight).toBe(`${RAIL_ROOM}px`);
+    expect(timeline.style.paddingRight).toBe('');
+    expect(box.style.paddingRight).toBe('');
+    for (const el of [column, timeline, box]) expect(el.className).toMatch(/transition-\[padding\] duration-300/);
+
+    fireEvent.click(within(view.getByTestId('beside-rail')).getByRole('button', { name: 'Close' }));
+    await view.findByTestId('beside-card');
+    expect(timeline.style.paddingRight).toBe(`${CARD_ROOM}px`);
+    expect(column.style.paddingRight).toBe('');
+    view.unmount();
+
+    // With nothing beside it, the conversation keeps the whole pane.
+    const plain = open([asked, { id: 'm1', role: 'assistant', text: 'Found it.', created_at: at(30), operation_id: 'op-1' }]);
+    await waitFor(() => expect(plain.getByTestId('timeline').textContent).toContain('Found it.'));
+    expect(plain.queryByTestId('beside-card')).toBeNull();
+    expect(plain.getByTestId('timeline').style.paddingRight).toBe('');
+});
+
+it('lists a subagent at work in the beside card, never on the box: Show finds it in the log, Stop stops its turn', async () => {
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.matches('[data-testid="agent-conversation"]') ? DOMRect.fromRect({ width: 1180, height: 800 }) : measure.call(this);
+    });
+    const scrolled: string[] = [];
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.subagent) scrolled.push(this.dataset.subagent);
+    });
+    const TURN = '7c1f3e2a-5b4d-4e6f-8a9b-0c1d2e3f4a03';
+    const task = 'List every webhook that gave up since Friday, grouped by customer, with its last error';
+    const fake = fakeWorkAgent({ operations: [{ object: 'operation', id: TURN, kind: 'agent.message', status: 'running', conversation: 'main', created_at: at(0) }] });
+    const view = render(
+        <WorkProviders client={fake.client}>
+            <AgentConversation agentId={AGENT_ID} conversation="main" onOpenProfile={() => undefined} onOpenMachine={() => undefined} />
+        </WorkProviders>
+    );
+    await waitFor(() => expect(fake.watching()).toBe(1));
+    fake.emit([
+        { type: 'message', id: '1', role: 'user', text: 'Which webhooks gave up?', created_at: at(0), operation_id: TURN },
+        { type: 'tool_call', id: 'toolu_task', tool: 'Task', source: 'harness', kind: 'tool', arguments: { description: task }, operation_id: TURN },
+        { type: 'tool_call', id: 'toolu_grep', tool: 'Grep', source: 'harness', kind: 'search', query: 'gave_up', arguments: { pattern: 'gave_up' }, parent: 'toolu_task', operation_id: TURN },
+    ]);
+
+    // Its row in the card: what it was given, how long it's run, and what it's doing now.
+    const card = await view.findByTestId('beside-card');
+    const row = await waitFor(() => card.querySelector<HTMLElement>('[data-beside="toolu_task"]')!);
+    expect(row.dataset.status).toBe('running');
+    expect(row.textContent).toContain(task);
+    expect(row.textContent).toMatch(/Searching/);
+    expect(within(row).getByTestId('beside-time').textContent).toMatch(/^\d+s$/);
+    // Nothing on the box's top edge: the status line in the log still says what the turn is doing.
+    expect(view.queryByTestId('running-beside')).toBeNull();
+    expect(view.getByTestId('turn-status').textContent).toContain('Running a subagent');
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Show it in the conversation' }));
+    expect(scrolled).toEqual(['toolu_task']);
+
+    // Stop stops the turn it runs in, once you've said so: a subagent stops only with its turn.
+    fireEvent.click(within(row).getByRole('button', { name: `Stop ${task}` }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop the turn' }));
+    await waitFor(() => expect(fake.requests.some((r) => r.method === 'POST' && r.path === `/v1/operations/${TURN}/cancel`)).toBe(true));
 });
