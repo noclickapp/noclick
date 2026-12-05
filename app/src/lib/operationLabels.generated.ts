@@ -2095,6 +2095,7 @@ navigatr
 nbold
 nebl
 neetocal
+neetocrm
 neetodesk
 neetoform
 neetoinvoice
