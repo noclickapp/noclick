@@ -1244,6 +1244,7 @@ cor
 coralogix
 corbit-sms
 corrently
+couchbase
 coveo
 cpy
 cradl-ai
