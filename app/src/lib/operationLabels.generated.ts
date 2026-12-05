@@ -1406,6 +1406,7 @@ emailfig
 emaillistverify
 emailoctopus
 emailvalidation
+embat
 emelia
 emnify
 empiriolabs-ai
