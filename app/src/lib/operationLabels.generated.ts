@@ -1308,6 +1308,7 @@ digistore24
 digitalnz
 digitalocean
 digitink
+digits
 dilisense
 directiq
 directus
