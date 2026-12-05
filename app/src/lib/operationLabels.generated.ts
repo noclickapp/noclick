@@ -1627,6 +1627,7 @@ glide-apps
 global-ledger
 globalping
 glofox
+glyphic
 gmail
 gmass
 go-table
