@@ -1416,6 +1416,7 @@ epson-connect
 eroq
 esputnik
 etermin
+ethena
 etsy
 eurovalidate
 event-tickets
@@ -1969,6 +1970,7 @@ mailrith
 mailslurp
 mailsoftly
 maintainx
+malwarebytes
 manifestly
 manus
 manychat
