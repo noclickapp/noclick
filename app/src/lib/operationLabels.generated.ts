@@ -2378,6 +2378,7 @@ prioritio
 prisma
 prismeai
 privatus-analytics
+prive
 process-street
 procore
 productboard
