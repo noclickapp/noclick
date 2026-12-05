@@ -2701,6 +2701,7 @@ simbase
 simla-com
 simple-fatoora
 simple-localize
+simplepdf
 simplero
 simplesat
 simplicate
