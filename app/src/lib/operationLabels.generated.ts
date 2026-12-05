@@ -1132,6 +1132,7 @@ circleci
 citemyai
 citypay
 claid-ai
+clari-copilot
 clay
 clearblade
 clearooms
