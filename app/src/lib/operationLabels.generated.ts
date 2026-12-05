@@ -1688,6 +1688,7 @@ happy-scribe
 happyornot
 harness
 harvey
+hashi-corp-vault
 hasslefreebooks
 heartbeat
 hedy
