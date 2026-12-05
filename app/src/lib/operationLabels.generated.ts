@@ -1458,6 +1458,7 @@ extend
 extole
 extrovert
 extruct-ai
+eyedo
 ez-texting
 ezeep-printing
 ezekia
