@@ -1470,6 +1470,7 @@ factorial
 facturadirecta
 faktoora
 fal
+falpha
 famulor-ai
 faraday
 fareharbor
