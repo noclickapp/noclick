@@ -3002,6 +3002,7 @@ ubiqod-by-taqt
 uchat
 uku
 ulama
+umami
 underdog-protocol
 unibee
 unifi
