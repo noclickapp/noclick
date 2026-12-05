@@ -1715,6 +1715,7 @@ humanitix
 humanloop
 hunter
 huntress
+hydradb
 hypeauditor
 hyperbrowser
 hyros
