@@ -1786,6 +1786,7 @@ itm-platform
 jackrabbit-class
 jaicob
 jambo-contact
+jamf
 jamframe
 jawwws-bytes
 jenkins
