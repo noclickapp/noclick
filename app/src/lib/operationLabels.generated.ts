@@ -1368,6 +1368,7 @@ dropbox
 dropbox-sign
 dropcontact
 dropinblog
+dualentry
 dub
 duranta
 dust
