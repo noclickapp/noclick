@@ -2393,6 +2393,7 @@ productboard
 productify-ai
 productlane
 productplan
+produktly
 profitwell
 project-broadcast
 projectmanager
