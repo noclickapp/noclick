@@ -2752,6 +2752,7 @@ surveyrock
 svix
 swaggerhub
 swarmsyncai
+sweap
 swidoc
 swit
 sympla
