@@ -2579,6 +2579,7 @@ sanity
 sap-concur
 sap-s-4hana-cloud
 sapling-ai
+sardis
 saucelabs
 savvycal
 scale-ai
