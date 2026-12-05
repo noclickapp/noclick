@@ -981,6 +981,7 @@ billetweb
 billingo
 binderr
 binsr-inspect
+bird
 birdeye
 bitbadges
 bitly
