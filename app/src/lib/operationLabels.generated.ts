@@ -2485,6 +2485,7 @@ reteno
 retiva
 returnista
 revdesk
+revel-digital
 review-wolf
 reviewflowz
 reviewwheel
