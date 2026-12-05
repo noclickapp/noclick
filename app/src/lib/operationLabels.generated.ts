@@ -1868,6 +1868,7 @@ lakera-guard
 lambdatest
 lamini
 landbot
+landtech
 langbase
 langflow
 langfuse
