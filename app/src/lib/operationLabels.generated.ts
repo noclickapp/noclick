@@ -2558,6 +2558,7 @@ sendx
 sensible
 senta
 sentry
+seomatic
 seqera
 sequenzy
 serply
