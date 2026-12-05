@@ -33,7 +33,7 @@ describe('work its channel turn left running', () => {
     it('reads as the agent at work in the channel, saying what runs, till it ends', () => {
         const at = member({ what: SUBAGENTS, count: 3, subagents: 3, since: SINCE, reporting: false });
         expect(at.busy).toBe(true);
-        render(<WorkingLine model={line(at)} user={{ email: 'dhruv@example.com' }} onOpen={() => undefined} />);
+        render(<WorkingLine model={line(at)} user={{ email: 'you@example.com' }} onOpen={() => undefined} />);
         expect(screen.getByTestId('channel-agents-working').textContent).toContain('noclick1');
         expect(screen.getByTestId('channel-working-step').textContent).toBe('3 subagents running');
 
