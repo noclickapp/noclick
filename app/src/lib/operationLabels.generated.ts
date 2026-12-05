@@ -1117,6 +1117,7 @@ checkfront
 checklist-facil
 checkmob
 checkout-com
+checkr-partner
 chili-piper
 chmeetings
 chorus-by-zoominfo
