@@ -2195,6 +2195,7 @@ onelake
 onepage-crm
 onesignal
 onlyoffice-docspace
+open-hands
 open-sea
 openalex
 openapi
