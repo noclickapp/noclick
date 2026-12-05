@@ -2771,6 +2771,7 @@ spydra
 squadcast
 square
 squarespace-commerce
+staatic
 stack-exchange
 stack-overflow-for-teams
 stackitdns
