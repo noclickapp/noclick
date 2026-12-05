@@ -1269,6 +1269,7 @@ datadog
 dataforseo
 datagma
 datarobot
+datto-rmm
 daylite
 dbt-cloud
 deal-run
