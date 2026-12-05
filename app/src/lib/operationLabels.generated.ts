@@ -1689,6 +1689,7 @@ here
 hermoso
 hetrixtools
 hetzner
+heu
 hevo
 hex
 hexvan
