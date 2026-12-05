@@ -1488,6 +1488,7 @@ festival-api
 fiber
 fiddle
 fidel-api
+figjam
 figma
 figranium
 figshare
