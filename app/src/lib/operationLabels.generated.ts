@@ -2544,6 +2544,7 @@ secuveri
 selectpdf
 sellercloud
 sellsy
+seltz
 semanticscholar
 sematext
 semrush
@@ -2808,6 +2809,7 @@ templateto
 temporal
 temso-ai
 tenantcloud
+tenantpoint
 tentary
 tenzo
 terminal49
