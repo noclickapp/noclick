@@ -2157,6 +2157,7 @@ open-sea
 openalex
 openapi
 opencage
+opencals
 opendatasoft
 openfigi
 openfundraise
