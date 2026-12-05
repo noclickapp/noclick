@@ -993,6 +993,7 @@ bitly
 bitrise
 bitsnap
 bitwarden
+bizratings
 bizzabo
 bkper
 black-kite
