@@ -987,6 +987,7 @@ bilflo
 bill
 billetweb
 billingo
+binance
 binderr
 binsr-inspect
 bird
