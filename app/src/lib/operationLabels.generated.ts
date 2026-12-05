@@ -2027,6 +2027,7 @@ metorik
 metricool
 mews
 mezmo
+microsoft-admin-cert
 microsoft-bookings
 microsoft-dynamics365-business-c
 microsoft-entra-id
