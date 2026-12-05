@@ -1319,6 +1319,7 @@ dixa
 dnsfilter
 dnsimple
 dnsmadeeasy
+doc-variables
 docamatic
 dock-certs
 docker-engine
