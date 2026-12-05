@@ -23,6 +23,7 @@ import type { Channels } from '@/screens/channels/useChannels';
 import { useChannelSchedules } from '@/screens/channels/useChannelSchedules';
 import { useWork } from '../context';
 import { cn } from '@/ui/utils';
+import { focusOnOpen, useTypeToCompose } from '@/ui/useTypeToCompose';
 import { LogoMark, MARK_IN_A_SHAPE } from '@/ui/LogoMark';
 import { keptByNoClick, noclickNaming, useAgentFrames, useAgentStates, useNoClickId, useSpaceNoClicks } from '../agents/reads';
 import { isNoClickChannel, noclickChannelTopic, useSpaceNoClick } from '../intro';
@@ -122,7 +123,15 @@ function ChannelPaneBody({
     const [dialog, setDialog] = useState<ChannelDialog | null>(null);
     const reportHeld = useReportHeld({ client: useContext(WorkClientContext) });
     const scrollRef = useRef<HTMLDivElement>(null);
+    const paneRef = useRef<HTMLElement>(null);
     const [lit, setLit] = useState<string | null>(null);
+    // Typing goes to the box, and the box has the caret as the channel opens, as in Slack (never on a phone).
+    useTypeToCompose(textareaRef, { scope: paneRef, fromPage: true, enabled: !phone });
+    useEffect(() => {
+        if (phone) return;
+        const frame = requestAnimationFrame(() => focusOnOpen(textareaRef));
+        return () => cancelAnimationFrame(frame);
+    }, [channel.id, phone]);
 
     // Each agent wears its harness's mark and says its job, from your agents; a NoClick is named and described as Work
     // names it everywhere (yours, or the space's own), both in NoClick's mark (by their ids: a member keeps the name it
@@ -505,6 +514,7 @@ function ChannelPaneBody({
 
     return (
         <section
+            ref={paneRef}
             className="relative flex min-h-0 min-w-0 flex-1 flex-col"
             data-testid="channel-pane"
             onDragEnter={(e) => {

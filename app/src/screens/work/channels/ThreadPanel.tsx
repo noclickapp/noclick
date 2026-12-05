@@ -13,6 +13,7 @@ import type { Channel, ChannelMember, ChannelMessage } from '@/screens/channels/
 import type { ChannelsTransport } from '@/screens/channels/transport';
 import { cn } from '@/ui/utils';
 import { useWorkFrames } from '@/sdk/live';
+import { focusOnOpen, useTypeToCompose } from '@/ui/useTypeToCompose';
 import { ChoiceMark, CloseButton, PanelFrame } from '../ui';
 import { sentFiles, type Drafts } from './drafts';
 import { PlainMessage } from './ChannelPane';
@@ -55,6 +56,14 @@ export function ThreadPanel({
     const [also, setAlso] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const frameRef = useRef<HTMLDivElement>(null);
+    // Typing inside the thread goes to its own box, which has the caret as the thread opens (never on a phone).
+    useTypeToCompose(textareaRef, { scope: frameRef, enabled: !phone });
+    useEffect(() => {
+        if (phone) return;
+        const frame = requestAnimationFrame(() => focusOnOpen(textareaRef));
+        return () => cancelAnimationFrame(frame);
+    }, [parentId, phone]);
     const key = `thread:${parentId}`;
     const draft = drafts.get(key);
     const top = parent ?? read;
@@ -137,83 +146,85 @@ export function ThreadPanel({
 
     return (
         <PanelFrame phone={phone}>
-            {phone ? (
-                <PhoneBarBack label={`#${channel.name}`} title={<span className="truncate">Thread</span>} onBack={onClose} />
-            ) : (
-                <div className="flex h-12 shrink-0 items-center gap-2 px-5">
-                    <p className="text-sm font-medium">Thread</p>
-                    <p className="truncate text-xs text-muted-foreground">{where}</p>
-                    <CloseButton onClose={onClose} />
-                </div>
-            )}
-            <div
-                ref={scrollRef}
-                onScroll={(e) => {
-                    const el = e.currentTarget;
-                    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-                }}
-                className={cn('min-h-0 flex-1 overflow-y-auto scrollbar-subtle', phone && 'flex flex-col')}
-                data-testid="thread-panel"
-            >
-                {top ? (
-                    <PlainMessage msg={{ ...top, thread: undefined, pinned: null }} members={everyone} user={user} byName={byName} onOpenChannel={onOpenChannel} onReact={(emoji) => void react(top, emoji)} compact />
+            <div ref={frameRef} className="contents">
+                {phone ? (
+                    <PhoneBarBack label={`#${channel.name}`} title={<span className="truncate">Thread</span>} onBack={onClose} />
                 ) : (
-                    !state.error && <div className="mx-4 my-3 h-12 animate-pulse rounded-xl bg-foreground/[0.04]" />
+                    <div className="flex h-12 shrink-0 items-center gap-2 px-5">
+                        <p className="text-sm font-medium">Thread</p>
+                        <p className="truncate text-xs text-muted-foreground">{where}</p>
+                        <CloseButton onClose={onClose} />
+                    </div>
                 )}
-                <div className="flex items-center gap-3 px-4 py-3">
-                    <span className="text-xs text-muted-foreground">{state.loading ? 'Reading the replies…' : replies.length ? `${replies.length}${older ? '+' : ''} ${replies.length === 1 ? 'reply' : 'replies'}` : 'No replies yet'}</span>
-                    <span className={cn('flex-1 border-t', HAIRLINE)} />
-                </div>
-                {state.error && (
-                    <p role="alert" className="mx-4 mb-2 text-[13px] text-muted-foreground">
-                        {state.error}
-                    </p>
-                )}
-                {agents.length > 0 && !state.loading && (
-                    <p className="mx-4 mb-2 text-xs leading-relaxed text-muted-foreground">
-                        {agents.length === 1 ? `${agents[0].name} answers` : 'The agents here answer'} here without stopping what {agents.length === 1 ? 'it’s' : 'they’re'} doing.
-                    </p>
-                )}
-                {older && (
-                    <button type="button" onClick={() => void loadOlder()} className="mx-4 mb-2 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                        Earlier replies
-                    </button>
-                )}
-                {replies.map((m) => (
-                    <PlainMessage key={m.id} msg={m} members={everyone} user={user} byName={byName} onOpenChannel={onOpenChannel} onReact={(emoji) => void react(m, emoji)} compact />
-                ))}
-                {/* On a phone at the screen's foot, as a channel's is, however short the thread. */}
-                <div className={cn('sticky bottom-0 z-[1] bg-background pt-1', phone && 'mt-auto')}>
-                    <ChannelComposer
-                        channelName={channel.name}
-                        placeholder="Reply…"
-                        value={draft.text}
-                        onChange={(text) => drafts.setText(key, text)}
-                        attachments={draft.attachments}
-                        onAddFiles={(files) => files.forEach((file) => drafts.attach(key, channel.id, file))}
-                        onAddClip={(clip) => drafts.attach(key, channel.id, clip.file, clip)}
-                        onRemoveAttachment={(localId) => drafts.remove(key, localId)}
-                        onSubmit={() => void send()}
-                        members={members}
-                        user={user}
-                        textareaRef={textareaRef}
-                        compact
-                        commands={[]}
-                        footer={
-                            channel.kind !== 'dm' && (
-                                <button
-                                    type="button"
-                                    role="checkbox"
-                                    aria-checked={also}
-                                    onClick={() => setAlso(!also)}
-                                    className="ml-1 flex h-8 min-w-0 items-center gap-2 rounded-full px-2.5 text-xs text-muted-foreground max-md:h-10 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
-                                >
-                                    <ChoiceMark on={also} />
-                                    <span className="truncate">Also send to {where}</span>
-                                </button>
-                            )
-                        }
-                    />
+                <div
+                    ref={scrollRef}
+                    onScroll={(e) => {
+                        const el = e.currentTarget;
+                        atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+                    }}
+                    className={cn('min-h-0 flex-1 overflow-y-auto scrollbar-subtle', phone && 'flex flex-col')}
+                    data-testid="thread-panel"
+                >
+                    {top ? (
+                        <PlainMessage msg={{ ...top, thread: undefined, pinned: null }} members={everyone} user={user} byName={byName} onOpenChannel={onOpenChannel} onReact={(emoji) => void react(top, emoji)} compact />
+                    ) : (
+                        !state.error && <div className="mx-4 my-3 h-12 animate-pulse rounded-xl bg-foreground/[0.04]" />
+                    )}
+                    <div className="flex items-center gap-3 px-4 py-3">
+                        <span className="text-xs text-muted-foreground">{state.loading ? 'Reading the replies…' : replies.length ? `${replies.length}${older ? '+' : ''} ${replies.length === 1 ? 'reply' : 'replies'}` : 'No replies yet'}</span>
+                        <span className={cn('flex-1 border-t', HAIRLINE)} />
+                    </div>
+                    {state.error && (
+                        <p role="alert" className="mx-4 mb-2 text-[13px] text-muted-foreground">
+                            {state.error}
+                        </p>
+                    )}
+                    {agents.length > 0 && !state.loading && (
+                        <p className="mx-4 mb-2 text-xs leading-relaxed text-muted-foreground">
+                            {agents.length === 1 ? `${agents[0].name} answers` : 'The agents here answer'} here without stopping what {agents.length === 1 ? 'it’s' : 'they’re'} doing.
+                        </p>
+                    )}
+                    {older && (
+                        <button type="button" onClick={() => void loadOlder()} className="mx-4 mb-2 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                            Earlier replies
+                        </button>
+                    )}
+                    {replies.map((m) => (
+                        <PlainMessage key={m.id} msg={m} members={everyone} user={user} byName={byName} onOpenChannel={onOpenChannel} onReact={(emoji) => void react(m, emoji)} compact />
+                    ))}
+                    {/* On a phone at the screen's foot, as a channel's is, however short the thread. */}
+                    <div className={cn('sticky bottom-0 z-[1] bg-background pt-1', phone && 'mt-auto')}>
+                        <ChannelComposer
+                            channelName={channel.name}
+                            placeholder="Reply…"
+                            value={draft.text}
+                            onChange={(text) => drafts.setText(key, text)}
+                            attachments={draft.attachments}
+                            onAddFiles={(files) => files.forEach((file) => drafts.attach(key, channel.id, file))}
+                            onAddClip={(clip) => drafts.attach(key, channel.id, clip.file, clip)}
+                            onRemoveAttachment={(localId) => drafts.remove(key, localId)}
+                            onSubmit={() => void send()}
+                            members={members}
+                            user={user}
+                            textareaRef={textareaRef}
+                            compact
+                            commands={[]}
+                            footer={
+                                channel.kind !== 'dm' && (
+                                    <button
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={also}
+                                        onClick={() => setAlso(!also)}
+                                        className="ml-1 flex h-8 min-w-0 items-center gap-2 rounded-full px-2.5 text-xs text-muted-foreground max-md:h-10 transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
+                                    >
+                                        <ChoiceMark on={also} />
+                                        <span className="truncate">Also send to {where}</span>
+                                    </button>
+                                )
+                            }
+                        />
+                    </div>
                 </div>
             </div>
         </PanelFrame>
