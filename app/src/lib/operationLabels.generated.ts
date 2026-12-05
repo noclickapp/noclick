@@ -2168,6 +2168,7 @@ ohmyhost
 okta
 ollama
 olostep
+omni
 omniscope-cloud
 omnisend
 on24
