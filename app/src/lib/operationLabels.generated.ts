@@ -909,6 +909,7 @@ aryeo
 asana
 ashby
 ashdocs
+asin
 askell
 askemo
 assemblyai
