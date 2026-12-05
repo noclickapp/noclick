@@ -1361,6 +1361,7 @@ doppler
 doqs
 dotcms
 dots
+dottedsign
 dovetail
 doxi
 dpd-connect
