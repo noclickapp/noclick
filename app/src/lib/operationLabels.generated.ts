@@ -1859,6 +1859,7 @@ konnexme
 kontent-ai
 koyeb
 kraaft
+krea-ai
 krisp
 ksaar
 kubernetes
