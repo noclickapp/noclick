@@ -1550,6 +1550,7 @@ foxentry
 foxmanager
 frame-io-v4
 fraudworks
+freecrm
 freee
 freepik
 freshsales
