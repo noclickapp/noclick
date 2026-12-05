@@ -1238,6 +1238,7 @@ convolo-ai
 coolify
 coperniq
 cor
+coralogix
 corbit-sms
 corrently
 coveo
