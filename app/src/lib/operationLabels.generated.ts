@@ -2291,6 +2291,7 @@ pickpack
 pics-io
 picsart
 pidgeon
+pigment
 pims
 pinata
 pinbridge
