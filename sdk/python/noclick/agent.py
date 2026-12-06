@@ -520,7 +520,8 @@ class HarnessInfo:
     a shell and files, and think with the key or plan of a ``model_connection``.
     ``models()`` searches the models it offers."""
 
-    #: What ``harness=`` takes: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes`` or ``openclaw``.
+    #: What ``harness=`` takes: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes``, ``openclaw`` or
+    #: ``antigravity``.
     name: str
     label: Optional[str]
     #: The version NoClick runs (``None`` for ``sdk``).
@@ -1185,7 +1186,8 @@ class Agent(_Object):
     name: str = field("name")
     model: Optional[str] = field("model", doc="The model it runs, as its harness names it (``sonnet``, ``openrouter/...``).")
     harness: Optional[str] = field(
-        "harness", doc="What runs it: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes`` or ``openclaw``.",
+        "harness", doc="What runs it: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes``, ``openclaw`` or "
+                       "``antigravity``.",
     )
     model_connection: Optional[str] = field(
         "model_connection",
@@ -1499,11 +1501,12 @@ class Agent(_Object):
 
         ``harness`` is what runs it: ``"sdk"`` (the default), NoClick's own agent
         loop, or a coding agent in a sandbox of its own with a shell and files:
-        ``"claude_code"``, ``"codex"``, ``"opencode"``, ``"hermes"`` or ``"openclaw"``
-        (``Agent.harnesses()`` lists them). ``model`` is the harness's own: an
-        OpenRouter id with the ``openrouter/`` prefix on ``sdk``, an alias such as
+        ``"claude_code"``, ``"codex"``, ``"opencode"``, ``"hermes"``, ``"openclaw"`` or
+        ``"antigravity"`` (``Agent.harnesses()`` lists them). ``model`` is the harness's own:
+        an OpenRouter id with the ``openrouter/`` prefix on ``sdk``, an alias such as
         ``"sonnet"`` on ``claude_code``, a ``provider/model`` on ``opencode``, ``hermes``
-        and ``openclaw``; omitted, the harness's default. ``model_connection`` is the
+        and ``openclaw``, a Gemini model such as ``"gemini-4-neon"`` on ``antigravity``;
+        omitted, the harness's default. ``model_connection`` is the
         connection whose key or plan it thinks with (a ``Connection`` of a
         ``kind="model"`` integration such as ``anthropic``, or its name, in the
         agent's own scope; a lazy ``create_if_missing`` one is created first): every
@@ -2070,7 +2073,7 @@ class Agent(_Object):
     async def coding(cls, *, user_filter: Any = None, user: Any = AMBIENT,
                      client: Optional[Client] = None) -> CodingAgents:
         """Every coding agent, and what each is doing. An agent on ``claude_code``, ``codex``, ``opencode``,
-        ``hermes`` or ``openclaw`` (an app's own coding agent among them), with its ``state`` (``working``,
+        ``hermes``, ``openclaw`` or ``antigravity`` (an app's own coding agent among them), with its ``state`` (``working``,
         ``waiting`` on a person, ``warm``, ``paused`` and why, ``stopped``), where it runs, on whose model credential,
         its current job, each conversation that's up (``runs``, a sandbox's with what it reserved) and its spend
         since the first of the month; then counts by harness, model, state and place. Read from the turns, containers
@@ -2118,7 +2121,7 @@ class Agent(_Object):
     async def harnesses(cls, *, client: Optional[Client] = None) -> List[HarnessInfo]:
         """What can run an agent. ``sdk`` is NoClick's own agent loop; the coding
         agents each run in a sandbox of their own (``claude_code``, ``codex``,
-        ``opencode``, ``hermes``, ``openclaw``). On a CLI harness a reply arrives whole
+        ``opencode``, ``hermes``, ``openclaw``, ``antigravity``). On a CLI harness a reply arrives whole
         rather than streaming, a conversation's first turn starts its sandbox (it stays
         warm about a minute between turns), and the sandbox's uptime is billed.
 
@@ -2181,7 +2184,8 @@ class Agent(_Object):
 
         Args:
             apps: Each an integration's name (``"roblox"``) or its step type (``"automation-roblox"``), up to 3.
-            harness: What runs it: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes`` or ``openclaw``.
+            harness: What runs it: ``sdk``, ``claude_code``, ``codex``, ``opencode``, ``hermes``, ``openclaw`` or
+                ``antigravity``.
 
         Returns:
             The ``AgentForApps``: the ``agent``, its ``channel`` (``id``, ``name``), and ``needs``, each app's account

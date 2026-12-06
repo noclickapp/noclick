@@ -14,10 +14,11 @@ export const HARNESSES: { id: HarnessName; note: string }[] = [
     { id: 'opencode', note: 'Open source, any model' },
     { id: 'hermes', note: 'Nous Research’s agent, with skills it writes itself' },
     { id: 'openclaw', note: 'The open personal assistant' },
+    { id: 'antigravity', note: 'Google’s coding agent, on Gemini' },
     { id: 'sdk', note: 'NoClick’s own agent, quickest to answer' },
 ];
 
-const LABEL: Record<HarnessName, string> = { sdk: 'NoClick agent', claude_code: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', hermes: 'Hermes', openclaw: 'OpenClaw' };
+const LABEL: Record<HarnessName, string> = { sdk: 'NoClick agent', claude_code: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', hermes: 'Hermes', openclaw: 'OpenClaw', antigravity: 'Antigravity' };
 
 /** "Claude Code", "NoClick agent". */
 export const harnessLabel = (harness: HarnessName) => LABEL[harness] ?? harness;

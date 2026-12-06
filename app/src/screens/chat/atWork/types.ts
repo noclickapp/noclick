@@ -4,7 +4,7 @@ import type { ApprovalView } from '../approvals';
 
 // ── GET /v1/agents/coding ─────────────────────────────────────────────────────
 
-export type CodingHarness = 'claude_code' | 'codex' | 'opencode' | 'hermes' | 'openclaw';
+export type CodingHarness = 'claude_code' | 'codex' | 'opencode' | 'hermes' | 'openclaw' | 'antigravity';
 export type CodingState = 'working' | 'waiting' | 'warm' | 'paused' | 'stopped';
 export type CodingPlace = 'live' | 'sandbox' | 'machine';
 export type PauseReason = 'expired' | 'disconnected' | 'spending_paused' | 'spend_cap' | 'out_of_funds' | 'budget' | 'failed_start' | 'paused';

@@ -42,7 +42,7 @@ export interface AtWorkSources {
 
 // ── Words ───────────────────────────────────────────────────────────────────
 
-const HARNESS: Record<string, string> = { claude_code: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', hermes: 'Hermes', openclaw: 'OpenClaw', sdk: 'NoClick agent' };
+const HARNESS: Record<string, string> = { claude_code: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', hermes: 'Hermes', openclaw: 'OpenClaw', antigravity: 'Antigravity', sdk: 'NoClick agent' };
 const MODEL_WORDS: [RegExp, string][] = [
     [/gpt-?luna|gpt-6-luna/i, 'GPT-Luna'],
     [/(^|\/)sonnet|claude-sonnet/i, 'Sonnet'],

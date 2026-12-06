@@ -4,7 +4,7 @@
 // always-mounted surfaces like a command palette. Brand colours live with each provider's own metadata; this holds
 // paths only.
 
-export type HarnessSlug = 'claude-code' | 'opencode' | 'openclaw' | 'hermes';
+export type HarnessSlug = 'claude-code' | 'opencode' | 'openclaw' | 'hermes' | 'antigravity';
 
 export type AgentModelKind = HarnessSlug | 'codex' | 'bot';
 
@@ -17,6 +17,7 @@ export function resolveAgentModelKind(model: string): AgentModelKind {
     if (model === 'claude-code') return 'claude-code';
     if (model === 'opencode') return 'opencode';
     if (model === 'openclaw') return 'openclaw';
+    if (model === 'antigravity') return 'antigravity';
     if (model.includes('hermes') || model.includes('nousresearch'))
         return 'hermes';
     return 'bot';
@@ -73,13 +74,16 @@ export const HARNESS_BRANDS: Record<HarnessSlug, HarnessBrand> = {
         wordmarkSrc: '/icons/hermes.svg',
         inset: 0.95,
     },
+    // antigravity's mark is Google's colour arch (its site's favicon, background dropped) → visible on both themes.
+    antigravity: { markSrc: '/icons/antigravity_marker.svg', inset: 0.9 },
 };
 
-// Claude Code uses its compact mark (no wordmark); the others use their full wordmark. The agent node and a workflow's
+// Claude Code and Antigravity use their compact mark (no wordmark); the others use their full wordmark. The agent node and a workflow's
 // preview draw the same assets.
 export const IMG_META: Record<Exclude<AgentModelKind, 'codex' | 'bot'>, { src: string; alt: string }> = {
     'claude-code': { src: HARNESS_BRANDS['claude-code'].markSrc, alt: 'Claude Code' },
     opencode: { src: HARNESS_BRANDS.opencode.wordmarkSrc!, alt: 'OpenCode' },
     openclaw: { src: HARNESS_BRANDS.openclaw.wordmarkSrc!, alt: 'OpenClaw' },
     hermes: { src: HARNESS_BRANDS.hermes.wordmarkSrc!, alt: 'Hermes' },
+    antigravity: { src: HARNESS_BRANDS.antigravity.markSrc, alt: 'Antigravity' },
 };

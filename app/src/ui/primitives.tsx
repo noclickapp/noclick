@@ -49,13 +49,15 @@ export function harnessLabel(model: string): string {
             return 'OpenCode';
         case 'openclaw':
             return 'OpenClaw';
+        case 'antigravity':
+            return 'Antigravity';
         default:
             return model.includes('hermes') ? 'Hermes' : model;
     }
 }
 
 export function agentMarkType(model: string): string {
-    const kinds = ['claude-code', 'codex', 'opencode', 'openclaw'];
+    const kinds = ['claude-code', 'codex', 'opencode', 'openclaw', 'antigravity'];
     if (kinds.includes(model)) return `agent:${model}`;
     if (model.includes('hermes')) return 'agent:hermes';
     return 'agent';

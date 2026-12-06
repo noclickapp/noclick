@@ -79,7 +79,7 @@ export const rereadAccounts = () => invalidateV1(CONNECTIONS_KEY);
 // ── a harness's own traits ──────────────────────────────────────────────────
 
 /** How a harness names its reasoning knob, as its own UI does. */
-const EFFORT_LABEL: Record<HarnessName, string> = { claude_code: 'Effort', codex: 'Reasoning', opencode: 'Variant', hermes: 'Reasoning', openclaw: 'Thinking', sdk: 'Thinking' };
+const EFFORT_LABEL: Record<HarnessName, string> = { claude_code: 'Effort', codex: 'Reasoning', opencode: 'Variant', hermes: 'Reasoning', openclaw: 'Thinking', antigravity: 'Thinking', sdk: 'Thinking' };
 
 /** Its effort levels (weakest first), the default, and its speeds (none where it has no fast mode). */
 export function traitsOf(harness: HarnessInfo): { label: string; efforts: string[]; defaultEffort: string | null; speeds: string[] } {

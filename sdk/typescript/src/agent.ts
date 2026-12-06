@@ -1324,7 +1324,7 @@ function toToolAccess(raw: JsonObject): AgentToolAccess {
 }
 
 /** What runs an agent: NoClick's own agent loop (`sdk`), or a coding agent in a sandbox of its own. */
-export type HarnessName = "sdk" | "claude_code" | "codex" | "opencode" | "hermes" | "openclaw";
+export type HarnessName = "sdk" | "claude_code" | "codex" | "opencode" | "hermes" | "openclaw" | "antigravity";
 
 /** How a model id reaches its model: its maker's own API, OpenRouter, or OpenCode Zen (`opencode`, `opencode-go`). */
 export type HarnessModelRoute = "maker" | "openrouter" | "opencode" | "opencode-go";
@@ -1489,13 +1489,13 @@ export interface AgentFields {
   instructions?: string;
   /**
    * The harness's own model: an OpenRouter id with the `openrouter/` prefix on `sdk`, an alias such
-   * as `sonnet` on `claude_code`, a `provider/model` on `opencode`, `hermes` and `openclaw`; the
-   * harness's default when omitted.
+   * as `sonnet` on `claude_code`, a `provider/model` on `opencode`, `hermes` and `openclaw`, a Gemini model
+   * such as `gemini-4-neon` on `antigravity`; the harness's default when omitted.
    */
   model?: string;
   /**
    * What runs it: `sdk` (the default), NoClick's own agent loop, or a coding agent in a sandbox of
-   * its own (`claude_code`, `codex`, `opencode`, `hermes`, `openclaw`). A new harness without a
+   * its own (`claude_code`, `codex`, `opencode`, `hermes`, `openclaw`, `antigravity`). A new harness without a
    * `model` takes that harness's default model, and each conversation carries on on it.
    */
   harness?: HarnessName;
@@ -2157,8 +2157,8 @@ export class Agent extends ApiObject {
   }
 
   /**
-   * Every coding agent, and what each is doing. An agent on `claude_code`, `codex`, `opencode`, `hermes` or
-   * `openclaw` (an app's own coding agent among them), with its `state` (`working`, `waiting` on a person, `warm`,
+   * Every coding agent, and what each is doing. An agent on `claude_code`, `codex`, `opencode`, `hermes`,
+   * `openclaw` or `antigravity` (an app's own coding agent among them), with its `state` (`working`, `waiting` on a person, `warm`,
    * `paused` and why, `stopped`), where it runs, on whose model credential, its current job, each conversation that's
    * up (`runs`, a sandbox's with what it reserved) and its spend since the first of the month; then counts by
    * harness, model, state and place. Read from the turns, containers and sandboxes themselves. `userFilter` narrows

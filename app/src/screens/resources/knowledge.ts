@@ -262,7 +262,7 @@ export async function previewTrash(client: NoClick, item: Knowledge): Promise<{ 
 
 // ── the account's agents, and their links ──────────────────────────────────
 
-export type Harness = 'sdk' | 'claude_code' | 'codex' | 'opencode' | 'hermes' | 'openclaw';
+export type Harness = 'sdk' | 'claude_code' | 'codex' | 'opencode' | 'hermes' | 'openclaw' | 'antigravity';
 
 export interface AgentRef {
     id: string;
