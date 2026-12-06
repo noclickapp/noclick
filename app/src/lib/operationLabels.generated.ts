@@ -1207,6 +1207,7 @@ cloze
 club-os
 clust
 cmappsa
+cms-coverage
 coassemble
 cobee
 coda
