@@ -2846,6 +2846,7 @@ spacebring
 sparkgrid-da106579
 sparrowdesk
 specstream
+specter
 spectrafm
 speechmatics
 speko
