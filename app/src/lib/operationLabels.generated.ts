@@ -1304,6 +1304,7 @@ deepgram
 deepidv
 deepimage
 deepl
+deltek-vantagepoint
 denim
 deployhq
 deputy
