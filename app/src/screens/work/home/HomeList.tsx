@@ -45,6 +45,9 @@ import { useChannelSections } from './useChannelSections';
 
 const STARRED = 'starred';
 const CHANNELS = 'channels';
+/** A row's size and indent. On a laptop its glyph sits where an agent's face does, so folded to Work's rail the glyphs
+ *  are the rail's column of faces (a section's header, FoldHeader, lines up with it). */
+const HOME_ROW = 'h-8 pl-4 text-[14px] max-md:h-10 max-md:pl-2 max-md:text-[16px]';
 
 /** Where a section is being named: a new one (for a channel to go into, when one asked), or one being renamed. */
 type Naming = { kind: 'new'; channelId?: string } | { kind: 'rename'; id: string };
@@ -201,9 +204,10 @@ export function HomeList({
                     {...ahead?.(ch.id)}
                     aria-current={on ? 'page' : undefined}
                     data-muted={ch.muted || undefined}
+                    data-rail-tip={`#${ch.name}`}
                     className={cn(
                         LIST_ROW,
-                        'h-8 pl-2.5 text-[14px] max-md:h-10 max-md:pl-2 max-md:text-[16px]',
+                        HOME_ROW,
                         on ? cn(LIST_CURRENT, 'font-medium text-foreground') : loud ? 'font-semibold text-foreground' : ch.muted || closed ? 'text-foreground/40 hover:text-foreground/70' : 'text-foreground/65 hover:text-foreground',
                         drag.dragged?.id === ch.id && 'opacity-50'
                     )}
@@ -213,7 +217,9 @@ export function HomeList({
                     ) : (
                         <Hash className={cn('h-4 w-4 shrink-0', loud || on ? 'text-foreground/70' : 'text-muted-foreground/60')} strokeWidth={1.75} />
                     )}
-                    <span className="min-w-0 flex-1 truncate">{ch.name}</span>
+                    <span data-rail-text className="min-w-0 flex-1 truncate">
+                        {ch.name}
+                    </span>
                     {/* The counts make way for the row's menu while it's shown. */}
                     <span className={cn('flex shrink-0 items-center gap-1.5 transition-opacity', !phone && 'group-focus-within/row:opacity-0 group-hover/row:opacity-0')}>
                         {ch.muted && <BellOff aria-label="Muted" className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" strokeWidth={1.9} />}
@@ -262,7 +268,7 @@ export function HomeList({
                 <ul id={`home-list-${key}`} className="flex flex-col gap-px" data-testid={testId} data-folded={folded || undefined}>
                     {shown.map((c) => row(c, key, items.indexOf(c)))}
                 </ul>
-                {section && !folded && !items.length && <p className="pb-1 pl-[38px] pt-0.5 text-[12.5px] text-muted-foreground/80">{phone ? 'Hold a channel to move it here.' : 'Drag a channel here.'}</p>}
+                {section && !folded && !items.length && <p className="pb-1 pl-[38px] pt-0.5 text-[12.5px] md:pl-[44px] text-muted-foreground/80">{phone ? 'Hold a channel to move it here.' : 'Drag a channel here.'}</p>}
             </div>
         );
     };
@@ -279,34 +285,48 @@ export function HomeList({
     return (
         <>
             {palette && (
-                <button type="button" onClick={() => palette.open()} className={cn(FIND_PILL, searchTextClass('md'), 'pr-3 text-left')}>
+                <button type="button" data-rail-find onClick={() => palette.open()} className={cn(FIND_PILL, searchTextClass('md'), 'pr-3 text-left')}>
                     <Search className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                    Find a conversation…
+                    <span data-rail-text>Find a conversation…</span>
                 </button>
             )}
-            {threads !== null && (
-                <button
-                    type="button"
-                    onClick={() => onOpen(THREADS)}
-                    aria-current={openId === THREADS ? 'page' : undefined}
-                    className={cn(LIST_ROW, 'h-8 pl-2.5 text-[14px] max-md:h-10 max-md:pl-2 max-md:text-[16px]', openId === THREADS ? cn(LIST_CURRENT, 'font-medium text-foreground') : threads ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground')}
-                >
-                    <MessageSquareText className="h-4 w-4 shrink-0 text-foreground/70" strokeWidth={1.75} />
-                    <span className="min-w-0 flex-1 truncate">Threads</span>
-                    {threads > 0 && openId !== THREADS && <Count n={threads} />}
-                </button>
-            )}
-            {templates && (
-                <button
-                    type="button"
-                    onClick={() => onOpen(TEMPLATES)}
-                    aria-current={openId === TEMPLATES ? 'page' : undefined}
-                    data-testid="home-templates"
-                    className={cn(LIST_ROW, 'h-8 pl-2.5 text-[14px] max-md:h-10 max-md:pl-2 max-md:text-[16px]', openId === TEMPLATES ? cn(LIST_CURRENT, 'font-medium text-foreground') : 'text-foreground/75 hover:text-foreground')}
-                >
-                    <LayoutTemplate className="h-4 w-4 shrink-0 text-foreground/70" strokeWidth={1.75} />
-                    <span className="min-w-0 flex-1 truncate">Templates</span>
-                </button>
+            {(threads !== null || templates) && (
+                <ul className="flex flex-col gap-px">
+                    {threads !== null && (
+                        <li>
+                            <button
+                                type="button"
+                                onClick={() => onOpen(THREADS)}
+                                aria-current={openId === THREADS ? 'page' : undefined}
+                                data-rail-tip="Threads"
+                                className={cn(LIST_ROW, HOME_ROW, openId === THREADS ? cn(LIST_CURRENT, 'font-medium text-foreground') : threads ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground')}
+                            >
+                                <MessageSquareText className="h-4 w-4 shrink-0 text-foreground/70" strokeWidth={1.75} />
+                                <span data-rail-text className="min-w-0 flex-1 truncate">
+                                    Threads
+                                </span>
+                                {threads > 0 && openId !== THREADS && <Count n={threads} />}
+                            </button>
+                        </li>
+                    )}
+                    {templates && (
+                        <li>
+                            <button
+                                type="button"
+                                onClick={() => onOpen(TEMPLATES)}
+                                aria-current={openId === TEMPLATES ? 'page' : undefined}
+                                data-testid="home-templates"
+                                data-rail-tip="Templates"
+                                className={cn(LIST_ROW, HOME_ROW, openId === TEMPLATES ? cn(LIST_CURRENT, 'font-medium text-foreground') : 'text-foreground/75 hover:text-foreground')}
+                            >
+                                <LayoutTemplate className="h-4 w-4 shrink-0 text-foreground/70" strokeWidth={1.75} />
+                                <span data-rail-text className="min-w-0 flex-1 truncate">
+                                    Templates
+                                </span>
+                            </button>
+                        </li>
+                    )}
+                </ul>
             )}
             <div className="h-3" />
             {grouped.starred.length > 0 && list(STARRED, 'Starred', grouped.starred, {}, 'starred-channels')}
@@ -328,7 +348,7 @@ export function HomeList({
             ) : (
                 <>
                     {list(CHANNELS, 'Channels', grouped.rest, { menu: { onNewSection: () => setNaming({ kind: 'new' }) }, onAdd: onNewChannel ?? undefined, addLabel: 'Create a channel' }, 'home-channels')}
-                    {!channels.length && <p className="px-2.5 pt-1 text-[13px] leading-snug text-muted-foreground">No channels here yet.</p>}
+                    {!channels.length && <p className="px-2.5 pt-1 text-[13px] leading-snug text-muted-foreground md:px-4">No channels here yet.</p>}
                 </>
             )}
         </>

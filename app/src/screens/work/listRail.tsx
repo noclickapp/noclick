@@ -3,8 +3,8 @@
 // its faces, the actions and search as circles, its filters folded away), and open over the conversation (the folded
 // list widening in place, its filters back only when it was opened on purpose), so resting on it never moves a face.
 // Whether there's room is measured on Work's own pane, never the window: the full list stays while the pane it leaves
-// keeps LIST_ROOM, and comes back from LIST_OPENS. Folding it by choice ("Hide agents") gives the rail at any width,
-// remembered on this device.
+// keeps what the view needs (an agent's session AGENT_ROOM, a channel CHANNEL_ROOM), and comes back a little past it.
+// Folding it by choice ("Hide agents") gives the rail at any width, remembered on this device.
 //
 // What each gesture on the rail means, and what it does:
 // - passing over it on the way elsewhere means nothing: it opens only once the pointer rests on it (useRestToOpen), and
@@ -23,21 +23,27 @@ import { cn } from '@/ui/utils';
 import { RailTip, tipBeside, useRailTips } from './railTip';
 import { LIST_COLUMN } from './ui';
 
-/** The pane the full list leaves must keep this much: the subagents card beside a readable text column. */
-export const LIST_ROOM = 924;
-/** Folded for want of room, it opens again only from here, so a width at the edge never flickers. */
-export const LIST_OPENS = 948;
+/** How much the pane the full list leaves must keep, and, folded for want of room, from where it opens again (a little
+ *  more, so a width at the edge never flickers). */
+export interface Room {
+    keeps: number;
+    opens: number;
+}
+/** An agent's session (Agents, and a DM beside it): the subagents card beside a readable text column. */
+export const AGENT_ROOM: Room = { keeps: 924, opens: 948 };
+/** A channel (Home): its header's tabs on one line, over a column of messages about 70 characters wide. */
+export const CHANNEL_ROOM: Room = { keeps: 560, opens: 584 };
 /** The folded rail's width: its faces' column. */
 export const RAIL_WIDTH = 64;
 /** How long the pointer rests on the rail before it opens, and the grace after it leaves. */
 export const REST_MS = 200;
 export const GRACE_MS = 300;
 
-/** Whether the full list has room, given whether it had (`room`) and the pane it would leave (`withList`; 0 before
- *  it's measured, which changes nothing). */
-export function nextRoom(room: boolean, withList: number): boolean {
+/** Whether the full list has room, given whether it had (`room`), the pane it would leave (`withList`; 0 before it's
+ *  measured, which changes nothing) and what that pane needs. */
+export function nextRoom(room: boolean, withList: number, needs: Room): boolean {
     if (!withList) return room;
-    return room ? withList >= LIST_ROOM : withList >= LIST_OPENS;
+    return room ? withList >= needs.keeps : withList >= needs.opens;
 }
 
 /** An element's width as it changes; 0 until it's measured (and where nothing lays out). */
@@ -55,16 +61,16 @@ export function useMeasuredWidth<T extends HTMLElement>(): [RefObject<T | null>,
     return [ref, width];
 }
 
-/** The room rule, live: whether the full list has room beside the pane (`pane`, measured), and so whether a list that
- *  `folds` shows the rail (also when `chosen`: folded by choice). */
-export function useListRoom(pane: number, listWidth: number, folds: boolean, chosen: boolean): { room: boolean; railed: boolean } {
+/** The room rule, live: whether the full list has room beside the pane (`pane`, measured) for what it `needs`, and so
+ *  whether a list that `folds` shows the rail (also when `chosen`: folded by choice). */
+export function useListRoom(pane: number, listWidth: number, folds: boolean, chosen: boolean, needs: Room): { room: boolean; railed: boolean } {
     const [room, setRoom] = useState(true);
     const railed = folds && (!room || chosen);
     useLayoutEffect(() => {
         // The pane the full list would leave: today's pane, give or take the list's width over the rail's.
-        const next = nextRoom(room, pane ? pane + (railed ? RAIL_WIDTH : listWidth) - listWidth : 0);
+        const next = nextRoom(room, pane ? pane + (railed ? RAIL_WIDTH : listWidth) - listWidth : 0, needs);
         if (next !== room) setRoom(next);
-    }, [pane, railed, listWidth, room]);
+    }, [pane, railed, listWidth, room, needs]);
     return { room, railed };
 }
 
@@ -178,7 +184,7 @@ export function ListColumn({
     onShow,
     onFold,
 }: {
-    /** Whether this view's list can fold (DMs, Agents; never Home or Resources). */
+    /** Whether this view's list can fold (Agents, DMs and Home; never Resources). */
     rail: boolean;
     /** The full list beside what's open; else the folded rail. */
     docked: boolean;
@@ -189,7 +195,8 @@ export function ListColumn({
     hideLabel: string;
     /** Folded by choice where there's room: showing it docks it again. */
     onShow?: () => void;
-    onFold: () => void;
+    /** Folds it by choice; absent where it folds only for want of room (Home), so docked it offers no fold. */
+    onFold?: () => void;
 }) {
     const width = LIST_COLUMN.useWidth();
     const resizing = LIST_COLUMN.useResizing();
@@ -260,7 +267,7 @@ export function ListColumn({
         <button
             type="button"
             aria-label={hideLabel}
-            onClick={() => (docked ? onFold() : hush())}
+            onClick={() => (docked ? onFold?.() : hush())}
             onPointerEnter={(e) => tips.hover(tipBeside(e.currentTarget, edge(), 'right', hideLabel))}
             onPointerLeave={() => tips.hide()}
             onFocus={(e) => e.currentTarget.matches(':focus-visible') && tips.focus(tipBeside(e.currentTarget, edge(), 'right', hideLabel))}
@@ -342,7 +349,7 @@ export function ListColumn({
                     </div>
                 )}
                 <div className="work-rail-list flex min-h-0 flex-1 flex-col" style={{ width: width - 1 }}>
-                    {head(rail && expanded ? fold : null)}
+                    {head(rail && expanded && (folded || onFold) ? fold : null)}
                     <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6 scrollbar-subtle">{children}</div>
                 </div>
             </nav>
@@ -354,10 +361,12 @@ export function ListColumn({
 
 const F = '.work-rail[data-expanded="false"] .work-rail-list';
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+// The search: a field (Agents', DMs'), or Home's button to the palette.
+const FIND = ':is(label:has(> input), [data-rail-find])';
 const PLUS =
     "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\")";
 
-/** The rail's look: the column gliding between states; folded, only the faces, their counts (on the face) and the two
+/** The rail's look: the column gliding between states; folded, only the faces, a count on each (a mention count before an unread one) and the two
  *  actions as matching circles with a hairline under them, every row where the full list puts it but the filters',
  *  which folds away (`data-rail-folds`) and stays away while a resting pointer has the list open. */
 export const RAIL_CSS = `.work-rail, .work-rail-slot { transition: width 220ms ${EASE} }
@@ -375,6 +384,7 @@ ${F} button { background-color: transparent !important; box-shadow: none !import
 ${F} .sticky > button { font-size: 0 }
 ${F} li > button:first-child { position: relative; isolation: isolate }
 ${F} [data-count] { position: absolute; left: 30px; top: calc(50% - 20px) }
+${F} [data-count] ~ [data-count] { display: none }
 ${F} li > button:first-child::after { content: ''; position: absolute; z-index: -1; left: 2px; top: 50%; width: 44px; height: 44px; transform: translateY(-50%); border-radius: 14px; transition: background-color 120ms ease }
 ${F} li > button:first-child:hover::after { background-color: hsl(var(--foreground) / 0.05) }
 ${F} li > button:first-child[aria-current="page"]::after { background-color: hsl(var(--foreground) / 0.09) }
@@ -392,14 +402,14 @@ ${F} .sticky > button > span:first-child > svg { opacity: 0 }
 ${F} .sticky > button > span:first-child::before { opacity: 1 }
 ${F} .sticky > button:hover > span:first-child { background-color: hsl(var(--foreground) / 0.1) }
 ${F} .sticky > button:focus-visible > span:first-child { box-shadow: 0 0 0 2px hsl(var(--ring)) }
-.work-rail-list label:has(> input) { position: relative; isolation: isolate; transition: border-color 220ms ease }
-.work-rail-list label:has(> input) > svg { transition: color 160ms ease }
-.work-rail-list label:has(> input)::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; border-radius: 9999px; transition: left 220ms ${EASE}, top 220ms ${EASE}, width 220ms ${EASE}, height 220ms ${EASE}, background-color 220ms ease }
-.work-rail-list label:has(> input)::after { content: ''; position: absolute; left: 11px; bottom: -9px; width: 24px; height: 1px; background: hsl(var(--foreground) / 0.12); opacity: 0; pointer-events: none; transition: opacity 160ms ease }
-${F} label:has(> input) { border-color: transparent; background: transparent }
-${F} label:has(> input) > input, ${F} label:has(> input) > button { opacity: 0 }
-${F} label:has(> input)::before { left: 7px; top: calc(50% - 16px); width: 32px; height: 32px; background-color: hsl(var(--foreground) / 0.06) }
-${F} label:has(> input):hover::before { background-color: hsl(var(--foreground) / 0.1) }
-${F} label:has(> input) > svg { color: hsl(var(--foreground) / 0.8) }
-${F} label:has(> input)::after { opacity: 1 }
+.work-rail-list ${FIND} { position: relative; isolation: isolate; transition: border-color 220ms ease }
+.work-rail-list ${FIND} > svg { transition: color 160ms ease }
+.work-rail-list ${FIND}::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; border-radius: 9999px; transition: left 220ms ${EASE}, top 220ms ${EASE}, width 220ms ${EASE}, height 220ms ${EASE}, background-color 220ms ease }
+.work-rail-list ${FIND}::after { content: ''; position: absolute; left: 11px; bottom: -9px; width: 24px; height: 1px; background: hsl(var(--foreground) / 0.12); opacity: 0; pointer-events: none; transition: opacity 160ms ease }
+${F} ${FIND} { border-color: transparent; background: transparent }
+${F} ${FIND} > input, ${F} ${FIND} > button { opacity: 0 }
+${F} ${FIND}::before { left: 7px; top: calc(50% - 16px); width: 32px; height: 32px; background-color: hsl(var(--foreground) / 0.06) }
+${F} ${FIND}:hover::before { background-color: hsl(var(--foreground) / 0.1) }
+${F} ${FIND} > svg { color: hsl(var(--foreground) / 0.8) }
+${F} ${FIND}::after { opacity: 1 }
 @media (prefers-reduced-motion: reduce) { .work-rail, .work-rail-slot, .work-rail-list *, .work-rail-list *::before, .work-rail-list *::after, .work-rail-show, .work-rail-glyph > span { transition: none !important } }`;

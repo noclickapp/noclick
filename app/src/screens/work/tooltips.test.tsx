@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { workFixtureClient } from './fixtures/client';
 import { WorkClientContext } from './client';
 import { fakeWork, sectionsKey } from './fixtures/workApi';
-import { LIST_OPENS } from './listRail';
+import { AGENT_ROOM } from './listRail';
 import { WorkLiveContext } from '@/sdk/live';
 import { Work } from './Work';
 
@@ -26,7 +26,7 @@ function openWork() {
     const measure = HTMLElement.prototype.getBoundingClientRect;
     // A laptop's pane, wide enough for every list to stay docked.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        return this.previousElementSibling?.matches('[data-testid="work-list"]') ? DOMRect.fromRect({ width: LIST_OPENS + 400, height: 800 }) : measure.call(this);
+        return this.previousElementSibling?.matches('[data-testid="work-list"]') ? DOMRect.fromRect({ width: AGENT_ROOM.opens + 400, height: 800 }) : measure.call(this);
     });
     const fake = fakeWork();
     fake.sections.set(sectionsKey(null, 'ws_noclick'), {

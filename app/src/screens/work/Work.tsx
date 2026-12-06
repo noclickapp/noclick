@@ -55,7 +55,7 @@ import { isYourPersonal, spaceWhere, useSpaceClient, useSpaces, type Spaces, typ
 import { WorkViewerContext, type WorkViewer } from './viewer';
 import { useWork } from './context';
 import { JOINED_TYPING } from './slots';
-import { ListColumn, useFoldedByChoice, useListRoom, useMeasuredWidth } from './listRail';
+import { AGENT_ROOM, CHANNEL_ROOM, ListColumn, useFoldedByChoice, useListRoom, useMeasuredWidth } from './listRail';
 import { LIST_COLUMN, PanelFrame } from './ui';
 
 const byAge = (a: Channel, b: Channel) => a.createdAt.localeCompare(b.createdAt);
@@ -271,13 +271,15 @@ function JoinedChannels(props: Shared & { space: WorkSpace; client: NoClick; ope
 function SpaceWork({ user, spaces, all, ownChannels, homePending, space, client, transport, channels }: Shared & { space: WorkSpace; client: NoClick; transport: PlatformTransport; channels: Channels }) {
     const [place, go] = useWorkPlace();
     const phone = useInPhoneShell();
-    // On a laptop Agents' and DMs' list folds to its faces where what's open needs the room (measured on Work's own pane,
-    // never the window), or where you folded it. Home and Resources keep their list at every width, and leave a fold you
-    // chose for Agents and DMs to come back to.
+    // On a laptop the list folds to its faces where what's open needs the room (measured on Work's own pane, never the
+    // window): Agents' and DMs' beside an agent's session, Home's beside a channel, which needs less. Agents' and DMs'
+    // also fold where you folded them; Home folds only for room, and Resources keeps its list at every width, both
+    // leaving a fold you chose for Agents and DMs to come back to.
     const [paneRef, pane] = useMeasuredWidth<HTMLDivElement>();
     const [foldedByChoice, setFoldedByChoice] = useFoldedByChoice();
-    const folds = !place.machine && (place.view === 'agents' || place.view === 'dms');
-    const { room, railed } = useListRoom(pane, LIST_COLUMN.useWidth(), folds, foldedByChoice);
+    const inHome = place.view === 'home';
+    const folds = !place.machine && (place.view === 'agents' || place.view === 'dms' || inHome);
+    const { room, railed } = useListRoom(pane, LIST_COLUMN.useWidth(), folds, !inHome && foldedByChoice, inHome ? CHANNEL_ROOM : AGENT_ROOM);
     const person = !space.own && space.userId ? { me: space.userId, ownerName: space.accountName ?? 'The owner' } : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the client and whose eyes name the shelf
     const shelf = useMemo(() => platformShelf(client, person), [client, person?.me]);
@@ -789,7 +791,7 @@ function SpaceWork({ user, spaces, all, ownChannels, homePending, space, client,
     }
 
     const ownUnread = (s: WorkSpace) => (s.own ? ownChannels.channels : channels.channels).some((c) => placeOf(c) === s.id && c.unread > 0);
-    const noun = place.view === 'dms' ? 'people' : 'agents';
+    const noun = place.view === 'dms' ? 'people' : inHome ? 'channels' : 'agents';
     return scoped(
         <>
             <div className="flex h-full min-h-0" data-testid="work-page">
@@ -803,8 +805,8 @@ function SpaceWork({ user, spaces, all, ownChannels, homePending, space, client,
                         showLabel={`Show ${noun}`}
                         hideLabel={`Hide ${noun}`}
                         // Folded by choice where there's room: showing it docks it again, clearing the choice.
-                        onShow={foldedByChoice && room ? () => setFoldedByChoice(false) : undefined}
-                        onFold={() => setFoldedByChoice(true)}
+                        onShow={!inHome && foldedByChoice && room ? () => setFoldedByChoice(false) : undefined}
+                        onFold={inHome ? undefined : () => setFoldedByChoice(true)}
                     >
                         {list}
                     </ListColumn>

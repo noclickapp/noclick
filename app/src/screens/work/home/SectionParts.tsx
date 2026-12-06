@@ -179,7 +179,9 @@ export function FoldHeader({
     children?: ReactNode;
 }) {
     return (
-        <div className={cn('group/head flex h-8 items-center gap-0.5 rounded-full pl-1.5 pt-0.5 transition-colors max-md:h-10', drop && 'bg-foreground/[0.06]')}>
+        // Its chevron over the rows' glyphs and its name over theirs (HomeList's HOME_ROW). Folded to Work's rail, a
+        // header is a gap between its rows' faces.
+        <div data-rail-hide className={cn('group/head flex h-8 items-center gap-0.5 rounded-full pl-1.5 pt-0.5 transition-colors md:pl-3 max-md:h-10', drop && 'bg-foreground/[0.06]')}>
             {onFold ? (
                 <Tip label={folded ? 'Unfold' : 'Fold'}>
                     <button type="button" onClick={onFold} aria-expanded={!folded} aria-controls={listId} aria-label={`${folded ? 'Unfold' : 'Fold'} ${label}`} className={SMALL}>
