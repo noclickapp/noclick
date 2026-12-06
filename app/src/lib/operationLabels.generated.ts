@@ -1138,6 +1138,7 @@ carly
 carsxe
 cartgenie
 casebook
+cashfree
 caspio
 cats
 cavuno
@@ -1503,6 +1504,7 @@ evolution-go
 eway-crm
 exa
 exabeam
+exasol
 exayard
 excel
 exceptionless
