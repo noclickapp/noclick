@@ -3057,6 +3057,7 @@ twitch
 twitter
 twittershots
 tyms
+tyntec-2fa
 typebot
 typecast
 typeform
