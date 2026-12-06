@@ -2526,6 +2526,7 @@ rebrandly
 recallai
 reclaim-ai
 record360
+recordedfuture
 recraft
 recruitcrm
 recruitee
