@@ -2447,6 +2447,7 @@ postnitro
 postplanify
 postproxy
 postwire
+powerbi-robots
 powerdns
 ppm-express
 practice-better
