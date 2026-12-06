@@ -951,6 +951,7 @@ aws-api-gateway
 aws-athena
 aws-security-hub
 axonaut
+azure-key-vault
 azurevirtualmachines
 back-market
 balabook
