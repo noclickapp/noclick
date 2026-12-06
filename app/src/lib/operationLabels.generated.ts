@@ -1744,6 +1744,7 @@ hiflow
 higgsfield
 highergov
 hipaatizer
+hithorizons
 hitl
 hitpay
 hive
