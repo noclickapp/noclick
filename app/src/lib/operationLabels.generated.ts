@@ -2936,6 +2936,7 @@ sweap
 swidoc
 swiftfox
 swit
+sympa
 sympla
 synap
 syncmate-by-assitro
