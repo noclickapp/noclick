@@ -2147,6 +2147,7 @@ minelead
 minerstat
 mineskin
 minimax
+ministry-brands-parishsoft
 mip
 mirakl
 miro
