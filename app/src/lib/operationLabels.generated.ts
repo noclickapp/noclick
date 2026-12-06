@@ -2511,6 +2511,7 @@ qrelix
 qrx
 qstash
 quadratic
+quartr
 quatrix
 quentn
 questionstarde
