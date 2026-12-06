@@ -1017,6 +1017,7 @@ bkper
 black-kite
 blackbaud-crm-prospect
 blackbaud-fenxt-general-ledger
+blackbaud-fenxt-payable
 blackboard
 blink
 blinq
