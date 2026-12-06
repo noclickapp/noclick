@@ -1148,6 +1148,7 @@ cashfree
 caspio
 cats
 cavuno
+cegid-hr
 celitech
 centralstationcrm
 cert-seal
