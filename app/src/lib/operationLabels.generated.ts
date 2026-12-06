@@ -2780,6 +2780,7 @@ socialkit
 socialrails
 socket
 softr
+softwareone
 solcast
 somerch
 sonderplan
