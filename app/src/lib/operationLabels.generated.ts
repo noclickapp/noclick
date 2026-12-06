@@ -2276,6 +2276,7 @@ oracle-field-service
 oracle-hcm
 oracle-primavera-cloud
 oracleanalyticscloud
+oracleservicecloud
 orca-scan
 orderingco
 organimi
