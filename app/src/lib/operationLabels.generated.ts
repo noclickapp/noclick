@@ -1903,6 +1903,7 @@ kizeo-forms
 klasio
 klaviyo
 klicktipp
+klippa-dochorizon
 knips
 knowify
 knowledgeowl
