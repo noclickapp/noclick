@@ -1,6 +1,9 @@
 """The account and its admin routes, each as one typed call: the account and its status, keys (listed, changed,
 revoked, a setup code, a publishable one), connected apps a page at a time, a CLI sign-in answered, machines asked
-for, a user reactivated and a deletion previewed. Each is the account's own call: none sends ``NoClick-User``."""
+for, a user reactivated, a deletion previewed and the person's own account closed. Each is the account's own call:
+none sends ``NoClick-User``."""
+
+import pytest
 
 import noclick as nc
 from platform_helpers import body, listing, user_row
@@ -130,3 +133,28 @@ def test_a_deletions_preview_says_some_of_its_lines_as_data_too(api):
     [effect] = nc.preview_delete("DELETE", "/v1/machines/mc_1").impact.effects
     assert (effect.name, effect.outcome, effect.to, effect.line) == (
         "inbox", "moves", {"kind": "machine", "id": "mc_2", "name": "office"}, moves)
+
+
+def test_the_person_closes_their_own_account_with_its_previews_token(api):
+    api.post("/v1/delete_previews").respond(201, json={
+        "object": "delete_preview", "operation": "account_close", "method": "POST", "path": "/v1/account/close",
+        "title": "Close your own account for good", "impact": {
+            "deletes": "Your NoClick account, its sign-in and everything in it, for good.", "depends_on_it": [],
+            "data_lost": [], "stops_billing": [], "reversible": False, "undo": None},
+        "confirm_token": "dc_1", "expires_in_s": 600})
+    closing = api.post("/v1/account/close").respond(202, json={
+        "object": "account_closure", "status": "closing", "operation_id": "op_c", "message": "Your account is closing."})
+    preview = nc.preview_delete("POST", "/v1/account/close")
+    closed = nc.Account.close(preview.confirm_token, forfeit_balance=True)
+    assert body(closing.calls.last.request) == {"confirm_token": "dc_1", "forfeit_balance": True}
+    assert "NoClick-User" not in closing.calls.last.request.headers
+    assert (closed.status, closed.operation_id) == ("closing", "op_c")
+
+    blocker = {"reason": "workspace", "message": "You're in 1 team workspace with other people in it.",
+               "next_step": "Leave each one, or hand over the one that's yours, first."}
+    api.post("/v1/account/close").respond(409, json={"error": {
+        "type": "action_required", "message": blocker["message"], "next_step": blocker["next_step"],
+        "reason": "workspace", "blockers": [blocker]}})
+    with pytest.raises(nc.ActionRequired) as refused:
+        nc.Account.close("dc_1")
+    assert refused.value.details["blockers"] == [blocker]

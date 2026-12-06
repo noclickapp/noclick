@@ -22,6 +22,7 @@ export {
 export type {
   AccountCallOptions,
   AccountChanges,
+  AccountClosure,
   AccountStatus,
   ObjectRef,
   PausedSpendingDefault,

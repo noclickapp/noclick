@@ -173,6 +173,33 @@ export class Account {
       expiresAt: parseTime(raw.expires_at), operationId: str(raw.operation_id), raw,
     };
   }
+
+  /**
+   * Close the signed-in person's own account for good: everything in it is deleted, what accounting needs is kept
+   * naming no one, and its sign-in is deleted. Preview it first (`previewDelete("POST", "/v1/account/close")`, which
+   * says what goes) and pass its `confirmToken`; `forfeitBalance` once they agree to give up what its balance holds.
+   * What has to change first (a team workspace, a domain, a plan that renews) rejects with `ActionRequired`, its
+   * `details.blockers` each said as the person reads it. It answers at once: closing runs on, signing them out
+   * everywhere as it starts. The signed-in person's alone, never a key.
+   *
+   *     const { confirmToken } = await previewDelete("POST", "/v1/account/close");
+   *     await Account.close({ confirmToken, forfeitBalance: true });
+   */
+  static async close(
+    request: { confirmToken: string; forfeitBalance?: boolean }, options: { client?: NoClick } = {},
+  ): Promise<AccountClosure> {
+    const json = { confirm_token: request.confirmToken, forfeit_balance: request.forfeitBalance ?? false };
+    const raw = asObject(await resolveClient(options.client).request("POST", "/v1/account/close", { json, user: null }));
+    return { status: str(raw.status) ?? "", operationId: str(raw.operation_id), message: str(raw.message) ?? "", raw };
+  }
+}
+
+/** An account closing (`Account.close`): `status` `closing`, its operation, and what to tell the person. */
+export interface AccountClosure {
+  status: string;
+  operationId: string | null;
+  message: string;
+  raw: JsonObject;
 }
 
 /**

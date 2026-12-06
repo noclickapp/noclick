@@ -79,6 +79,7 @@ from ._watch import (
 )
 from .account import (
     Account,
+    AccountClosure,
     AccountStatus,
     ObjectRef,
     PausedSpendingDefault,
@@ -751,6 +752,7 @@ from .workspace import (
 
 __all__ = [
     "Account",
+    "AccountClosure",
     "AccountStatus",
     "ObjectRef",
     "PausedSpendingDefault",

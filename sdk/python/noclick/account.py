@@ -85,6 +85,16 @@ class PaymentLink:
 
 
 @dataclass(frozen=True)
+class AccountClosure:
+    """An account closing (``Account.close``): ``status`` ``closing``, its operation, and what to tell the person."""
+
+    status: str
+    operation_id: Optional[str]
+    message: str
+    raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)
+
+
+@dataclass(frozen=True)
 class Account:
     """The account at a glance (``GET /v1/account``): its plan's ``plan_tier``, ``balance`` (``remaining_usd``,
     ``None`` when it can't be read, never 0), this ``month``'s spend, how many of each thing it has (``counts``), its
@@ -251,3 +261,27 @@ class Account:
         raw = await resolve_client(client).request("POST", "/v1/account/payment_links", json=body, user=None) or {}
         return PaymentLink(raw.get("kind") or "", raw.get("label") or "", float(raw.get("price_usd") or 0),
                            raw.get("url") or "", parse_time(raw.get("expires_at")), raw.get("operation_id"), raw)
+
+    @synced
+    @staticmethod
+    async def close(confirm_token: str, *, forfeit_balance: bool = False,
+                    client: Optional[Client] = None) -> AccountClosure:
+        """Close the signed-in person's own account for good: everything in it is deleted, what accounting needs is
+        kept naming no one, and its sign-in is deleted. Preview it first (``preview_delete("POST",
+        "/v1/account/close")``, which says what goes) and pass its ``confirm_token``; ``forfeit_balance`` once they
+        agree to give up what its balance holds. What has to change first (a team workspace, a domain, a plan that
+        renews) raises ``noclick.ActionRequired``, its ``details["blockers"]`` each said as the person reads it. It
+        answers at once: closing runs on, signing them out everywhere as it starts. The signed-in person's alone,
+        never a key.
+
+        Returns:
+            The closing.
+
+        Usage::
+
+            preview = noclick.preview_delete("POST", "/v1/account/close")
+            noclick.Account.close(preview.confirm_token, forfeit_balance=True)
+        """
+        raw = await resolve_client(client).request("POST", "/v1/account/close", json={
+            "confirm_token": confirm_token, "forfeit_balance": forfeit_balance}, user=None) or {}
+        return AccountClosure(raw.get("status") or "", raw.get("operation_id"), raw.get("message") or "", raw)

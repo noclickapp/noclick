@@ -1,6 +1,7 @@
 // The account and its admin routes, each as one typed call: the account and its status, keys (listed, changed,
 // revoked, a setup code, a publishable one), connected apps a page at a time, a CLI sign-in answered, machines asked
-// for, a user reactivated and a deletion previewed. Each is the account's own call: none sends `NoClick-User`.
+// for, a user reactivated, a deletion previewed and the person's own account closed. Each is the account's own call:
+// none sends `NoClick-User`.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -115,4 +116,28 @@ test("a deletion's preview says some of its lines as data too", async () => {
   }, { status: 201 }));
   const { impact } = await nc.previewDelete("DELETE", "/v1/machines/mc_1");
   assert.deepEqual(impact.effects.map((e) => [e.name, e.outcome, e.to?.name ?? null, e.line]), [["inbox", "moves", "office", moves], ["home", "stops", null, stops]]);
+});
+
+test("the person closes their own account with its preview's token", async () => {
+  const { api } = setup();
+  api.on("POST", "/v1/delete_previews", json({
+    object: "delete_preview", operation: "account_close", method: "POST", path: "/v1/account/close", title: "Close your own account for good",
+    impact: { deletes: "Your NoClick account, its sign-in and everything in it, for good.", depends_on_it: [], data_lost: [], stops_billing: [], reversible: false, undo: null },
+    confirm_token: "dc_1", expires_in_s: 600,
+  }, { status: 201 }));
+  const closing = api.on("POST", "/v1/account/close", json({
+    object: "account_closure", status: "closing", operation_id: "op_c", message: "Your account is closing.",
+  }, { status: 202 }));
+  const { confirmToken } = await nc.previewDelete("POST", "/v1/account/close");
+  const closed = await nc.asUser("user_42", () => nc.Account.close({ confirmToken, forfeitBalance: true }));
+  assert.deepEqual(closing.last.body, { confirm_token: "dc_1", forfeit_balance: true });
+  assert.equal(closing.last.headers.get("NoClick-User"), null);
+  assert.deepEqual([closed.status, closed.operationId], ["closing", "op_c"]);
+
+  const blocker = { reason: "workspace", message: "You're in 1 team workspace with other people in it.", next_step: "Leave each one, or hand over the one that's yours, first." };
+  api.on("POST", "/v1/account/close", json({
+    error: { type: "action_required", message: blocker.message, next_step: blocker.next_step, reason: "workspace", blockers: [blocker] },
+  }, { status: 409 }));
+  await assert.rejects(nc.Account.close({ confirmToken: "dc_1" }),
+    (e: unknown) => e instanceof nc.ActionRequired && JSON.stringify(e.details.blockers) === JSON.stringify([blocker]));
 });
