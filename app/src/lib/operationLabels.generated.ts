@@ -1140,6 +1140,7 @@ chmeetings
 chorus-by-zoominfo
 chroma
 churchtools
+cin7
 cin7-core
 cinc
 circl
