@@ -470,6 +470,13 @@ describe('a dropped stream', () => {
         const sending = sent(history(...SETTLED_HISTORY), 'sent:1', 'Hello?', [], AT);
         expect(drawn(reread(sending, history(...SETTLED_HISTORY).entries))).toEqual(drawn(sending));
     });
+
+    it('draws a sent message once the history holds it, with its turn still at work', () => {
+        const sending = started(sent(history(...SETTLED_HISTORY), 'sent:1', 'Why is the build red?', [], AT), 'sent:1', ASK);
+        const again = reread(sending, history(...SETTLED_HISTORY, RED).entries);
+        expect(drawn(again).slice(2)).toEqual(['user: Why is the build red?', { running: null, parts: [] }]);
+        expect(again.entries.filter((e) => e.kind === 'user' && e.pending)).toEqual([]);
+    });
 });
 
 describe('a page opened mid-turn', () => {

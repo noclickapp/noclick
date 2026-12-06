@@ -1318,10 +1318,17 @@ export function turnsOver(thread: Thread): ReadonlySet<string> {
     return new Set(thread.entries.flatMap((e) => ((e.kind === 'user' || e.kind === 'turn') && e.operationId && e.operationId !== live ? [e.operationId] : [])));
 }
 
-/** The history read again (after a dropped stream): what it holds stands, and a turn it doesn't hold yet stays. */
+/** The history read again (after a dropped stream): what it holds stands, and a turn or a message this page sent that
+ *  it doesn't hold yet stays (a sent message it holds, by its turn's operation or its steer's, is the history's now). */
 export function reread(thread: Thread, entries: Entry[]): Thread {
     const settled = new Set(entries.flatMap((e) => (e.kind === 'turn' && e.operationId ? [e.operationId] : [])));
-    const keep = thread.entries.filter((e) => (e.kind === 'turn' && e.status === 'running' && !(e.operationId && settled.has(e.operationId))) || (e.kind === 'user' && e.pending));
+    const held = (sent: UserEntry) =>
+        entries.some(
+            (e) =>
+                e.kind === 'user' &&
+                ((!!sent.operationId && e.operationId === sent.operationId) || (!!sent.steerOperationId && e.steerOperationId === sent.steerOperationId))
+        );
+    const keep = thread.entries.filter((e) => (e.kind === 'turn' && e.status === 'running' && !(e.operationId && settled.has(e.operationId))) || (e.kind === 'user' && e.pending && !held(e)));
     return { ...thread, entries: [...entries, ...keep] };
 }
 
