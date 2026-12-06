@@ -946,6 +946,7 @@ award-force
 aweber
 awork
 aws-api-gateway
+aws-athena
 axonaut
 azurevirtualmachines
 back-market
