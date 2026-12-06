@@ -944,6 +944,7 @@ avoma
 award-force
 aweber
 awork
+aws-api-gateway
 axonaut
 back-market
 balabook
