@@ -2265,6 +2265,7 @@ onedrive
 onelake
 onepage-crm
 onesignal
+onlyfy
 onlyoffice-docspace
 onplana
 opal
