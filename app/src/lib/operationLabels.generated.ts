@@ -1532,6 +1532,7 @@ fhir
 fiber
 fiddle
 fidel-api
+fieldwire
 figjam
 figma
 figranium
