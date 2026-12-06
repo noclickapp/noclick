@@ -1067,6 +1067,7 @@ brex
 brightcove
 brightdata
 brilliant-directories
+brivo
 broadnet-sms
 browseai
 browserbase-tool
