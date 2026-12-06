@@ -1332,6 +1332,7 @@ denim
 deployhq
 deputy
 design-pickle
+desk365
 dev-cycle
 devin
 devskiller
