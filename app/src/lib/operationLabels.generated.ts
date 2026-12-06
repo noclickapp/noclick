@@ -948,6 +948,7 @@ aweber
 awork
 aws-api-gateway
 aws-athena
+aws-security-hub
 axonaut
 azurevirtualmachines
 back-market
