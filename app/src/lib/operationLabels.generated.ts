@@ -1703,6 +1703,7 @@ hailey-hr
 haku
 halict
 halopsa
+hammertech
 handwrytten
 happy-scribe
 happyornot
@@ -3097,6 +3098,7 @@ virtuous-crm
 virustotal
 visionfly
 visma-eaccounting
+viso-trust
 vistaly
 visualping
 visualstudio
@@ -3149,6 +3151,7 @@ website-login
 website-screenshot-world-ca24979
 websms-nz
 websupport
+weclapp
 weezevent-da56471
 weeztix
 weights-and-biases
