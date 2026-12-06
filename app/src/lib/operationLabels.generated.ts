@@ -788,6 +788,7 @@ export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
 123formbuilder
 1lookup
 1password
+24sevenoffice
 2chat
 46elks
 4hse
