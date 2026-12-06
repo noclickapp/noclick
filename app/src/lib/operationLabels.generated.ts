@@ -1371,6 +1371,7 @@ docspell
 doctly
 docugenerate
 documenso
+document-ai-konfuzio
 docupilot
 docuseal
 docusign
