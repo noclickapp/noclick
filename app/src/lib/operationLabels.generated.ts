@@ -2902,6 +2902,7 @@ talend
 talenthr
 talentlms
 talkable
+talkdesk
 talkfurther
 talkjs
 talkroute
