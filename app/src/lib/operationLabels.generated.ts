@@ -861,6 +861,7 @@ algorand-developer-portal
 aligno
 all-digital-rewards
 all-quiet
+allegro
 allswers
 alpaca
 alphainsider
