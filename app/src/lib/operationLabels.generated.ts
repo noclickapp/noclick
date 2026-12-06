@@ -3256,6 +3256,7 @@ whitepages
 whoisfreaks
 whop
 wikimedia
+wikipedia
 wild-apricot
 wildberries
 wildjar
