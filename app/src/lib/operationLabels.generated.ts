@@ -2060,6 +2060,7 @@ matillion
 mattermost
 matterport
 me-qr-qr-code
+medallia-experience-cloud
 media2url
 mediagraph
 mediasilo
