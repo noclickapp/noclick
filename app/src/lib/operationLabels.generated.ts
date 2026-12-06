@@ -2763,6 +2763,7 @@ simpro
 singlestore
 sintegrum
 sirv
+sitecore
 sitefotos
 skribble
 skuio
