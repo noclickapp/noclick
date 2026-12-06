@@ -1488,6 +1488,7 @@ evoliz
 evolution-go
 eway-crm
 exa
+exabeam
 exayard
 excel
 exceptionless
