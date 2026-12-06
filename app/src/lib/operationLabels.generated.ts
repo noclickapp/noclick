@@ -1911,6 +1911,7 @@ klasio
 klaviyo
 klicktipp
 klippa-dochorizon
+knak
 knips
 knowify
 knowledgeowl
