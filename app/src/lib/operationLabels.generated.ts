@@ -1202,6 +1202,7 @@ coda
 codacy
 codat
 codesearch
+codility
 cody
 coinapi
 coinbase
