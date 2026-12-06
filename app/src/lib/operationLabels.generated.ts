@@ -2798,6 +2798,7 @@ slicktext
 sling
 slite
 small-improvements
+smapone
 smart-copy
 smartemailing
 smarthr
