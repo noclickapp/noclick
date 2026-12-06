@@ -2216,6 +2216,7 @@ ohmyhost
 okta
 ollama
 olostep
+omie
 omni
 omniscope-cloud
 omnisend
