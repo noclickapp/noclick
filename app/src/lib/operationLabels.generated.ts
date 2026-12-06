@@ -3301,6 +3301,7 @@ zoominfo
 zsign
 zulip
 zuora
+zuva-docai
 zvanu-parvaldnieks
 zydon
 zyte-api`.split(/\s+/)
