@@ -1998,6 +1998,7 @@ lokalise
 lone-wolf-boost
 lonescale
 looker
+lookout
 loops
 loopy-loyalty
 loyverse
