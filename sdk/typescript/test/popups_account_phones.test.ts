@@ -121,3 +121,17 @@ test("AccountPush turns a browser's notifications on with its subscription, list
   assert.equal(remove.calls.length, 1);
   assert.equal(read.last.headers.get("NoClick-User"), null);
 });
+
+test("AccountPush turns notifications on for the app on a phone by its Expo token, lists it and turns it off", async () => {
+  const { api } = setup();
+  const phone = { object: "push_phone", id: "pp_1", platform: "ios", device: "iPhone 17", created_at: "2026-12-06T09:00:00+00:00", last_sent_at: null };
+  api.on("GET", "/v1/account/push", json({ object: "push", configured: true, public_key: null, devices: [], phones: [phone] }));
+  const add = api.on("POST", "/v1/account/push/mobile", json(phone, { status: 201 }));
+  const remove = api.on("DELETE", "/v1/account/push/mobile/pp_1", json({ object: "push_phone", id: "pp_1", deleted: true }));
+  const push = await nc.AccountPush.get();
+  assert.deepEqual(push.phones.map((p) => [p.id, p.platform, p.device]), [["pp_1", "ios", "iPhone 17"]]);
+  const added = await nc.AccountPush.addPhone("ExponentPushToken[abcdefghijklmnop]", { platform: "ios", device: "iPhone 17" });
+  assert.deepEqual(add.last.body, { token: "ExponentPushToken[abcdefghijklmnop]", platform: "ios", device: "iPhone 17" });
+  await nc.AccountPush.removePhone(added.id);
+  assert.equal(remove.calls.length, 1);
+});

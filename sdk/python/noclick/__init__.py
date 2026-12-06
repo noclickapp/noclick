@@ -94,6 +94,7 @@ from .account_phones import (
 from .account_push import (
     AccountPush,
     PushDevice,
+    PushPhone,
 )
 from .agent import (
     ActivityAction,
@@ -1276,6 +1277,7 @@ __all__ = [
     "PhoneLinkCode",
     "AccountPush",
     "PushDevice",
+    "PushPhone",
     "OwnerEmailAddress",
     "HostedMcpStatus",
     "Error",

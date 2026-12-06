@@ -1,4 +1,5 @@
-"""AccountPush: the browsers that show the signed-in person NoClick's notifications (Web Push)."""
+"""AccountPush: the browsers that show the signed-in person NoClick's notifications (Web Push), and the phones with
+NoClick's iOS or Android app (through Expo's push service)."""
 
 from __future__ import annotations
 
@@ -30,6 +31,23 @@ class PushDevice:
 
 
 @dataclass(frozen=True)
+class PushPhone:
+    """One phone with NoClick's app that shows the person's notifications."""
+
+    id: str
+    platform: str
+    device: Optional[str]
+    created_at: Optional[datetime]
+    last_sent_at: Optional[datetime]
+
+    @classmethod
+    def _from(cls, raw: Any) -> "PushPhone":
+        raw = raw if isinstance(raw, dict) else {}
+        return cls(str(raw.get("id") or ""), "android" if raw.get("platform") == "android" else "ios", raw.get("device"),
+                   parse_time(raw.get("created_at")), parse_time(raw.get("last_sent_at")))
+
+
+@dataclass(frozen=True)
 class AccountPush:
     """The browsers that show the signed-in person NoClick's notifications: a DM or @mention of them in a space, a
     question or approval that needs them, and work that finished while they weren't watching. Turned on in a browser
@@ -39,13 +57,16 @@ class AccountPush:
     configured: bool
     public_key: Optional[str]
     devices: List[PushDevice]
+    #: The phones with NoClick's app that show them.
+    phones: List[PushPhone]
     raw: Dict[str, Any] = dc_field(repr=False)
 
     @classmethod
     def _from(cls, raw: Any) -> "AccountPush":
         raw = raw if isinstance(raw, dict) else {}
         return cls(raw.get("configured") is True, raw.get("public_key"),
-                   [PushDevice._from(d) for d in raw.get("devices") or []], raw)
+                   [PushDevice._from(d) for d in raw.get("devices") or []],
+                   [PushPhone._from(p) for p in raw.get("phones") or []], raw)
 
     @synced
     @classmethod
@@ -94,3 +115,36 @@ class AccountPush:
             noclick.AccountPush.remove(added.id)
         """
         await resolve_client(client).request("DELETE", f"/v1/account/push/{quote(device_id, safe='')}", user=None)
+
+    @synced
+    @classmethod
+    async def add_phone(cls, token: str, *, platform: str, device: Optional[str] = None,
+                        client: Optional[Client] = None) -> PushPhone:
+        """Turn notifications on for NoClick's app on a phone, with its Expo push token (``platform`` ``ios`` or
+        ``android``): the same install again is updated, never added twice.
+
+        Returns:
+            The phone, as it's kept.
+
+        Usage::
+
+            phone = noclick.AccountPush.add_phone(token, platform="ios", device="iPhone 17")
+        """
+        raw = await resolve_client(client).request("POST", "/v1/account/push/mobile", user=None, json={
+            "token": token, "platform": platform, "device": device})
+        return PushPhone._from(raw)
+
+    @synced
+    @classmethod
+    async def remove_phone(cls, phone_id: str, *, client: Optional[Client] = None) -> None:
+        """Turn notifications off for the app on one phone.
+
+        Returns:
+            Nothing.
+
+        Usage::
+
+            noclick.AccountPush.remove_phone(phone.id)
+        """
+        await resolve_client(client).request("DELETE", f"/v1/account/push/mobile/{quote(phone_id, safe='')}",
+                                             user=None)

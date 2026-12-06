@@ -120,3 +120,20 @@ def test_account_push_turns_a_browsers_notifications_on_lists_them_and_turns_one
                                             "device": "iPhone"}
     nc.AccountPush.remove(added.id)
     assert remove.call_count == 1 and "NoClick-User" not in read.calls.last.request.headers
+
+
+def test_account_push_turns_the_apps_notifications_on_by_its_expo_token_lists_it_and_turns_it_off(api, client):
+    phone = {"object": "push_phone", "id": "pp_1", "platform": "android", "device": "Pixel 9",
+             "created_at": "2026-12-06T09:00:00+00:00", "last_sent_at": None}
+    api.get("/v1/account/push").respond(json={"object": "push", "configured": True, "public_key": None, "devices": [],
+                                              "phones": [phone]})
+    add = api.post("/v1/account/push/mobile").respond(201, json=phone)
+    remove = api.delete("/v1/account/push/mobile/pp_1").respond(json={"object": "push_phone", "id": "pp_1",
+                                                                       "deleted": True})
+    push = nc.AccountPush.get()
+    assert [(p.id, p.platform, p.device) for p in push.phones] == [("pp_1", "android", "Pixel 9")]
+    added = nc.AccountPush.add_phone("ExponentPushToken[abcdefghijklmnop]", platform="android", device="Pixel 9")
+    assert body(add.calls.last.request) == {"token": "ExponentPushToken[abcdefghijklmnop]", "platform": "android",
+                                            "device": "Pixel 9"}
+    nc.AccountPush.remove_phone(added.id)
+    assert remove.call_count == 1

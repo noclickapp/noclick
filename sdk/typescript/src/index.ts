@@ -41,6 +41,7 @@ export {
 } from "./accountPush.ts";
 export type {
   PushDevice,
+  PushPhone,
   PushSubscriptionJson,
 } from "./accountPush.ts";
 export {
