@@ -983,6 +983,7 @@ bannerbite
 base44
 basecamp
 basedash
+baseloop
 baserow
 baseten
 basin
