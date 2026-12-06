@@ -2078,6 +2078,7 @@ membershipio
 memberspot
 memelord
 memorysync
+memsource
 mentortools
 mercado-pago
 merci-facteur-pro
@@ -2382,6 +2383,7 @@ plausible
 playbook-creative
 playhead
 pledge
+plentymarkets
 ploid
 plot
 pluraai
@@ -2458,6 +2460,7 @@ publora
 pubrio
 pulsetic
 pulumi
+puppet
 pushcut
 pushpad-da103892
 pushpay-chms
