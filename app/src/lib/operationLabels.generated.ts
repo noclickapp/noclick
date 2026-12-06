@@ -2254,6 +2254,7 @@ oracle-cloud-identity
 oracle-field-service
 oracle-hcm
 oracle-primavera-cloud
+oracleanalyticscloud
 orca-scan
 orderingco
 organimi
