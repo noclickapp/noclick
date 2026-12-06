@@ -810,6 +810,7 @@ actionstep
 active-merge
 activecampaign
 acuity-scheduling
+ada
 adafruit-io
 adanos
 adapty
