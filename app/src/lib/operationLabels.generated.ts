@@ -1188,6 +1188,7 @@ club-os
 clust
 cmappsa
 coassemble
+cobee
 coda
 codacy
 codat
