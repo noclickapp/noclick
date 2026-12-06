@@ -2615,6 +2615,7 @@ rkvst
 roam
 roblox
 robocorp
+robots-for-power-bi
 rocket-reach
 rocketadmin
 rocketlane
