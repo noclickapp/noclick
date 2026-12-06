@@ -950,6 +950,7 @@ aweber
 awork
 aws-api-gateway
 aws-athena
+aws-detective
 aws-security-hub
 axonaut
 azure-key-vault
