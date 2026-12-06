@@ -984,6 +984,7 @@ export {
 export type {
   SecretCreateOptions,
   SecretRef,
+  VaultField,
 } from "./secret.ts";
 export {
   Session,

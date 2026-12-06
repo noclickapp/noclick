@@ -318,6 +318,44 @@ class Secret(_Object):
         return self
 
     @synced
+    async def copy_from_vault(self, key: str, *, connection: Any, vault: str, item: str, field: str) -> "Secret":
+        """Set ``key`` to the value of one field of an item in a connected 1Password vault. NoClick reads it
+        through ``connection`` (a 1Password connection, or its name) and seals it into the secret at once: the
+        value never passes through your code or a model, and nothing reads it back. A concealed field (a login's
+        password, an API token) copies like any other; ``notes`` is the item's notes when it has no field by that
+        name. Over MCP, the account's owner approves each copy by default (the ``vault_copy`` approval kind).
+
+        Args:
+            key: The environment variable it's set as.
+            connection: A 1Password connection you may use, or its name.
+            vault: The vault, by name or id.
+            item: The item, by title or id.
+            field: The field, by title (any case) or id.
+
+        Returns:
+            This secret, with its new ``keys`` and ``updated_at``.
+
+        Raises:
+            noclick.NotFound: The connection, vault or item isn't one you reach.
+            noclick.InvalidRequest: The item has no such field, or it holds no value (the message names the
+                fields it has, never a value).
+
+        Usage:
+            Give an agent a token your account keeps in 1Password, with no model reading it::
+
+                expo = noclick.Secret.from_name("expo", create_if_missing=True)
+                expo.copy_from_vault("EXPO_TOKEN", connection="vault", vault="OAuth Apps",
+                                     item="Expo access token", field="password")
+                noclick.Agent.from_name("mobile").update(secrets=["expo"])
+        """
+        from .connection import Connection, _connection_ref
+
+        ref = await _connection_ref(connection, self._scope) if isinstance(connection, Connection) else connection
+        body = {"connection": ref, "vault": vault, "item": item, "field": field, "key": key}
+        self._raw = await self._request("POST", await self._url() + "/values_from_vault", json=body)
+        return self
+
+    @synced
     async def versions(self) -> List[Version]:
         """What it held before each change of the last 30 days, newest first: when each was replaced and the
         keys it held, never the values.

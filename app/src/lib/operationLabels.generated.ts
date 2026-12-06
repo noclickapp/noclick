@@ -574,6 +574,7 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
     "secrets_delete": ["Delete Secret", "DELETE", "destructive"],
     "secrets_get": ["Get Secret", "GET", "read"],
     "secrets_list": ["List Secrets", "GET", "read"],
+    "secrets_values_from_vault": ["Copy From Vault", "POST", "write"],
     "secrets_versions_list": ["Secret Versions", "GET", "read"],
     "secrets_versions_restore": ["Restore Secret", "POST", "write"],
     "shares_create": ["Create Share", "POST", "outbound"],

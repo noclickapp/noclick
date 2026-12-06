@@ -1406,6 +1406,13 @@ export async function modelConnectionRef(connection: string | Connection | null 
   throw new TypeError(`modelConnection is a Connection or its name, not ${JSON.stringify(connection)}`);
 }
 
+/** @internal The ref of a connection named, or given, in `scope`: a name as given, or a `Connection`'s own ref there. */
+export async function connectionRefIn(connection: string | Connection, scope: UserOption): Promise<string> {
+  if (typeof connection === "string") return connection;
+  if (connection instanceof Connection) return await connectionRef(connection, resolveScope(scope));
+  throw new TypeError(`connection is a Connection or its name, not ${JSON.stringify(connection)}`);
+}
+
 /** `ref` when it names one operation, `"name.operation"` (the server splits at the first dot). */
 function operationRef(ref: string): string {
   if (typeof ref !== "string") throw new TypeError(`run() takes a ref like "exa.search", not ${typeof ref}`);

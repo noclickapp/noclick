@@ -8,6 +8,20 @@ import type { AllowExisting, CallOptions, JsonObject, ObjectInit, Page, PageOpti
 import { resolveScope } from "./scope.ts";
 import { toVersions, versionId } from "./versions.ts";
 import type { Version } from "./versions.ts";
+import { connectionRefIn } from "./connection.ts";
+import type { Connection } from "./connection.ts";
+
+/** One field of an item in a connected 1Password vault (`Secret.copyFromVault`). */
+export interface VaultField {
+  /** A 1Password connection you may use, or its name. */
+  connection: string | Connection;
+  /** The vault, by name or id. */
+  vault: string;
+  /** The item, by title or id. */
+  item: string;
+  /** The field, by title (any case) or id. */
+  field: string;
+}
 
 /** A secret to pass: a `Secret`, its id, or its name (the user's own, else the account's). */
 export type SecretRef = string | Secret;
@@ -183,6 +197,25 @@ export class Secret extends ApiObject {
   async update(values: Record<string, string | null>, options: { replace?: boolean } = {}): Promise<this> {
     const json = compact({ values: checkValues(values, !options.replace), replace: options.replace ? true : undefined });
     this._raw = asObject(await this._request("PATCH", await this.route(), { json }));
+    return this;
+  }
+
+  /**
+   * Set `key` to the value of one field of an item in a connected 1Password vault. NoClick reads it
+   * through `connection` (a 1Password connection, or its name) and seals it into the secret at once:
+   * the value never passes through your code or a model, and nothing reads it back. A concealed field
+   * copies like any other; `notes` is the item's notes when it has no field by that name. Over MCP,
+   * the account's owner approves each copy by default (the `vault_copy` approval kind). A connection,
+   * vault or item you don't reach throws `NotFound`; a field the item lacks, or one with no value,
+   * `InvalidRequest`.
+   *
+   * @example
+   * const expo = Secret.fromName("expo", { createIfMissing: true });
+   * await expo.copyFromVault("EXPO_TOKEN", { connection: "vault", vault: "OAuth Apps", item: "Expo access token", field: "password" });
+   */
+  async copyFromVault(key: string, from: VaultField): Promise<this> {
+    const json = { connection: await connectionRefIn(from.connection, this._scope), vault: from.vault, item: from.item, field: from.field, key };
+    this._raw = asObject(await this._request("POST", `${await this.route()}/values_from_vault`, { json }));
     return this;
   }
 

@@ -173,6 +173,18 @@ test("Secret.fromName creates with values, then converges them; update merges or
   await assert.rejects(erp.update({ ERP_TOKEN: null }, { replace: true }), TypeError);
 });
 
+test("Secret.copyFromVault sends where the value is, never a value", async () => {
+  const { api } = setup();
+  const copied = { ...SECRET, keys: ["EXPO_TOKEN"], copied: { key: "EXPO_TOKEN", connection: "vault", vault: "OAuth Apps", item: "Expo", field: "password" } };
+  const post = api.on("POST", `/v1/secrets/${SECRET_ID}/values_from_vault`, json(copied));
+  const expo = nc.Secret.fromId(SECRET_ID, { user: "acme" });
+
+  assert.equal(await expo.copyFromVault("EXPO_TOKEN", { connection: "vault", vault: "OAuth Apps", item: "Expo", field: "password" }), expo);
+  assert.deepEqual(post.last.body, { connection: "vault", vault: "OAuth Apps", item: "Expo", field: "password", key: "EXPO_TOKEN" });
+  assert.equal(post.last.headers.get("NoClick-User"), "acme");
+  assert.deepEqual(expo.keys, ["EXPO_TOKEN"]);
+});
+
 // --- mounting into sandboxes and agents -------------------------------------------
 
 test("Sandbox.create mounts volumes and passes secrets, looking names up where it runs", async () => {

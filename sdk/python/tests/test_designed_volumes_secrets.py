@@ -207,6 +207,20 @@ def test_secret_update_merges_or_replaces(api, client):
         erp.update({"ERP_TOKEN": None}, replace=True)   # replacing states every value
 
 
+def test_secret_copy_from_vault_sends_where_the_value_is_never_a_value(api, client):
+    copied = {**SECRET, "keys": ["EXPO_TOKEN"], "copied": {"key": "EXPO_TOKEN", "connection": "vault",
+                                                           "vault": "OAuth Apps", "item": "Expo", "field": "password"}}
+    post = api.post(f"/v1/secrets/{SECRET_ID}/values_from_vault").respond(json=copied)
+    expo = nc.Secret.from_id(SECRET_ID, user="acme")
+
+    assert expo.copy_from_vault("EXPO_TOKEN", connection="vault", vault="OAuth Apps", item="Expo",
+                                field="password") is expo
+    assert body(post.calls.last.request) == {"connection": "vault", "vault": "OAuth Apps", "item": "Expo",
+                                             "field": "password", "key": "EXPO_TOKEN"}
+    assert post.calls.last.request.headers["NoClick-User"] == "acme"
+    assert expo.keys == ["EXPO_TOKEN"]
+
+
 def test_secret_delete_refused_while_used(api, client):
     api.get("/v1/secrets").respond(json=listing({**SECRET, "name": "shipping", "id": "sec_2"}))
     delete = api.delete("/v1/secrets/sec_2").respond(409, json={"error": {
