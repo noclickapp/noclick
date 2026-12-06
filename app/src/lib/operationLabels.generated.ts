@@ -2764,6 +2764,7 @@ smarthr
 smartlead
 smartling
 smartlook
+smartpm
 smartproxy
 smartroutes
 smartsheet
