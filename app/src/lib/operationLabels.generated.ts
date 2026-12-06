@@ -946,6 +946,7 @@ aweber
 awork
 aws-api-gateway
 axonaut
+azurevirtualmachines
 back-market
 balabook
 ballast
