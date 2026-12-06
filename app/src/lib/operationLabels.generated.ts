@@ -1339,6 +1339,7 @@ dial
 dialpad
 diffchecker
 digicert
+digisign-list
 digistore24
 digitalnz
 digitalocean
