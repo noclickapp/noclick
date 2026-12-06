@@ -1365,6 +1365,7 @@ dial
 dialpad
 diffchecker
 digicert
+digisign-create
 digisign-list
 digistore24
 digitalnz
