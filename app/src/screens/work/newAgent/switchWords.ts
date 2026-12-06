@@ -1,7 +1,7 @@
 // How an agent's move between model connections reads in Work: an
 // account as a sentence names it ("your work Claude plan", "NoClick’s key"), the line each move leaves in its
-// conversation (switched, waiting for a plan's reset, back on), and its profile's line while a plan's limit has it on
-// another. Times read on the reader's clock with AM/PM, as planWords says them; a line naming an account it can't find
+// conversation (switched, waiting for a plan's reset, back on, and the waiting work a move set going), and its profile's
+// line while a plan's limit has it on another. Times read on the reader's clock with AM/PM, as planWords says them; a line naming an account it can't find
 // (the accounts not read yet, a connection since deleted) is NoClick's own, as it wrote it. Pure, so the words are
 // tested apart from the views.
 import type { ModelSwitchNote } from '@/lib/agentThread/thread';
@@ -11,6 +11,12 @@ import { NOCLICK_KEY, namesAccount, wayLabel, type ModelAccount } from './accoun
 import { clockAt } from './planWords';
 
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
+/** A move that set work waiting for a plan's reset going says so, as NoClick's own line does. */
+const GOES_ON = 'what was waiting for a plan to come back goes on now';
+const said = (...parts: (string | null)[]) => {
+    const line = parts.filter(Boolean).join(' · ');
+    return line ? cap(line) : null;
+};
 
 /** An account as a sentence names it: "your Claude plan"; a name of one word before its kind ("your work Claude
  *  plan"), any other after it ("your Claude plan (rowan@example.com)"); "NoClick’s key". */
@@ -36,7 +42,8 @@ export interface Told {
     channel: string | null;
 }
 
-/** A move's line: what happened in bold, who said so, and what changes where it moved to another harness. */
+/** A move's line: what happened in bold, who said so, what changes where it moved to another harness, and that the
+ *  work waiting for a plan to come back goes on now where it set some going. */
 export interface SwitchWords {
     lead: string;
     told: Told | null;
@@ -67,14 +74,15 @@ export function switchWords(
         return { lead: out ? `${cap(out)} is out${until}` : note.lead, told: null, detail: note.picksUp ? `${agentName} picks this up then` : 'send it again once it’s back' };
     }
     const to = spokenRef(note.to, accounts);
-    if (note.state === 'back_on') return { lead: to ? `Back on ${to}` : note.lead, told: null, detail: null };
+    const goesOn = note.carriedOn > 0 ? GOES_ON : null;
+    if (note.state === 'back_on') return { lead: to ? `Back on ${to}` : note.lead, told: null, detail: said(goesOn) };
     const limit = note.reason === 'limit' || !!note.resetsAt;
     const from = limit ? spokenRef(note.from, accounts) : null;
     const lead = !to || (limit && !from) ? note.lead : from ? `${cap(from)} used up. Now on ${to}${until}` : `Now on ${to}`;
     const moved = note.harnessFrom && note.harnessTo && note.harnessFrom !== note.harnessTo;
     const on = (harness: string, id: string | null) => `${harnessLabel(harness as HarnessName)}${id ? ` on ${model(harness, id)}` : ''}`;
-    const detail = moved ? `${on(note.harnessTo!, note.modelTo)} instead of ${on(note.harnessFrom!, note.modelFrom)} · the conversation carries over` : null;
-    return { lead, told: toldOf(note, agentName, now), detail };
+    const harness = moved ? `${on(note.harnessTo!, note.modelTo)} instead of ${on(note.harnessFrom!, note.modelFrom)} · the conversation carries over` : null;
+    return { lead, told: toldOf(note, agentName, now), detail: said(harness, goesOn) };
 }
 
 /** The profile's line while a plan's limit has the agent on another connection: "On your personal Claude plan until

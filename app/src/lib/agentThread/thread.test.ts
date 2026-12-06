@@ -571,7 +571,9 @@ describe('a model switch’s line', () => {
 
     it('reads back and arrives live as a note carrying its move, the owner’s words where a grant cites them', () => {
         const thread = history({ role: 'note', text: switched.lead, data: { switch_model: switched }, created_at: iso(0) });
-        expect(thread.entries[0]).toMatchObject({ kind: 'note', modelSwitch: { state: 'switched', from: 'claude-work', to: 'claude-personal', toName: 'claude-personal', reason: 'limit', by: 'noclick', grant: null, resetsAt: new Date('2026-11-17T15:20:00Z') } });
+        expect(thread.entries[0]).toMatchObject({ kind: 'note', modelSwitch: { state: 'switched', from: 'claude-work', to: 'claude-personal', toName: 'claude-personal', reason: 'limit', by: 'noclick', grant: null, resetsAt: new Date('2026-11-17T15:20:00Z'), carriedOn: 0 } });
+        const carried = history({ role: 'note', text: switched.lead, data: { switch_model: { ...switched, carried_on: 2 } }, created_at: iso(0) });
+        expect(carried.entries[0]).toMatchObject({ modelSwitch: { carriedOn: 2 } });
         const cited = { ...switched, to: 'openai', reason: 'out of plans', by: { type: 'agent', id: 'a1', name: 'Atlas' }, resets_at: null,
             grant: { id: 'g1', scope: 'standing', source: 'cited', evidence: { where: 'channel', channel_id: 'ch-usage', channel_name: 'usage', message_id: 'msg-9', at: '2026-11-17T15:10:00+00:00', quote: 'use the openai key from now on', link: 'https://noclick.com/dashboard?tab=work&channel=ch-usage' } } };
         const live = play(EMPTY_THREAD, [{ type: 'message', role: 'note', text: 'Now on your openai key.', data: { switch_model: cited } }]);
@@ -580,7 +582,7 @@ describe('a model switch’s line', () => {
 
     it('reads a wait’s reset from its until, and data that isn’t a move carries none', () => {
         const waiting = history({ role: 'note', text: 'Claude-work is out until 3:20 PM · Atlas picks this up then', data: { switch_model: { state: 'waiting', lead: 'Claude-work is out until 3:20 PM', detail: 'Atlas picks this up then', until: '2026-11-17T15:20:00+00:00', connection: 'claude-work', picks_up: true } }, created_at: iso(0) });
-        expect(waiting.entries[0]).toMatchObject({ kind: 'note', modelSwitch: { state: 'waiting', connection: 'claude-work', picksUp: true, resetsAt: new Date('2026-11-17T15:20:00Z') } });
+        expect(waiting.entries[0]).toMatchObject({ kind: 'note', modelSwitch: { state: 'waiting', connection: 'claude-work', picksUp: true, carriedOn: 0, resetsAt: new Date('2026-11-17T15:20:00Z') } });
         expect(history({ role: 'note', text: 'x', data: { switch_model: { state: 'sideways', lead: 'x' } } }).entries[0]).not.toHaveProperty('modelSwitch');
     });
 

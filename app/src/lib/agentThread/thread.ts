@@ -391,7 +391,7 @@ export interface SwitchEvidence {
  *  agent's clock), and what it's made of, so it reads in the reader's: `switched` from one connection to another
  *  (harness and model on each, who moved it, the owner's say-so for a paid key, and when the plan it left is back);
  *  `waiting` for a plan's reset (`connection`, `resetsAt`, whether the agent picks the work up then); `back_on` the
- *  connection it left. */
+ *  connection it left. A move also says how much work waiting for a plan's reset it set going (`carriedOn`). */
 export interface ModelSwitchNote {
     state: 'switched' | 'waiting' | 'back_on';
     lead: string;
@@ -410,6 +410,7 @@ export interface ModelSwitchNote {
     connection: string | null;
     resetsAt: Date | null;
     picksUp: boolean;
+    carriedOn: number;
 }
 
 const MODEL_SWITCH_STATES: readonly ModelSwitchNote['state'][] = ['switched', 'waiting', 'back_on'];
@@ -442,6 +443,7 @@ function modelSwitchOf(data: JsonObject | null): ModelSwitchNote | undefined {
         connection: s(note.connection),
         resetsAt: time(note.resets_at) ?? time(note.until),
         picksUp: note.picks_up === true,
+        carriedOn: typeof note.carried_on === 'number' && note.carried_on > 0 ? note.carried_on : 0,
     };
 }
 
