@@ -2329,6 +2329,7 @@ oracle-primavera-cloud
 oracleanalyticscloud
 oracleservicecloud
 orca-scan
+orderful
 orderingco
 organimi
 orgo
