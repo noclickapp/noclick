@@ -2496,6 +2496,7 @@ pylon-1
 qase
 qdrant
 qigu
+qlik
 qminder
 qomon
 qonto
