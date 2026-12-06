@@ -1895,6 +1895,7 @@ kenect-text-messaging
 kernel
 keychain
 keycloak
+keypay
 kibana
 kick
 kieai
@@ -1932,6 +1933,7 @@ kumpeapps
 kundenschreiber
 kvcore
 kwixeo
+lacework
 lagrowthmachine
 lakera-guard
 lambdatest
@@ -2260,6 +2262,7 @@ openfundraise
 openlayer
 openmic
 openpolicy
+openstack
 openstates
 openstatus
 openwa
