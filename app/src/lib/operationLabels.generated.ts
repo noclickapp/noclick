@@ -845,6 +845,7 @@ akkio
 akta
 al-quran
 alai
+alayacare
 alchemy
 alegra
 algebras
