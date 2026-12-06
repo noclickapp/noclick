@@ -866,6 +866,7 @@ allegro
 allswers
 alpaca
 alphainsider
+alto
 altoviz
 alttext-ai
 alvao
