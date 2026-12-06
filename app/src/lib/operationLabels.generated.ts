@@ -1517,6 +1517,7 @@ feedspace
 fellow
 felt
 festival-api
+fhir
 fiber
 fiddle
 fidel-api
