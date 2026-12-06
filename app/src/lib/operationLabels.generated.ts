@@ -961,6 +961,7 @@ aws-api-gateway
 aws-athena
 aws-detective
 aws-security-hub
+awsamplify
 axonaut
 azure-key-vault
 azurevirtualmachines
