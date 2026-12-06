@@ -1013,6 +1013,7 @@ bizratings
 bizzabo
 bkper
 black-kite
+blackbaud-fenxt-general-ledger
 blackboard
 blink
 blinq
