@@ -1975,6 +1975,7 @@ lamini
 landbot
 landtech
 langbase
+langchain
 langflow
 langfuse
 languagetool
