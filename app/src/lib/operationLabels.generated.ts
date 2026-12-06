@@ -2185,6 +2185,7 @@ netlify
 neutrino
 new-relic
 newie
+newscred
 next-1
 nextcloud
 nextdoor
