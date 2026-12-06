@@ -963,6 +963,7 @@ aws-detective
 aws-security-hub
 awsamplify
 axonaut
+azupay
 azure-key-vault
 azurevirtualmachines
 back-market
