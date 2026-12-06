@@ -1262,6 +1262,7 @@ coveo
 cpy
 cradl-ai
 craftmypdf
+crayon
 creatify
 credas
 credlys-acclaim-platform
