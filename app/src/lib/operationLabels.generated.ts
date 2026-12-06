@@ -986,6 +986,7 @@ basedash
 baseloop
 baserow
 baseten
+basile
 basin
 batchdialer
 bc-gov-news
@@ -1086,6 +1087,7 @@ brightdata
 brilliant-directories
 brivo
 broadnet-sms
+broadstreet
 browseai
 browserbase-tool
 browserless
@@ -1103,6 +1105,7 @@ buildinai
 buildium
 buildkite
 builtwith
+buk
 bulkpublish
 bulksmscom
 bundlesocial
