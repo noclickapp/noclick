@@ -1361,6 +1361,7 @@ digitalocean
 digitink
 digits
 dilisense
+dinero
 directiq
 directus
 discord
