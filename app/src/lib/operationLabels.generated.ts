@@ -981,6 +981,7 @@ beehiiv
 belong
 benchmark-email
 benchmark-email-classic
+bentley
 benzinga
 bertoai
 bettercontact
