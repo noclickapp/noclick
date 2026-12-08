@@ -32,45 +32,12 @@ import { MessageBody } from './MessageBody';
 import { AGENT_HUES, authorMember, byNoClick, handoffsOf, modeLine, NOCLICK_NAME, pinnerNamed, postedForYou } from './model';
 import { ScheduleLines } from './schedules';
 import type { Channel, ChannelAuthor, ChannelMember, ChannelMembership, ChannelMessage, ChannelQuestionOption, ChannelReaction, ChannelSchedule } from './types';
+import { clockLabel, dayLabel, GROUP_WINDOW_MS, localDay, timeLabel } from './times';
 
-/** Consecutive messages from one author inside this window share a header. */
-const GROUP_WINDOW_MS = 5 * 60 * 1000;
+export { clockLabel, localDay, timeLabel } from './times';
 
 /** The pane's side gutter: messages, the intro and the header all start here. */
 const GUTTER = 'px-5';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** The local calendar day a moment falls on, as YYYY-MM-DD. */
-export function localDay(iso: string): string {
-    const d = new Date(iso);
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function dayLabel(day: string, today: string): string {
-    if (day === today) return 'Today';
-    // Local noon and local fields: an ISO round trip shifts the date east of UTC.
-    const d = new Date(`${today}T12:00:00`);
-    d.setDate(d.getDate() - 1);
-    if (day === localDay(d.toISOString())) return 'Yesterday';
-    return new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-}
-
-/** A message's time as Slack writes it: the reader's own clock ("9:24 AM"). */
-export function timeLabel(iso: string): string {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
-/** The same clock with no AM or PM ("9:29", "21:29"), short enough for the gutter beside a grouped message. */
-export function clockLabel(iso: string, locale?: string): string {
-    const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).formatToParts(new Date(iso));
-    const from = parts.findIndex((p) => p.type === 'hour');
-    const to = parts.findIndex((p) => p.type === 'minute');
-    return parts
-        .slice(from, to + 1)
-        .map((p) => p.value)
-        .join('');
-}
 
 /** A key that says who wrote a message, for grouping. */
 const authorKey = (m: ChannelMessage) => `${m.author.type}:${m.author.id ?? m.author.name}`;
