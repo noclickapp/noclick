@@ -21,10 +21,13 @@ function errorActionOf(raw: Record<string, unknown> | null): ErrorAction | undef
 const text = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 /** A tool call as `/v1` shows one (`status`, `created_at`, `provider_step_id`), as the story's rows read it. */
+/** A call's tool as the agent was given it (`gmail__send_email_message`): /v1 names it as policy does, dotted. */
+const toolNameOf = (name: string) => (name.includes('__') || !name.includes('.') ? name : name.replace('.', '__'));
+
 export function toolCallOf(call: Record<string, unknown>): ReplayToolCall {
     return {
         agent_node_id: null,
-        tool_name: String(call.tool_name ?? ''),
+        tool_name: toolNameOf(String(call.tool_name ?? '')),
         tool_type: String(call.tool_type ?? ''),
         provider_node_id: text(call.provider_step_id),
         operation: text(call.operation),

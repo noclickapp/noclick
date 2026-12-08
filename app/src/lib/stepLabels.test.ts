@@ -118,6 +118,9 @@ describe('stepName', () => {
         // A platform-keyed operation another service performs still names the site it read.
         expect(line('instagram__scrape_profile_metadata', { usernames: 'noclick' })).toBe('Read Instagram profile metadata');
         expect(stepName('gmail__fetch_email_thread', {}, 'base').label).toBe('Read an email thread in Gmail');
+        // A run of verbs is one action, each in its tense.
+        expect(line('instagram__hide_or_unhide_comment', { comment_id: '18012' })).toBe('Hid or unhid a comment in Instagram');
+        expect(line('instagram__hide_or_unhide_comment', {}, 'running')).toBe('Hiding or unhiding a comment in Instagram');
     });
 
     it('says recalling as checking what it remembers, and finding an app as looking for one', () => {

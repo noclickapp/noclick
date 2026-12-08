@@ -20,7 +20,7 @@ describe('a run read on /v1 as its story', () => {
             id: 'agent_1', name: 'Order desk', type: 'agent', output: { response: 'Booked it.' },
             toolCalls: [
                 { tool_name: 'sheets__append_row', tool_type: 'node_op', operation: 'append_row', status: 'success', created_at: '2026-12-08T09:00:01Z', provider_step_id: 'sheets_1', duration_ms: 320 },
-                { tool_name: 'gmail__send_message', tool_type: 'node_op', operation: 'send_message', status: 'error', error: 'Gmail refused the address.', created_at: '2026-12-08T09:00:02Z' },
+                { tool_name: 'gmail.send_message', tool_type: 'node_op', operation: 'send_message', status: 'error', error: 'Gmail refused the address.', created_at: '2026-12-08T09:00:02Z' },
             ],
         }),
         step({ id: 'slack_1', name: 'Tell the team', type: 'automation-slack', status: 'failed', error: 'Slack signed us out.', errorAction: { type: 'open_credentials', label: 'Reconnect Slack' } }),
@@ -41,7 +41,7 @@ describe('a run read on /v1 as its story', () => {
         expect(input.startedAt).toBe('2026-12-08T09:00:00.000Z');
     });
 
-    it('reads an agent’s calls in /v1’s words, a refused one as refused', () => {
+    it('reads an agent’s calls in /v1’s words, each named as its tool is (/v1 names one dotted), a refused one as refused', () => {
         const calls = input.results[0].toolCalls;
         expect(calls.map((c) => [c.tool_name, c.result_status, c.provider_node_id, c.timestamp])).toEqual([
             ['sheets__append_row', 'success', 'sheets_1', '2026-12-08T09:00:01Z'],

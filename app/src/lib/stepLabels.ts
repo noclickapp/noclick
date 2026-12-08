@@ -42,7 +42,7 @@ const SAID_AS: Record<string, string> = {
     lookup: 'look up',
 };
 const IRREGULAR_PAST: Record<string, string> = {
-    buy: 'bought', build: 'built', find: 'found', hide: 'hid', run: 'ran', send: 'sent', set: 'set', read: 'read', write: 'wrote', reset: 'reset', make: 'made', put: 'put',
+    buy: 'bought', build: 'built', find: 'found', hide: 'hid', unhide: 'unhid', run: 'ran', send: 'sent', set: 'set', read: 'read', write: 'wrote', reset: 'reset', make: 'made', put: 'put',
 };
 const STRESSED_LAST = new Set(['commit', 'transfer', 'submit', 'admit', 'refer', 'embed', 'unban', 'unpin']);
 const VERBS = new Set([
@@ -55,7 +55,7 @@ const VERBS = new Set([
     'receive', 'refund', 'reject', 'release', 'remove', 'rename', 'reply', 'request', 'require', 'research', 'reschedule', 'reset',
     'restore', 'resume', 'retrieve', 'retry', 'revoke', 'rotate', 'run', 'save', 'scan', 'schedule', 'scrape', 'search', 'send', 'set',
     'share', 'show', 'spawn', 'start', 'stop', 'submit', 'subscribe', 'suspend', 'sync', 'test', 'transfer', 'translate', 'trash',
-    'unban', 'unfollow', 'unpin', 'unschedule', 'unset', 'unsubscribe', 'update', 'upload', 'upsert', 'validate', 'verify', 'wait', 'write',
+    'unban', 'unfollow', 'unhide', 'unpin', 'unschedule', 'unset', 'unsubscribe', 'update', 'upload', 'upsert', 'validate', 'verify', 'wait', 'write',
 ]);
 const KIND_OF_VERB: Record<string, StepKind> = {
     search: 'search', find: 'search', look: 'search', query: 'search',
@@ -277,16 +277,23 @@ function articleOf(object: string[]): string {
  *  Gmail"), the app's own things ("Listed Slack teams", "Read the newest Hacker News stories"), and a search with what
  *  it looked for ("Searched Google Drive files for “…”"). */
 function appStep(app: string, operation: string, args: Args, phase: StepPhase): StepName {
-    const [verb, ...rest] = operation.split('_').filter(Boolean);
+    const [verb, ...named] = operation.split('_').filter(Boolean);
     // An operation says what it does with its first word; one that doesn't is said as it's named.
-    if (!VERBS.has(verb)) return { label: sentence(`${[verb, ...rest].map(word).join(' ')} in ${app}`), detail: argument(args), kind: 'read' };
+    if (!VERBS.has(verb)) return { label: sentence(`${[verb, ...named].map(word).join(' ')} in ${app}`), detail: argument(args), kind: 'read' };
+    // A run of verbs is one action ("hide or unhide a comment"), each said in its tense.
+    const others: string[] = [];
+    let rest = named;
+    while (/^(or|and)$/.test(rest[0] ?? '') && VERBS.has(rest[1] ?? '')) {
+        others.push(rest[0], inflect(SAID_AS[rest[1]] ?? rest[1], phase));
+        rest = rest.slice(2);
+    }
     const words = rest.flatMap((w) => (OBJECT_SAID[w] ?? word(w)).split(' '));
     // Words that lead with a preposition keep it ahead of the thing ("reply to an email message").
     const starts = words.findIndex((w) => !PREPOSITIONS.has(w));
     const to = starts < 0 ? words : words.slice(0, starts);
     const object = starts < 0 ? [] : words.slice(starts);
     const kind = KIND_OF_VERB[verb] ?? (READS.has(verb) ? 'read' : 'write');
-    const did = inflect(SAID_AS[verb] ?? verb, phase);
+    const did = [inflect(SAID_AS[verb] ?? verb, phase), ...others].join(' ');
     const article = articleOf(object);
     const definite = article === 'the' ? object.findIndex((w) => !DEFINITE.has(w)) : 0;
     // A list is of the app's things whatever its word ("Slack custom emoji"); so are many things, or a mass.
