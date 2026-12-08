@@ -6,13 +6,13 @@
 // own accord (useV1's `followReads`), since the stream carries on from its last change or says reset. While the stream
 // isn't live (not offered here: an API whose stream is off refuses the token), a host can have what's shown read again
 // every minute instead, and the stream is asked for again every few minutes, so it turns on by itself.
-import { watch as sdkWatch, type NoClick, type WatchChange, type WatchStatus, type WatchTyping } from 'noclick';
-import type { PlatformAgentEvent, PlatformChannelEvent, PlatformCodingAgentEvent, PlatformResourceEvent } from '@/sdk/frames';
+import { watch as sdkWatch, type NoClick, type WatchStatus } from 'noclick';
 import { BACKSTOP_MS, createWorkLive, resetEvery, type WorkFrames, type WorkLive } from '@/sdk/live';
 import { followReads, invalidateV1 } from '@/sdk/useV1';
+import { frameOf, type Frame, type LiveMessage } from '@/sdk/liveFrames';
 
-/** What the stream says: an object changed, someone is typing, or read everything again. */
-export type LiveMessage = WatchChange | WatchTyping | { type: 'reset' };
+export { frameOf, type LiveMessage };
+
 /** Where the stream stands: the SDK's, or `off` (not offered here, or no longer allowed: asked again later). */
 export type LiveStatus = WatchStatus | 'off';
 
@@ -105,53 +105,6 @@ export function sdkLive(client: NoClick, options: { watch?: typeof sdkWatch } = 
     };
     if (!options.watch) SOURCES.set(client, source);
     return source;
-}
-
-type Frame = { [K in keyof WorkFrames]: [K, WorkFrames[K]] }[keyof WorkFrames];
-
-const CHANNEL_CHANGES = new Set<PlatformChannelEvent['kind']>(['message', 'thread', 'reaction', 'pin', 'bookmark', 'channel']);
-const AGENT_CHANGES = new Set<PlatformAgentEvent['change']>(['turn', 'step', 'tool_servers', 'wakeups', 'definition', 'session']);
-const CODING_CHANGES = new Set<PlatformCodingAgentEvent['change']>(['turn', 'place', 'pause', 'definition']);
-const RESOURCE_KINDS = new Set<PlatformResourceEvent['kind']>([
-    'domain', 'deployment', 'repo', 'mcp_server', 'live_session', 'phone_call', 'workflow', 'workflow_run', 'durable_object_class', 'skill',
-    'memory', 'machine', 'sandbox', 'agent_move', 'connection', 'plan_usage', 'workspace_resource', 'space_question',
-    'trigger', 'approval', 'browser', 'spend_cap', 'notifications', 'workstream', 'popups', 'phones', 'operation', 'share',
-    'hosted_mcp',
-]);
-
-const one = <T extends string>(set: ReadonlySet<T>, value: string | null): value is T => value !== null && set.has(value as T);
-
-/** The frame a message of the stream becomes, as the platform's own relay would have sent it; null for one no screen
- *  follows. A change names no conversation (an agent's `conversation` is null: any of them), and typing no name (the
- *  channel's members say whose it is). An agent's carries its state where the stream gave it. */
-export function frameOf(message: LiveMessage): Frame | null {
-    if (message.type === 'reset') return ['reset', { why: 'stream' }];
-    if (message.type === 'typing') {
-        return ['platform:channel_typing', { channel_id: message.channelId, workspace_id: message.workspaceId, user_id: message.userId, name: '', typing: message.typing }];
-    }
-    const { object, objectId: id, change } = message;
-    switch (object) {
-        case 'channel':
-            return ['platform:channel', { kind: one(CHANNEL_CHANGES, change) ? change : 'channel', channel_id: id, workspace_id: message.workspaceId, message_id: message.messageId, thread_id: message.threadId }];
-        case 'workspace':
-            return ['platform:channel', { kind: 'workspace', workspace_id: id }];
-        case 'channel_sections':
-            return ['platform:channel', { kind: 'sections', workspace_id: id }];
-        case 'agent':
-            return id && one(AGENT_CHANGES, change) ? ['platform:agent', { agent_id: id, change, conversation: null, state: message.state }] : null;
-        case 'coding_agent':
-            return one(CODING_CHANGES, change) ? ['platform:coding_agent', { agent_id: id, change }] : null;
-        case 'usage':
-            return ['platform:usage', { at: message.at?.toISOString() ?? null }];
-        case 'tool_calls':
-            return ['platform:tool_calls', { at: message.at?.toISOString() ?? null }];
-        case 'account':
-            return ['platform:account', { at: message.at?.toISOString() ?? null }];
-        default: {
-            const kind = object === 'agent_trigger' ? 'trigger' : object;
-            return id && one(RESOURCE_KINDS, kind) ? ['platform:resource', { kind, id, status: message.status, parent_id: message.parent?.id ?? null, version: message.version }] : null;
-        }
-    }
 }
 
 /** Hands `frame` to `live` under its kind (a pair a union of kinds can't spread into `deliver`). */

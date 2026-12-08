@@ -7,10 +7,10 @@ import { ChannelNameTaken, type ChannelChange, type ChannelHistoryPage, type Cha
 import { automationKey, hueFor } from './model';
 import type { SendTyping } from './typing';
 import type { AgentChoice, Channel, ChannelAttachment, ChannelAuthor, ChannelMember, ChannelMembership, ChannelMessage, ChannelReaction, ChannelSchedule, ChannelWorkspace, MemberBackground } from './types';
-import { agentMarkType } from '@/ui/primitives';
+import { agentMarkType } from '@/lib/agentMark';
 import type { PlatformChannelEvent, PlatformChannelTypingEvent } from '@/sdk/frames';
-import { errorText } from '@/screens/console/pages/resources/shared';
-import { heldCallOf } from '@/sdk/held';
+import { errorText } from '@/screens/console/lib/errorText';
+import { heldCallOf } from '@/sdk/heldCall';
 import { needOf } from '@/lib/agentNeeds';
 import { turnAsksOf } from '@/lib/turnAsks';
 import {

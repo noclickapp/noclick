@@ -56,12 +56,7 @@ export function harnessLabel(model: string): string {
     }
 }
 
-export function agentMarkType(model: string): string {
-    const kinds = ['claude-code', 'codex', 'opencode', 'openclaw', 'antigravity'];
-    if (kinds.includes(model)) return `agent:${model}`;
-    if (model.includes('hermes')) return 'agent:hermes';
-    return 'agent';
-}
+export { agentMarkType } from '@/lib/agentMark';
 
 // ---------------------------------------------------------------------------
 // Marks

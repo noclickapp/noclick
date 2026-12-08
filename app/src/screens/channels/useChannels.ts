@@ -6,6 +6,7 @@
 // a slow re-read is the backstop. Your own post shows at once and settles into
 // the message the server keeps; your reaction flips at once and settles too.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onVisibilityChange, pageHidden } from '@/lib/pageVisibility';
 import { seatMembers } from './model';
 import type { ChannelChange, ChannelsTransport } from './transport';
 import type { AgentChoice, Channel, ChannelAttachment, ChannelMessage, ChannelMode, ChannelReaction, ChannelWorkspace } from './types';
@@ -132,7 +133,7 @@ export function hold(transport: ChannelsTransport, kept: ChannelsHeld): void {
     if (!held.has(transport)) held.set(transport, kept);
 }
 
-export function useChannels(transport: ChannelsTransport, openId: string | null, backstopMs = CHANNELS_BACKSTOP_MS): Channels {
+export function useChannels(transport: ChannelsTransport, openId: string | null, backstopMs: number | null = CHANNELS_BACKSTOP_MS): Channels {
     const [lists, setLists] = useState<Lists>(() => held.get(transport)?.lists ?? { loading: true, error: null, workspaces: [], channels: [] });
     const [agents, setAgents] = useState<AgentChoice[]>(() => held.get(transport)?.agents ?? []);
     const [histories, setHistories] = useState<Record<string, ChannelHistory>>(() => held.get(transport)?.histories ?? {});
@@ -315,21 +316,21 @@ export function useChannels(transport: ChannelsTransport, openId: string | null,
         };
     }, [transport, readLists, readNew, setHistory]);
 
-    // The backstop: a slow re-read while the page is in front of you.
+    // The backstop: a slow re-read while the page is in front of you (none where `backstopMs` is null: a host whose
+    // live source catches everything), and a read as it comes back.
     useEffect(() => {
         const tick = () => {
-            if (document.hidden) return;
+            if (pageHidden()) return;
             void readLists();
             if (openRef.current) void readNew(openRef.current);
         };
-        const timer = window.setInterval(tick, backstopMs);
-        const onVisible = () => {
-            if (!document.hidden) tick();
-        };
-        document.addEventListener('visibilitychange', onVisible);
+        const timer = backstopMs === null ? undefined : setInterval(tick, backstopMs);
+        const stop = onVisibilityChange(() => {
+            if (!pageHidden()) tick();
+        });
         return () => {
-            window.clearInterval(timer);
-            document.removeEventListener('visibilitychange', onVisible);
+            if (timer !== undefined) clearInterval(timer);
+            stop();
         };
     }, [readLists, readNew, backstopMs]);
 
@@ -337,7 +338,7 @@ export function useChannels(transport: ChannelsTransport, openId: string | null,
     const openChannel = lists.channels.find((c) => c.id === openId);
     const openUnread = (openChannel?.unread ?? 0) + (openChannel?.mentions ?? 0);
     useEffect(() => {
-        if (!openId || !openUnread || typeof document === 'undefined' || document.hidden) return;
+        if (!openId || !openUnread || pageHidden()) return;
         setLists((prev) => ({ ...prev, channels: prev.channels.map((c) => (c.id === openId ? { ...c, unread: 0, ...(c.mentions ? { mentions: 0 } : {}) } : c)) }));
         transport.markRead(openId).catch((e) => console.warn('[channels] mark read failed:', e));
     }, [openId, openUnread, transport]);
