@@ -5,9 +5,9 @@
 // and its budget (none set comes to its grant's $25). A move to a harness nothing of yours runs stays picked while
 // the account chip asks to connect one, and is made once that account lands (a plan moving it to the plan's own
 // harness, as the platform does); until then Send asks for that account, so nothing goes out on the model it still
-// runs. What a move says back shows once under the box; a refusal goes back, saying why, but one for want of funds (a
-// costly model on NoClick's key) opens Add funds, saying why that model needs them, and the move is made by itself
-// once they land.
+// runs. What a move says back shows once under the box, and below it a line of the host's (`chat.box.under`); a
+// refusal goes back, saying why, but one for want of funds (a costly model on NoClick's key) opens Add funds, saying
+// why that model needs them, and the move is made by itself once they land.
 import { useMemo, useState, type ReactNode } from 'react';
 import { Cloud } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,6 +25,8 @@ import { ConnectSend } from '@/screens/work/newAgent/ConnectSend';
 import { costlyModelOf, refusedForFunds, useFundsThenSwitch } from '@/screens/work/newAgent/funds';
 import { HarnessModelPicker, PickerSheetHost, usePickerSheets, type PickerValue } from '@/screens/work/newAgent/ModelPicker';
 import { rereadAgent, useAgent } from '@/screens/work/profile/reads';
+import { useSlot } from '@/slots';
+import { UNDER_BOX } from './slots';
 
 /** What no budget of its own comes to: the cap on the grant its turns act as. */
 export const GRANT_CAP_USD = 25;
@@ -56,6 +58,7 @@ export interface ComposerControls {
 export function useCoordinatorComposerControls(client: NoClick, found: boolean): ComposerControls | undefined {
     const caller = useMemo(() => coordinatorAgent(client), [client]);
     const id = found && caller.isHydrated ? caller.id : null;
+    const Under = useSlot(UNDER_BOX);
     // Shown from the chat's lookup at once, then as read again after each change.
     const agent = useAgent(id).data ?? (id ? caller : null);
     useWorkFrames('platform:coding_agent', (frame) => {
@@ -165,6 +168,7 @@ export function useCoordinatorComposerControls(client: NoClick, found: boolean):
                             {note}
                         </p>
                     ))}
+                    {Under && <Under />}
                     {account.dialog}
                     {adding.dialog}
                 </div>

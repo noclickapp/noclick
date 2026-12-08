@@ -168,6 +168,7 @@ describe('the app', () => {
             'canvas.testRun',
             'channels.agent.face',
             'chat.approval',
+            'chat.box.under',
             'chat.build.question',
             'chat.cards.more',
             'chat.connect.email',

@@ -94,6 +94,9 @@ export const SETUP_CARD = slot<ComponentType<{ setup: WorkflowSetupRef; newer?: 
  *  adding funds on NoClick. */
 export const OUT_OF_FUNDS = slot<ComponentType<{ refusal: Record<string, unknown> }>>('chat.outOfFunds', OutOfFundsLink);
 
+/** A line of the host's under the box, below what's said there (a balance running low, say). None by default. */
+export const UNDER_BOX = slot<ComponentType | null>('chat.box.under', null);
+
 // ── connecting an account a card asks for ─────────────────────────────────
 
 export interface ConnectAccountProps {

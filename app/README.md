@@ -426,6 +426,7 @@ Its slots (`src/screens/chat/slots.ts`), besides Work's `work.reply.markdown` an
 | `chat.question.pick` | An agent's question about your own accounts | Answered in words |
 | `chat.note.setup` | The card under a note setting up an automation | Nothing: the note's words stand |
 | `chat.outOfFunds` | Under a reply turned down for want of funds | A link to adding funds on NoClick |
+| `chat.box.under` | A line under the box, below what's said there | None |
 | `chat.connect.link` | Connecting an account a card asks for | Its page on NoClick in a new tab, then "connected" |
 | `chat.approval` | Reviewing held calls from the Beside | None: each opens its page on NoClick |
 | `chat.connect.text` | The Connect menu's WhatsApp and iMessage | NoClick's numbers, once your phone is linked |
