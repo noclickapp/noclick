@@ -12,7 +12,7 @@ import { ShellDialog } from '@/ui/ShellDialog';
 import { DnsRecords } from './ResourceDetail';
 import { ChoiceList } from './ui';
 import { domainName, isDomainName, useAddAppDomain } from '@/screens/console/pages/resources/appDomains';
-import { sourceLabel } from '@/screens/console/pages/resources/DomainsParts';
+import { sourceLabel } from '@/screens/console/lib/domainText';
 import type { Domain, Project } from 'noclick';
 import { domainRecords, domainState, freeForWebsite, servingRefusal } from './items';
 

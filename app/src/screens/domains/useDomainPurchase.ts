@@ -3,7 +3,7 @@
 // name, with the price shown first. The registrar is a seam: the hosted
 // service answers through its platform API, and tests pass their own.
 import { useRef, useState } from 'react';
-import { heldCallOf, type HeldCall, type HeldState } from '@/sdk/held';
+import { heldCallOf, type HeldCall, type HeldState } from '@/sdk/heldCall';
 import type { KnownRegistrant, RegistrantContact } from '@/lib/domainRegistrant';
 
 export interface DomainOffer {

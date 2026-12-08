@@ -28,7 +28,8 @@ import { Segmented } from '../../ui/Segmented';
 import { StatusPill } from '../../ui/StatusPill';
 import { UserField } from '../../ui/UserField';
 import { INPUT, LabeledInput } from './shared';
-import { BADGE, Notice, dayLabel, everyLabel, yearsLabel } from './DomainsParts';
+import { BADGE, Notice } from './DomainsParts';
+import { dayLabel, everyLabel, yearsLabel } from '@/screens/console/lib/domainText';
 
 /** The lab has no relay, so no frame says a purchase moved: it reads its fixture's progress this often. */
 const LAB_PROGRESS_POLL_MS = 1000;

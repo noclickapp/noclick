@@ -1,7 +1,7 @@
 // An app's traffic in the words its page shows: requests, never visitors (the
 // record counts every page, file and API call, people's and bots' alike), the
 // change against the period before, and response times.
-import { compactNumber } from '@/ui/primitives';
+import { compactNumber } from '@/lib/formatters';
 import type { AnalyticsPeriod, ProjectAnalytics } from 'noclick';
 
 export const PERIODS: readonly { value: AnalyticsPeriod; label: string; words: string }[] = [

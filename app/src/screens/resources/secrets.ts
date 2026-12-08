@@ -3,7 +3,7 @@
 // the computer it was moved from. Only names are read: a value never leaves the API. Removing one takes it off each
 // agent that holds it, then deletes it, which also ends any sign-in made of its value.
 import { ALL_USERS, Agent, Secret, type NoClick } from 'noclick';
-import type { ResourceItem } from '@/screens/resources/model';
+import type { ResourceItem } from '@/screens/resources/types';
 import type { DeletionImpact, Removal } from '@/screens/resources/platform';
 import { movedFacts, movedFrom, movedLine, type MovedFrom } from '@/lib/movedFrom';
 

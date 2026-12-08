@@ -5,7 +5,8 @@
 // account's own usage, not the platform's.
 import { useMemo } from 'react';
 import { useResources } from './context';
-import { KINDS, type ItemPrice, type KindId, type ResourceItem } from './model';
+import { KIND_DATA as KINDS, type KindId } from './kindData';
+import type { ItemPrice, ResourceItem } from './types';
 import { usePlatformResources } from './platform';
 
 export interface ResourceCosts {

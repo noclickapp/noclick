@@ -4,84 +4,17 @@
 // machines, secrets) by the reads around the page (reads.tsx), the account's users' (`owner`) beside its own, with
 // whatever items a host adds. An automation's published interface is one of its apps, and its tables are a database:
 // the one the platform keeps them in, else one per automation here.
-import { useCallback, useContext, useMemo, type ReactNode } from 'react';
-import { countOf } from '@/ui/primitives';
+import { useCallback, useContext, useMemo } from 'react';
+import { countOf } from '@/lib/formatters';
 import { ConsoleContext } from '@/screens/console/hooks/useConsole';
-import type { WorkflowRef } from './files';
 import { basename } from './fileParts';
-import { refreshKept, useKept, type FileRef, type TableRef } from './kept';
+import { refreshKept, useKept } from './kept';
+import type { ResourceItem, TableRef } from './types';
 import { KINDS, type KindId } from './kinds';
 import { usePlatformResources } from './platform';
 
 export { KINDS, kindDef, type KindDef, type KindId } from './kinds';
-
-/** What an item costs, where it has a price of its own (in US dollars). */
-export interface ItemPrice {
-    usd: number;
-    /** `year`: what a year of it renews at; `month`: a monthly charge; `so-far`: what its use has cost this month. */
-    per: 'year' | 'month' | 'so-far';
-}
-
-/** A platform resource's page: its facts and its live address. */
-export interface PlatformDetail {
-    facts: [string, ReactNode][];
-    /** Where it's served, for Open and Copy link. */
-    url?: string;
-    /** An app NoClick publishes from an automation's interface: taken down by unpublishing it. */
-    unpublish?: boolean;
-    /** Its body draws who uses it (with what each may do), so the page doesn't list them twice. */
-    usersInBody?: boolean;
-}
-
-/** What uses a platform resource: an app that binds it (as `binding`), or an agent with it in its tools. */
-export interface ResourceUser {
-    kind: 'app' | 'agent';
-    id: string;
-    name: string;
-    binding: string | null;
-}
-
-/** One of the account's platform users, whose resource it is (the account's own resources have none). */
-export interface ResourceOwner {
-    /** Your id for the user. */
-    id: string;
-    /** Its name, else its id. */
-    name: string;
-}
-
-export type { FileRef, TableRef } from './kept';
-
-export interface ResourceItem {
-    id: string;
-    kind: KindId;
-    title: string;
-    subtitle: string;
-    /** When it last changed, for "2h ago". */
-    updatedAt?: string | null;
-    usedBy: WorkflowRef[];
-    /** The apps and agents that use it, for a platform resource (`usedBy` names automations). */
-    users?: ResourceUser[];
-    /** The automation it came from (an interface published as an app, the database of an automation's tables). */
-    origin?: WorkflowRef;
-    /** The one of the account's users it belongs to (an app a coding agent made for them, say). */
-    owner?: ResourceOwner;
-    /** Something about it is broken (a dropped number, a domain that expired). */
-    attention?: string;
-    /** A step that breaks nothing yet (a DNS record to add, a registration under way). */
-    pending?: string;
-    /** Its own price; null when it costs nothing (a domain registered elsewhere). */
-    price?: ItemPrice | null;
-    /** Where it works, beside its line (an agent: the spaces it works in, or your account where it's in none). */
-    where?: string;
-    /** A mark to lead its row and page with in place of its kind's icon (an agent's, by what it runs on). */
-    mark?: string;
-    /** Where opening it goes when its page is elsewhere (an agent's, in Work), in place of a page here. */
-    open?: () => void;
-    file?: FileRef;
-    /** A database of an automation's tables: those tables. */
-    tables?: TableRef[];
-    platform?: PlatformDetail;
-}
+export type { FileRef, ItemPrice, PlatformDetail, ResourceItem, ResourceOwner, ResourceUser, TableRef } from './types';
 
 /** An automation's tables no listed database holds: a database of their own, named for the automation. */
 function automationTables(id: string, tables: TableRef[]): ResourceItem {

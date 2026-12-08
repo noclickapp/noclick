@@ -7,8 +7,8 @@
 // the price the buyer saw, with the registrant and the trademark notice's
 // acceptance when the buyer gave them; `onPurchase` hears its operation's id.
 import { DomainRegistrarError, type DomainOffer, type DomainRegistrar, type DomainSearch } from '@/screens/domains/useDomainPurchase';
-import { formatPrice as formatDollars } from '@/screens/numbers/numberDisplay';
-import { heldCallOf } from '@/sdk/held';
+import { formatDollars } from '@/lib/formatters';
+import { heldCallOf } from '@/sdk/heldCall';
 import { Account, Domain, NoClickError, type DomainOffer as PlatformOffer, type NoClick } from 'noclick';
 
 /** The endings Resources searches, most wanted first. */

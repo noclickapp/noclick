@@ -1,8 +1,7 @@
 // What whoever shows Resources hands it: values, where a slot (slots.ts) is a piece of the page. The client, the site
 // and the live frames come from the console's context it's drawn inside (useConsole).
-import { createContext, useContext, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
-import type { KindId } from './kinds';
+import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import type { KindId } from './kindData';
 
 /** One of the page's items, for a command palette to open later by name. */
 export interface RememberedItem {
@@ -10,7 +9,7 @@ export interface RememberedItem {
     label: string;
     /** Its kind's name. */
     context: string;
-    icon: LucideIcon;
+    icon: ComponentType<{ className?: string }>;
     about: string;
     kind: KindId;
     resource: string;

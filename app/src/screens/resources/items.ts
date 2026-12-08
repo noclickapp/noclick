@@ -6,15 +6,14 @@
 // that automation; an item of one of the account's users names that user. A
 // repo also gets the reader its page browses it with, and every kind the way its
 // page removes it.
-import type { KindId } from './kinds';
+import type { KindId } from './kindData';
 import type { DeletePreviewer, Removal, TrashEntry } from './platform';
-import type { RepoReader, RepoSummary } from './RepoBrowser';
-import type { DnsRecordRow } from './ResourceDetail';
-import type { ResourceItem, ResourceOwner, ResourceUser } from './model';
+import type { DnsRecordRow, ResourceItem, ResourceOwner, ResourceUser } from './types';
+import type { RepoReader, RepoSummary } from './repoModel';
 import type { WorkflowRef } from './files';
-import { countOf, fmtBytes } from '@/ui/primitives';
+import { countOf, fmtBytes } from '@/lib/formatters';
 import { servedNames, type ServedName } from '@/screens/console/pages/resources/appDomains';
-import { dayLabel, registeredHere, sourceLabel } from '@/screens/console/pages/resources/DomainsParts';
+import { dayLabel, registeredHere, sourceLabel } from '@/screens/console/lib/domainText';
 import { NoClickError, type Bucket, type Database, type DnsRecord, type Domain, type Inbox, type Project, type Repo, type TrashItem, type UsedBy } from 'noclick';
 import { authorName, decodeText, isBinaryPath, refFor } from '@/lib/repoText';
 

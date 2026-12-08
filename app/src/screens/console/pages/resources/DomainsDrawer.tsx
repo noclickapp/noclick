@@ -26,7 +26,8 @@ import { Segmented } from '../../ui/Segmented';
 import { StatusPill } from '../../ui/StatusPill';
 import { ConfirmAction, errorText, Field, INPUT, LabeledInput, Section } from './shared';
 import { ConnectedRecords } from './DomainsConnectDialog';
-import { DnsRecordList, LinkBox, Notice, ServesLinks, dayLabel, daysUntil, domainLook, everyLabel, registeredHere, sourceLabel, yearsLabel } from './DomainsParts';
+import { DnsRecordList, LinkBox, Notice, ServesLinks } from './DomainsParts';
+import { dayLabel, daysUntil, domainLook, everyLabel, registeredHere, sourceLabel, yearsLabel } from '@/screens/console/lib/domainText';
 import { TransferDomainDialog } from './DomainsTransferDialog';
 
 const RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'CAA'] as const;

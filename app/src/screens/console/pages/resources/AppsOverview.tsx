@@ -31,7 +31,8 @@ import { TimeCell } from '../../ui/TimeCell';
 import { AppContainer } from './AppsContainer';
 import { deployOnPushOptions, frameworkLabel, limitText, PREVIEW_ACCESS, RUNTIMES, spendTypeLabel } from './AppsFormat';
 import { AppsLogLines, BranchName, Choice, PreviewLinkMaker } from './AppsParts';
-import { DnsRecordList, domainLook, sourceLabel } from './DomainsParts';
+import { DnsRecordList } from './DomainsParts';
+import { domainLook, sourceLabel } from '@/screens/console/lib/domainText';
 import { domainName, isDomainName, servedNames, stopServing, useAddAppDomain, type ServedName } from './appDomains';
 import { ConfirmAction, errorText, INPUT, LabeledInput } from './shared';
 

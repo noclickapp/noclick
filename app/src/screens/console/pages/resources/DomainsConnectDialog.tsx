@@ -16,7 +16,8 @@ import { SwitchRow } from '../../ui/SwitchRow';
 import { StatusPill } from '../../ui/StatusPill';
 import { UserField } from '../../ui/UserField';
 import { INPUT, LabeledInput } from './shared';
-import { DnsRecordList, domainLook } from './DomainsParts';
+import { DnsRecordList } from './DomainsParts';
+import { domainLook } from '@/screens/console/lib/domainText';
 
 /** The records a connected domain needs, the one-click setup, and a check now. */
 export function ConnectedRecords({ domain, onChanged }: { domain: Domain; onChanged: () => void }) {

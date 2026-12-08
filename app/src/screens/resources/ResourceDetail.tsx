@@ -21,6 +21,7 @@ import { FileThumb } from './fileParts';
 import { useResources } from './context';
 import { NUMBER_ACTIONS } from './slots';
 import { kindDef, type ResourceItem, type TableRef } from './model';
+import type { DnsRecordRow } from './types';
 import { usePlatformResources, type Removal } from './platform';
 import { ConfirmAction, InnerBackContext, InnerLevel, RemovalPanel, ResourceUserChip, RowDelete, Section, Surface, WorkflowChip, type InnerStep } from './ui';
 import { DatasetRows } from './DatasetRows';
@@ -118,13 +119,6 @@ function TablesBody({ tables, now, onChanged }: { tables: TableRef[]; now: strin
 
 const RECORD_COLUMNS = 'grid grid-cols-[52px_minmax(0,1fr)_84px] gap-3 sm:grid-cols-[72px_minmax(0,1fr)_minmax(0,2fr)_96px] sm:gap-4';
 
-export interface DnsRecordRow {
-    type: string;
-    name: string;
-    value: string;
-    /** `found` once public DNS answers with it, `waiting` until then, `conflict` when another record is in the way. */
-    status: 'found' | 'waiting' | 'conflict';
-}
 
 const RECORD_STATUS = {
     found: { label: 'Found', Icon: Check, tone: 'text-foreground/80' },

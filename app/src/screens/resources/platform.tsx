@@ -5,8 +5,8 @@ import { createContext, useContext, type ComponentType } from 'react';
 import type { NumberPurchaseTransport } from '@/screens/numbers/usePhoneNumberPurchase';
 import type { DomainRegistrar } from '@/screens/domains/useDomainPurchase';
 import { previewDelete, type DeletionEffect, type DeletionImpact as PreviewedImpact, type NoClick } from 'noclick';
-import type { KindId } from './kinds';
-import type { ResourceItem, ResourceOwner } from './model';
+import type { KindId } from './kindData';
+import type { ResourceItem, ResourceOwner } from './types';
 
 /** What a deletion does, as the platform previews it (`POST /v1/delete_previews`'s `impact`). */
 export interface DeletionImpact {

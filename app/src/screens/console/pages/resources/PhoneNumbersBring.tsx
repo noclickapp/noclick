@@ -22,7 +22,8 @@ import { TimeCell } from '../../ui/TimeCell';
 import { UserField } from '../../ui/UserField';
 import { useAgentNames } from '../lookups';
 import { ConfirmAction, errorText, INPUT, LabeledInput } from './shared';
-import { BADGE, LinkBox, Notice, dayLabel } from './DomainsParts';
+import { BADGE, LinkBox, Notice } from './DomainsParts';
+import { dayLabel } from '@/screens/console/lib/domainText';
 
 /** The phone provider integration whose connections can route a number's calls today. */
 const PROVIDER = 'twilio';

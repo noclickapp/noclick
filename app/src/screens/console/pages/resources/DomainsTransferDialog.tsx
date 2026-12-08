@@ -15,7 +15,8 @@ import { Money } from '../../ui/Money';
 import { UserField } from '../../ui/UserField';
 import { ActsFor, INPUT, LabeledInput } from './shared';
 import { PurchaseProgress, useRegistrant, type Step } from './DomainsBuyDialog';
-import { Notice, dayLabel, everyLabel, yearsLabel } from './DomainsParts';
+import { Notice } from './DomainsParts';
+import { dayLabel, everyLabel, yearsLabel } from '@/screens/console/lib/domainText';
 
 const TRANSFER_STEPS: readonly Step[] = [
     {

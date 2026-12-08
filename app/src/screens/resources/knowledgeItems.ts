@@ -2,8 +2,8 @@
 // (a row names the first), what a machine costs where it has a price of its own, and how a skill or memory goes to
 // the trash (detached from every agent, which the platform's preview names). An agent's own memory is listed after
 // the account's named ones, under its agent's name; it goes only with its agent.
-import { countOf, fmtBytes } from '@/ui/primitives';
-import type { ResourceItem } from '@/screens/resources/model';
+import { countOf, fmtBytes } from '@/lib/formatters';
+import type { ResourceItem } from '@/screens/resources/types';
 import type { DeletionImpact, Removal } from '@/screens/resources/platform';
 import type { NoClick } from 'noclick';
 import { REGION_NAMES } from '@/lib/regionNames';

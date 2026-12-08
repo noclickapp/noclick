@@ -14,7 +14,8 @@ import { PanelToolbar, type PanelProps } from './shared';
 import { BuyDomainDialog } from './DomainsBuyDialog';
 import { ConnectDomainDialog } from './DomainsConnectDialog';
 import { DomainDrawer } from './DomainsDrawer';
-import { DOMAINS_EMPTY, ServesLinks, dayLabel, domainLook, registeredHere, sourceLabel } from './DomainsParts';
+import { DOMAINS_EMPTY, ServesLinks } from './DomainsParts';
+import { dayLabel, domainLook, registeredHere, sourceLabel } from '@/screens/console/lib/domainText';
 import { TransferDomainDialog } from './DomainsTransferDialog';
 
 export function DomainsPanel({ user, setUser }: PanelProps) {
