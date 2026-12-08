@@ -11,9 +11,9 @@ import type { ChannelMember } from '@/screens/channels/types';
 import { cn } from '@/ui/utils';
 import { AgentRing, WorkMotion } from '../agents/AgentRing';
 import { elapsed } from '../agents/states';
-import { WAITING, type LineTarget, type WorkingLineModel } from './workingLine';
+import { WAITING, type LineTarget, type WorkingLineModel } from './workingLineWords';
 
-export { workingLineOf, type LineTarget, type WorkingLineInput, type WorkingLineModel } from './workingLine';
+export { workingLineOf, type LineTarget, type WorkingLineInput, type WorkingLineModel } from './workingLineWords';
 
 /** Faces overlapped, the first on top. */
 function Stack({ children }: { children: ReactNode[] }) {
