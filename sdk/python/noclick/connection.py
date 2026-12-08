@@ -286,13 +286,71 @@ class IntegrationInfo:
     #: The app events an ``OnEvent`` trigger takes from it (``connection.events()`` has their filters).
     #: Empty for one that only acts: nothing it does wakes an agent.
     events: List[str]
+    #: Each credential type and how a person connects it, as ``Connection.integration_info`` reads it (empty in
+    #: ``Connection.integrations``' listing): the ``fields`` of a typed one and what to show with them.
+    credentials: List["IntegrationCredential"]
     raw: Dict[str, Any] = dc_field(repr=False)
 
     @classmethod
     def _from(cls, raw: Dict[str, Any]) -> "IntegrationInfo":
         return cls(raw["name"], raw.get("label"), raw["kind"], bool(raw["subscription"]), list(raw["connect_with"]),
                    raw.get("operation_count"), required_number(raw, "account_free_operation_count"),
-                   list(raw.get("credential_types") or []), list(raw.get("events") or []), raw)
+                   list(raw.get("credential_types") or []), list(raw.get("events") or []),
+                   [IntegrationCredential._from(c) for c in raw.get("credentials") or []], raw)
+
+
+@dataclass(frozen=True)
+class IntegrationCredentialField:
+    """One field a typed-in credential takes in ``data``, with what a form shows beside it; never a value."""
+
+    name: str
+    label: str
+    required: bool
+    #: Holds a secret: shown masked.
+    secret: bool
+    description: Optional[str]
+    placeholder: Optional[str]
+    #: A line of help shown under the field.
+    help: Optional[str]
+    #: The choices of a field picked from a list (``value`` is what ``data`` takes); ``None`` for one typed freely.
+    options: Optional[List[Dict[str, str]]]
+    #: Where this field's value comes from (a link on the provider's site).
+    url: Optional[str]
+
+    @classmethod
+    def _from(cls, raw: Dict[str, Any]) -> "IntegrationCredentialField":
+        options = raw.get("options")
+        return cls(raw["name"], raw.get("label") or raw["name"], raw.get("required") is True, raw.get("secret") is True,
+                   raw.get("description"), raw.get("placeholder"), raw.get("help"),
+                   None if options is None else [{"value": str(o["value"]), "label": str(o.get("label") or o["value"])}
+                                                  for o in options],
+                   raw.get("url"))
+
+
+@dataclass(frozen=True)
+class IntegrationCredential:
+    """One way to connect an integration: a credential type, how a person connects it, and what its form shows."""
+
+    type: str
+    #: ``"oauth"``, ``"key"``, ``"qr"`` or ``"purchase"``.
+    connect_with: str
+    #: What ``data`` takes when it's ``"key"`` (typed in); ``None`` for a type only NoClick links (a sign-in, a QR scan).
+    fields: Optional[List[IntegrationCredentialField]]
+    #: The credential class's own name (``"Bluesky App Password"``), as the catalog has it; ``None`` for a model key.
+    label: Optional[str]
+    #: What the class says of itself, whose steps a form may show; ``None`` where it says none.
+    description: Optional[str]
+    #: How to get the values, in the provider's words.
+    instructions: Optional[str]
+    #: Where to get them (the provider's own page).
+    url: Optional[str]
+
+    @classmethod
+    def _from(cls, raw: Dict[str, Any]) -> "IntegrationCredential":
+        fields = raw.get("fields")
+        return cls(raw["type"], str(raw.get("connect_with") or ""),
+                   None if fields is None else [IntegrationCredentialField._from(f) for f in fields],
+                   raw.get("label"), raw.get("description"), raw.get("instructions"), raw.get("url"))
 
 
 @dataclass(frozen=True)
@@ -1163,6 +1221,24 @@ class Connection(_Object):
         """
         response = await self._catalog("/events")
         return [IntegrationEvent._from(row) for row in response["data"]]
+
+    @synced
+    @staticmethod
+    async def integration_info(integration: str, *, client: Optional[Client] = None) -> IntegrationInfo:
+        """One integration by its name, with its ``credentials``: each way in and, for a key typed in, the ``fields``
+        its ``data`` takes with their placeholders, help, choices and where to get them, as a form draws them.
+
+        Returns:
+            The integration's name and label, and each of its ``credentials`` with its ``fields``.
+
+        Usage::
+
+            stripe =noclick.Connection.integration_info("stripe")
+            key = next(c for c in stripe.credentials if c.connect_with == "key")
+            print([f.label for f in key.fields or []], key.url)
+        """
+        row = await resolve_client(client).request("GET", f"/v1/integrations/{path_segment(integration)}", user=None)
+        return IntegrationInfo._from(row)
 
     @synced
     @staticmethod

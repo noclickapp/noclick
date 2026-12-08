@@ -458,6 +458,32 @@ test("Connection.integrations reads the catalog, filtered by query, for no user"
   assert.equal(catalog.last.query.has("q"), false);
 });
 
+test("Connection.integrationInfo reads a key's fields with what a form shows beside them", async () => {
+  const { api } = setup();
+  const detail = api.on("GET", "/v1/integrations/stripe", json({
+    object: "integration", name: "stripe", label: "Stripe", kind: "app", subscription: false, connect_with: ["key"],
+    credential_types: ["stripe_api_key"], operation_count: 5, account_free_operation_count: 0, events: [],
+    credentials: [
+      {
+        type: "stripe_api_key", connect_with: "key", label: "Stripe API Key", description: "Steps.", instructions: "Create a restricted key.", url: "https://dashboard.stripe.com/apikeys",
+        fields: [
+          { name: "api_key", label: "Secret key", required: true, secret: true, description: null, placeholder: "sk_live_…", help: "Starts with sk_", options: null, url: null },
+          { name: "mode", label: "Mode", required: false, secret: false, description: null, placeholder: null, help: null, options: [{ value: "live", label: "Live" }, { value: "test", label: "Test" }], url: "https://stripe.com" },
+        ],
+      },
+      { type: "stripe_oauth", connect_with: "oauth", fields: null, instructions: null, url: null },
+    ],
+  }));
+  const stripe = await nc.Connection.integrationInfo("stripe");
+  assert.equal(detail.last.headers.get("NoClick-User"), null);
+  const [key, oauth] = stripe.credentials;
+  assert.deepEqual([key.type, key.connectWith, key.instructions, key.url], ["stripe_api_key", "key", "Create a restricted key.", "https://dashboard.stripe.com/apikeys"]);
+  assert.deepEqual(key.fields?.[0], { name: "api_key", label: "Secret key", required: true, secret: true, description: null, placeholder: "sk_live_…", help: "Starts with sk_", options: null, url: null });
+  assert.deepEqual(key.fields?.[1].options, [{ value: "live", label: "Live" }, { value: "test", label: "Test" }]);
+  assert.deepEqual([key.label, key.description, oauth.label], ["Stripe API Key", "Steps.", null]);
+  assert.equal(oauth.fields, null);
+});
+
 test("Connection.integrations filters by kind and reads the model providers", async () => {
   const { api } = setup();
   const catalog = api.on("GET", "/v1/integrations", json(listing([

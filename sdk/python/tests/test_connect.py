@@ -125,6 +125,27 @@ def test_a_pending_connection_sends_every_run_and_the_server_decides_which_need_
     assert info.value.connect_url == "https://noclick.com/c/xyz"
 
 
+def test_integration_info_reads_a_keys_fields_with_what_a_form_shows(api, client):
+    route = api.get("/v1/integrations/stripe").respond(json={**integration_row("stripe", label="Stripe", connect_with=["key"]),
+        "credentials": [
+            {"type": "stripe_api_key", "connect_with": "key", "label": "Stripe API Key", "description": "Steps.", "instructions": "Create a restricted key.",
+             "url": "https://dashboard.stripe.com/apikeys", "fields": [
+                {"name": "api_key", "label": "Secret key", "required": True, "secret": True, "description": None,
+                 "placeholder": "sk_live_", "help": "Starts with sk_", "options": None, "url": None},
+                {"name": "mode", "label": "Mode", "required": False, "secret": False, "description": None,
+                 "placeholder": None, "help": None, "options": [{"value": "live", "label": "Live"}], "url": None}]},
+            {"type": "stripe_oauth", "connect_with": "oauth", "fields": None, "instructions": None, "url": None}]})
+    with nc.as_user(USER_ID):
+        stripe = nc.Connection.integration_info("stripe")
+    assert "NoClick-User" not in route.calls.last.request.headers
+    key, oauth = stripe.credentials
+    assert (key.type, key.connect_with, key.instructions, key.url) == (
+        "stripe_api_key", "key", "Create a restricted key.", "https://dashboard.stripe.com/apikeys")
+    assert (key.label, key.description, oauth.label) == ("Stripe API Key", "Steps.", None)
+    assert (key.fields[0].placeholder, key.fields[0].help, key.fields[0].secret) == ("sk_live_", "Starts with sk_", True)
+    assert key.fields[1].options == [{"value": "live", "label": "Live"}] and oauth.fields is None
+
+
 def test_integrations_filter_by_kind_and_read_model_providers(api, client):
     route = api.get("/v1/integrations").respond(json=listing(
         integration_row("anthropic", label="Anthropic", kind="model", subscription=True, connect_with=["key"],

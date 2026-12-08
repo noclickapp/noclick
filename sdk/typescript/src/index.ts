@@ -451,6 +451,8 @@ export type {
   CredentialRequest,
   CredentialRequestOptions,
   InWorkspace,
+  IntegrationCredential,
+  IntegrationCredentialField,
   IntegrationEvent,
   IntegrationInfo,
   IntegrationKind,

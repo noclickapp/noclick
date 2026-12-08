@@ -269,6 +269,40 @@ export type ConnectionStatus = "pending" | "connected" | "disconnected";
  */
 export type IntegrationKind = "app" | "model";
 
+/** One field a typed-in credential takes in `data`, with what a form shows beside it; never a value. */
+export interface IntegrationCredentialField {
+  name: string;
+  label: string;
+  required: boolean;
+  /** Holds a secret: shown masked. */
+  secret: boolean;
+  description: string | null;
+  placeholder: string | null;
+  /** A line of help shown under the field. */
+  help: string | null;
+  /** The choices of a field picked from a list (`value` is what `data` takes), null for one typed freely. */
+  options: { value: string; label: string }[] | null;
+  /** Where this field's value comes from (a link on the provider's site). */
+  url: string | null;
+}
+
+/** One way to connect an integration: a credential type, how a person connects it, and what its form shows. */
+export interface IntegrationCredential {
+  type: string;
+  /** `"oauth"`, `"key"`, `"qr"` or `"purchase"`. */
+  connectWith: string;
+  /** What `data` takes when it's `"key"` (typed in); null for a type only NoClick links (a sign-in, a QR scan). */
+  fields: IntegrationCredentialField[] | null;
+  /** The credential class's own name (`"Bluesky App Password"`), as the catalog has it; null for a model key. */
+  label: string | null;
+  /** What the class says of itself, whose steps a form may show; null where it says none. */
+  description: string | null;
+  /** How to get the values, in the provider's words. */
+  instructions: string | null;
+  /** Where to get them (the provider's own page). */
+  url: string | null;
+}
+
 /** A service in the catalog (`Connection.integrations()`), such as `gmail`, or a model provider such as `anthropic`. */
 export interface IntegrationInfo {
   name: string;
@@ -292,6 +326,11 @@ export interface IntegrationInfo {
   accountFreeOperationCount: number;
   /** The exact credential types: the `credentialType` that `Connection.create` and `connection.import` take. */
   credentialTypes: string[];
+  /**
+   * Each credential type and how a person connects it, as `Connection.integrationInfo` reads it (empty in
+   * `Connection.integrations`' listing): the `fields` of a typed one and what to show with them.
+   */
+  credentials: IntegrationCredential[];
   /**
    * The app events an `OnEvent` trigger takes from it (`connection.events()` has their filters).
    * Empty for one that only acts: nothing it does wakes an agent.
@@ -377,6 +416,36 @@ export interface IntegrationEvent {
   raw: JsonObject;
 }
 
+function toIntegrationCredential(value: unknown): IntegrationCredential {
+  const row = asObject(value);
+  return {
+    type: String(row.type),
+    connectWith: String(row.connect_with ?? ""),
+    fields: Array.isArray(row.fields) ? row.fields.map((f) => toIntegrationCredentialField(f)) : null,
+    label: str(row.label),
+    description: str(row.description),
+    instructions: str(row.instructions),
+    url: str(row.url),
+  };
+}
+
+function toIntegrationCredentialField(value: unknown): IntegrationCredentialField {
+  const row = asObject(value);
+  return {
+    name: String(row.name),
+    label: str(row.label) ?? String(row.name),
+    required: row.required === true,
+    secret: row.secret === true,
+    description: str(row.description),
+    placeholder: str(row.placeholder),
+    help: str(row.help),
+    options: Array.isArray(row.options)
+      ? row.options.map((o) => ({ value: String(asObject(o).value), label: str(asObject(o).label) ?? String(asObject(o).value) }))
+      : null,
+    url: str(row.url),
+  };
+}
+
 function toIntegrationInfo(row: JsonObject): IntegrationInfo {
   return {
     name: String(row.name),
@@ -387,6 +456,7 @@ function toIntegrationInfo(row: JsonObject): IntegrationInfo {
     operationCount: num(row.operation_count),
     accountFreeOperationCount: requiredNumber(row, "account_free_operation_count"),
     credentialTypes: Array.isArray(row.credential_types) ? row.credential_types.map(String) : [],
+    credentials: Array.isArray(row.credentials) ? row.credentials.map(toIntegrationCredential) : [],
     events: Array.isArray(row.events) ? row.events.map(String) : [],
     raw: row,
   };
@@ -716,6 +786,19 @@ export class Connection extends ApiObject {
   static async integrations(query?: string, options: { kind?: IntegrationKind; client?: NoClick } = {}): Promise<IntegrationInfo[]> {
     const page = await resolveClient(options.client).request("GET", "/v1/integrations", { query: { q: query, kind: options.kind }, user: null });
     return asList(page).map((row) => toIntegrationInfo(asObject(row)));
+  }
+
+  /**
+   * One integration by its name, with its `credentials`: each way in and, for a key typed in, the `fields` its `data`
+   * takes with their placeholders, help, choices and where to get them, as a form draws them.
+   *
+   *     const stripe = await Connection.integrationInfo("stripe");
+   *     const key = stripe.credentials.find((c) => c.connectWith === "key");
+   *     console.log(key?.fields?.map((f) => f.label), key?.url);
+   */
+  static async integrationInfo(integration: string, options: { client?: NoClick } = {}): Promise<IntegrationInfo> {
+    const row = await resolveClient(options.client).request("GET", `/v1/integrations/${encodeURIComponent(integration)}`, { user: null });
+    return toIntegrationInfo(asObject(row));
   }
 
   get id(): string {
