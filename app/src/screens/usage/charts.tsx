@@ -6,41 +6,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { animate } from 'framer-motion';
 import { cn } from '@/ui/utils';
 import { useUsageMotion } from './motion';
+import { HUED, serviceColor, stackOf, type Ink } from './inks';
 import { SERVICES, dayLabel, money, roundMoney, type DayRow, type ServiceId, type UsageView } from './derive';
 
-export type Ink = 'mono' | 'services';
+export type { Ink } from './inks';
+export { HUED, serviceColor, seriesColor, stackOf } from './inks';
 export type ProjectionStyle = 'band' | 'point' | 'ghost';
-
-/** The services that wear a hue, in palette order (stacking order too, so validated neighbours stay neighbours). */
-export const HUED: ServiceId[] = ['ai', 'sandboxes', 'calls', 'apps', 'tools'];
-const SLOT: Partial<Record<ServiceId, number>> = { ai: 1, sandboxes: 2, calls: 3, apps: 4, tools: 5 };
-
-export function serviceColor(s: ServiceId | 'rest', ink: Ink): string {
-    if (ink === 'mono') return 'var(--ink)';
-    const slot = s === 'rest' ? undefined : SLOT[s];
-    return slot ? `var(--svc-${slot})` : 'var(--svc-rest)';
-}
-
-/** The hue of the `index`th of a handful of parts in their own order (a deploy's cost lines), past the five hues the
- *  rest's: inside `.usage-page` or `.usage-ink`, which hold the palette. */
-export function seriesColor(index: number): string {
-    return index < HUED.length ? `var(--svc-${index + 1})` : 'var(--svc-rest)';
-}
-
-/** A day's spend split into the hued services and everything else, in stacking order. */
-export function stackOf(byService: Partial<Record<ServiceId, number>>, ink: Ink): { key: ServiceId | 'rest'; usd: number }[] {
-    const total = Object.values(byService).reduce((a, b) => a + (b ?? 0), 0);
-    if (ink === 'mono') return total > 0 ? [{ key: 'rest', usd: total }] : [];
-    const out: { key: ServiceId | 'rest'; usd: number }[] = [];
-    let rest = total;
-    for (const s of HUED) {
-        const v = byService[s] ?? 0;
-        if (v > 0) out.push({ key: s, usd: v });
-        rest -= v;
-    }
-    if (rest > 1e-9) out.push({ key: 'rest', usd: rest });
-    return out;
-}
 
 export function useWidth<T extends HTMLElement>() {
     const ref = useRef<T>(null);
