@@ -6,7 +6,7 @@
 import type { ComponentType } from 'react';
 import type { HarnessName, NoClick } from 'noclick';
 import { slot } from '@/slots';
-import type { ConnectableApp } from '@/ui/slots';
+import type { ConnectableApp } from '@/ui/connectionNames';
 import { StandardMarkdown } from '@/screens/resources/slotStandards';
 import type { PreviewParts } from '@/screens/resources/FilePreview';
 import { sdkTyping } from '@/screens/channels/sdkTransport';

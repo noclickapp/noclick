@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhoneBarSlotProvider } from '@/ui/phoneBar';
 import { NOTIFICATION_CATEGORIES, NotificationsView } from './notifications';
 import { SettingsEmpty, SettingsGroup, SettingsHeader, SettingsRow } from './parts';
-import { groupSections, visibleSections, type SettingsSectionId } from './sections';
+import { visibleSections } from './sections';
+import { groupSections, type SettingsSectionId } from './sectionTable';
 import { SettingsFrame } from './SettingsFrame';
 
 let viewport = 1280;

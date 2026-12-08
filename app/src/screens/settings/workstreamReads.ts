@@ -9,6 +9,10 @@ import { useClient } from '@/sdk/client';
 import { useWorkFrames } from '@/sdk/live';
 import { invalidateV1, useV1 } from '@/sdk/useV1';
 import { readUsageAgain } from '@/screens/usage/reads';
+import { workstreamRow as rowOf, type WorkstreamRow } from './workstreamRules';
+
+// Hosts read it from here too.
+export type { WorkstreamRow };
 
 /** The read's key in the client's cache. */
 export const WORKSTREAMS_READ = 'settings:workstreams';
@@ -16,14 +20,6 @@ export const WORKSTREAMS_READ = 'settings:workstreams';
 /** Reads the workstreams again wherever they're drawn: what a host calls when it hears of a change its own way. */
 export function readWorkstreamsAgain(): void {
     invalidateV1(WORKSTREAMS_READ);
-}
-
-/** One workstream as the section shows it. */
-export interface WorkstreamRow {
-    id: string;
-    name: string;
-    spentUsd: number;
-    archived: boolean;
 }
 
 export interface WorkstreamsState {
@@ -39,8 +35,6 @@ export interface WorkstreamsState {
     /** Archives one, or brings it back, once the list is read again; rejects with the API's refusal. */
     setArchived: (id: string, archived: boolean) => Promise<void>;
 }
-
-const rowOf = (w: Workstream): WorkstreamRow => ({ id: w.id, name: w.name, spentUsd: w.spentUsd, archived: w.archived });
 
 export function useWorkstreams(): WorkstreamsState {
     const client = useClient();

@@ -6,7 +6,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import { useSlot } from '@/slots';
-import { scoreFields } from '@/lib/fuzzyRank';
 import { useClient } from '@/sdk/client';
 import { MCP_URL } from '@/screens/console/lib/mcpUrl';
 import { BrandIcon } from '@/ui/BrandIcon';
@@ -18,57 +17,38 @@ import { CONNECTION_MARK } from '@/ui/slots';
 import { TileSkeletons, VirtualTileGrid } from '@/ui/Tile';
 import { cn } from '@/ui/utils';
 import { AccountPage } from './AccountPage';
+import { catalogAccounts, catalogEntries, FEATURED_MCP_CLIENTS, rankCatalog, USE_NOCLICK_ELSEWHERE } from './catalog';
 import { CatalogTile } from './CatalogTile';
 import { ConnectedList } from './ConnectedList';
 import { useConnectionsContext } from './context';
 import type { CatalogApp, ConnectedAccount } from './model';
 import { useConnectionsAccounts } from './reads';
 import { AI, APPS, CONNECT, READS, type AiCompanyEntry } from './slots';
-import { CONNECTIONS_VIEWS, connectionsViews, type AccountSource, type ConnectionsView } from './views';
-
-const FEATURED_CLIENTS = ['claude', 'chatgpt', 'claude-code', 'cursor', 'codex'];
-
-/** What "Use NoClick from your AI apps" says under its guide's title, for NoClick's own MCP server. */
-const MCP_INTRO = 'Build automations, agents, apps and more on NoClick from Claude, ChatGPT, Cursor and other MCP clients.';
-
-// What most people connect first leads the catalog, the AI companies agents run on among the apps (`ai:` + company
-// id); the rest follow alphabetically.
-const POPULAR = [
-    'automation-gmail',
-    'automation-slack',
-    'ai:openai',
-    'ai:anthropic',
-    'automation-github-rest',
-    'automation-google-calendar',
-    'automation-notion',
-    'automation-google-sheets',
-    'automation-outlook',
-    'automation-whatsapp',
-    'automation-linear',
-    'automation-hubspot',
-    'automation-google-drive',
-    'automation-airtable',
-    'ai:gemini',
-    'ai:openrouter',
-];
+import {
+    accountsBySource,
+    CONNECTIONS_DESCRIPTION,
+    CONNECTIONS_VIEW_LABELS,
+    connectionsTabs,
+    noMatchLine,
+    parseConnectionsView,
+    searchPlaceholder,
+    whereAccountsOpen,
+    type ConnectionsView,
+} from './views';
 
 type View = ConnectionsView;
-
-const VIEW_LABELS = Object.fromEntries(CONNECTIONS_VIEWS.map((v) => [v.id, v.label])) as Record<View, string>;
-
-const PAGE_DESCRIPTION = 'The apps and accounts your agents and automations act through.';
 
 function UseNoClickElsewhere() {
     const [open, setOpen] = useState(false);
     const { mcp } = useConnectionsContext();
     const clients = useMemo(() => {
         const guides = mcpClientGuides();
-        return FEATURED_CLIENTS.map((key) => guides.find((g) => g.key === key)).filter((g): g is (typeof guides)[number] => !!g);
+        return FEATURED_MCP_CLIENTS.map((key) => guides.find((g) => g.key === key)).filter((g): g is (typeof guides)[number] => !!g);
     }, []);
     return (
         <section className="mt-12">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">Use NoClick from your AI apps</h2>
-            <p className="mt-1 text-[14px] text-muted-foreground">Build and run your automations from any MCP client. It signs in to NoClick the first time it connects.</p>
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{USE_NOCLICK_ELSEWHERE.title}</h2>
+            <p className="mt-1 text-[14px] text-muted-foreground">{USE_NOCLICK_ELSEWHERE.body}</p>
             <button
                 type="button"
                 onClick={() => setOpen(true)}
@@ -89,7 +69,7 @@ function UseNoClickElsewhere() {
                     <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
             </button>
-            <MCPSetupModal open={open} onClose={() => setOpen(false)} url={mcp?.url ?? MCP_URL} serverName="noclick" title="Connect over MCP" intro={mcp?.intro ?? MCP_INTRO} />
+            <MCPSetupModal open={open} onClose={() => setOpen(false)} url={mcp?.url ?? MCP_URL} serverName="noclick" title="Connect over MCP" intro={mcp?.intro ?? USE_NOCLICK_ELSEWHERE.intro} />
         </section>
     );
 }
@@ -103,8 +83,6 @@ function AppMark({ app }: { app: CatalogApp }) {
         </span>
     );
 }
-
-type CatalogEntry = { key: string; title: string; fields: string[] } & ({ company: AiCompanyEntry } | { app: CatalogApp });
 
 /** Every app and AI company, one grid: the popular ones first, then alphabetical, and a search ranks them together.
  *  An AI company's Connect opens its dialog; once you have an account with anything, the rest of its tile opens that. */
@@ -125,40 +103,13 @@ function Catalog({
     onConnectApp: (app: CatalogApp) => void;
     onConnectCompany: (company: AiCompanyEntry) => void;
 }) {
-    const entries = useMemo<CatalogEntry[]>(
-        () => [
-            ...companies.map((company) => ({ key: `ai:${company.id}`, title: company.title, fields: company.searchFields, company })),
-            ...apps.filter((app) => app.listed !== false).map((app) => ({ key: app.value, title: app.label, fields: [app.label, app.acceptedCredentialTypes.join(' ')], app })),
-        ],
-        [companies, apps]
-    );
-    const shown = useMemo(() => {
-        const q = query.trim();
-        if (q) {
-            return entries
-                .map((entry) => ({ entry, score: scoreFields(q, entry.fields) }))
-                .filter((x) => x.score !== null)
-                .sort((a, b) => (a.score as number) - (b.score as number))
-                .map((x) => x.entry);
-        }
-        const rank = (entry: CatalogEntry) => {
-            const i = POPULAR.indexOf(entry.key);
-            return i === -1 ? POPULAR.length : i;
-        };
-        return [...entries].sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
-    }, [entries, query]);
-    const accountsOf = useMemo(() => {
-        const byApp = new Map<string, ConnectedAccount[]>();
-        for (const account of accounts) {
-            if (account.service) byApp.set(account.service.value, [...(byApp.get(account.service.value) ?? []), account]);
-        }
-        return (entry: CatalogEntry) =>
-            'company' in entry ? accounts.filter((a) => entry.company.credentialTypes.includes(a.credential.credential_type)) : (byApp.get(entry.app.value) ?? []);
-    }, [accounts]);
+    const entries = useMemo(() => catalogEntries(companies, apps), [companies, apps]);
+    const shown = useMemo(() => rankCatalog(entries, query), [entries, query]);
+    const accountsOf = useMemo(() => catalogAccounts(accounts), [accounts]);
 
     // The apps load once; the grid appears whole rather than AI companies first.
     if (!apps.length) return <TileSkeletons />;
-    if (!shown.length) return <p className="py-16 text-center text-[14px] text-muted-foreground">Nothing matches “{query.trim()}”.</p>;
+    if (!shown.length) return <p className="py-16 text-center text-[14px] text-muted-foreground">{noMatchLine('all', query)}</p>;
     return (
         <VirtualTileGrid
             items={shown}
@@ -184,14 +135,10 @@ function Catalog({
     );
 }
 
-function parseView(raw: string | null, inTeam: boolean): View {
-    return connectionsViews(inTeam).find((v) => v.id === raw)?.id ?? 'all';
-}
-
 /** The page while its reads load. */
 export function ConnectionsLoading() {
     return (
-        <PageFrame title="Connections" description={PAGE_DESCRIPTION}>
+        <PageFrame title="Connections" description={CONNECTIONS_DESCRIPTION}>
             <TileSkeletons />
         </PageFrame>
     );
@@ -210,7 +157,7 @@ export function ConnectionsView() {
 export function ConnectionsContent() {
     const [params, setParams] = useSearchParams();
     const inTeam = !!useConnectionsContext().teamWorkspace;
-    const view = parseView(params.get('view'), inTeam);
+    const view = parseConnectionsView(params.get('view'), inTeam);
     const accountId = params.get('account');
     const [query, setQuery] = useState('');
     const searchRef = useRef<HTMLInputElement>(null);
@@ -221,11 +168,7 @@ export function ConnectionsContent() {
     const companies = ai.useCompanies();
     const connect = useSlot(CONNECT);
     const [connecting, setConnecting] = useState<AiCompanyEntry | null>(null);
-    const bySource = useMemo(() => {
-        const out: Record<AccountSource, ConnectedAccount[]> = { connected: [], organization: [], shared: [] };
-        for (const account of accounts) out[account.source].push(account);
-        return out;
-    }, [accounts]);
+    const bySource = useMemo(() => accountsBySource(accounts), [accounts]);
 
     if (error) {
         return (
@@ -257,7 +200,7 @@ export function ConnectionsContent() {
     if (accountId) {
         const account = accounts.find((a) => a.credential.id === accountId);
         // Back goes to the tab the account was opened from.
-        if (account) return <AccountPage account={account} backLabel={VIEW_LABELS[view]} onBack={() => go({ account: null })} onGone={() => go({ account: null })} />;
+        if (account) return <AccountPage account={account} backLabel={CONNECTIONS_VIEW_LABELS[view]} onBack={() => go({ account: null })} onGone={() => go({ account: null })} />;
         return (
             <PageFrame title="Connections">
                 {!loaded ? (
@@ -277,25 +220,23 @@ export function ConnectionsContent() {
         );
     }
 
-    const tabs: { id: View; count?: number }[] = connectionsViews(inTeam).map((v) => ({
-        id: v.id,
-        count: (v.id === 'all' ? (apps.length ? apps.length + companies.length : 0) : bySource[v.id].length) || undefined,
-    }));
+    const tabs = connectionsTabs(inTeam, { apps: apps.length, companies: companies.length, bySource });
     const manage = (label: string, own: ConnectedAccount[]) => {
-        if (own.length === 1) {
-            go({ account: own[0].credential.id }, true);
+        const opens = whereAccountsOpen(own);
+        if ('account' in opens) {
+            go(opens, true);
             return;
         }
         setQuery(label);
-        go({ view: own.some((a) => a.source === 'connected') ? 'connected' : own[0].source }, true);
+        go(opens, true);
     };
-    const searchLabel = view === 'all' ? 'Search apps' : 'Search accounts';
+    const searchLabel = searchPlaceholder(view);
     const switchTo = (next: View) => {
         if (next !== view) setQuery('');
         go({ view: next });
     };
     return (
-        <PageFrame title="Connections" description={PAGE_DESCRIPTION}>
+        <PageFrame title="Connections" description={CONNECTIONS_DESCRIPTION}>
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mb-5">
                 <div className="-mx-5 flex min-w-0 gap-1.5 overflow-x-auto px-5 scrollbar-hide sm:mx-0 sm:px-0" role="tablist" aria-label="Connections">
                     {tabs.map((t) => (
@@ -310,7 +251,7 @@ export function ConnectionsContent() {
                                 view === t.id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground/80 hover:bg-accent dark:bg-foreground/[0.06] dark:hover:bg-foreground/[0.1]'
                             )}
                         >
-                            {VIEW_LABELS[t.id]}
+                            {t.label}
                             {t.count ? <span className={cn('tabular-nums', view === t.id ? 'text-primary-foreground/60' : 'text-muted-foreground')}>{t.count}</span> : null}
                         </button>
                     ))}

@@ -5,60 +5,17 @@
 // (screens/console/ownerOnly.ts, `accountCap`).
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ExternalLink, Gauge, Loader2 } from 'lucide-react';
-import { formatFunds } from '@/lib/formatters';
-import { money } from '@/screens/usage/derive';
 import { BUTTON_GHOST, BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/ui/buttons';
 import { FIELD, FIELD_LABEL, QUIET_LINK } from '@/ui/fields';
 import { ShellDialog } from '@/ui/ShellDialog';
 import { cn } from '@/ui/utils';
 import { SettingsRow } from './parts';
+import { capAction, capConsequence, capFootnote, capShare, capSummary, judgeCapDraft, type LowerOnly, type SpendCapControl, type SpendCapState } from './spendCapRules';
 
-export const MIN_CAP_USD = 1;
-export const MAX_CAP_USD = 1_000_000;
-
-export interface SpendCapState {
-    /** Whole dollars a billing period; null where none is set. */
-    capUsd: number | null;
-    /** Charged so far this period, as Settings → Usage totals it. */
-    spentUsd: number;
-    periodStart: string;
-    resetsAt: string;
-    reached: boolean;
-    /** Whether this person pays, and so sets it; else who does. */
-    payer: { self: true } | { self: false; name: string };
-}
-
-/** The cap as its reader read it, and how a change is saved. */
-export interface SpendCapControl {
-    state: SpendCapState | null;
-    loadError: string | null;
-    saving: boolean;
-    error: string | null;
-    setError: (error: string | null) => void;
-    /** Whole dollars, or null to remove it. True once saved. */
-    save: (capUsd: number | null) => Promise<boolean>;
-    refresh: () => Promise<void>;
-}
-
-/** Where someone who may only lower the cap (one of the account's keys) raises or removes it: NoClick's own page. */
-export interface LowerOnly {
-    raiseAt: string;
-}
-
-const dollars = (usd: number) => formatFunds(usd);
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-
-/** The draft as a cap the rules allow, or why not. */
-export function checkCap(draft: string): { capUsd: number } | { error: string } {
-    const capUsd = Number(draft);
-    if (!draft.trim() || !Number.isInteger(capUsd) || capUsd < MIN_CAP_USD || capUsd > MAX_CAP_USD) {
-        return { error: `Enter whole dollars from ${dollars(MIN_CAP_USD)} to ${dollars(MAX_CAP_USD)}.` };
-    }
-    return { capUsd };
-}
+// Hosts read these from here too.
+export { checkCap, type SpendCapControl, type SpendCapState } from './spendCapRules';
 
 function Meter({ state }: { state: SpendCapState }) {
-    const share = state.capUsd ? Math.min(1, state.spentUsd / state.capUsd) : 0;
     return (
         <div
             role="meter"
@@ -70,42 +27,18 @@ function Meter({ state }: { state: SpendCapState }) {
         >
             <div
                 className={cn('h-full rounded-full transition-[width] duration-500', state.reached ? 'bg-red-600 dark:bg-red-400' : 'bg-foreground/70')}
-                style={{ width: `${share * 100}%` }}
+                style={{ width: `${capShare(state) * 100}%` }}
             />
         </div>
     );
 }
 
 function Description({ state }: { state: SpendCapState }) {
-    const spent = money(state.spentUsd);
-    const of = state.capUsd !== null ? `${spent} of ${dollars(state.capUsd)} spent this period` : null;
-    if (!state.payer.self) {
-        return (
-            <>
-                <span>
-                    {of ? `${of}. ` : 'No cap. '}Set by {state.payer.name}, who pays for this workspace’s work.
-                </span>
-                {state.capUsd !== null && <Meter state={state} />}
-            </>
-        );
-    }
-    if (state.capUsd === null) return <span>No cap. {spent} spent this period.</span>;
-    if (state.reached) {
-        return (
-            <>
-                <span className="text-red-600 dark:text-red-400">
-                    You’ve hit your {dollars(state.capUsd)} monthly cap ({spent} spent). Work that costs money waits until it resets on {day(state.resetsAt)}.
-                </span>
-                <Meter state={state} />
-            </>
-        );
-    }
+    const said = capSummary(state);
     return (
         <>
-            <span>
-                {of} · resets {day(state.resetsAt)}
-            </span>
-            <Meter state={state} />
+            <span className={said.warning ? 'text-red-600 dark:text-red-400' : undefined}>{said.text}</span>
+            {said.meter && <Meter state={state} />}
         </>
     );
 }
@@ -151,33 +84,32 @@ export function SpendCapRow({ cap, lowerOnly = null }: { cap: SpendCapControl; l
         cap.setError(null);
         setEditing(true);
     };
-    const checked = checkCap(draft);
-    // Above the cap in place: only its owner raises it.
-    const raises = lowerOnly !== null && 'capUsd' in checked && s.capUsd !== null && checked.capUsd > s.capUsd;
+    const judged = judgeCapDraft(s, draft, lowerOnly !== null);
+    const { checked } = judged;
     const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if ('error' in checked || raises) return;
+        if (!judged.canSave || 'error' in checked) return;
         if (await cap.save(checked.capUsd)) setEditing(false);
     };
     const remove = async () => {
         if (await cap.save(null)) setEditing(false);
     };
 
+    const action = capAction(s, lowerOnly);
     let control: ReactNode = null;
-    if (s.payer.self && lowerOnly && s.reached) {
+    if (action?.kind === 'raise_on_noclick') {
         control = (
-            <OnNoClick href={lowerOnly.raiseAt} className={BUTTON_PRIMARY}>
-                Raise it on NoClick
+            <OnNoClick href={action.href} className={BUTTON_PRIMARY}>
+                {action.label}
             </OnNoClick>
         );
-    } else if (s.payer.self) {
+    } else if (action) {
         control = (
-            <button type="button" onClick={open} className={s.reached ? BUTTON_PRIMARY : BUTTON_SECONDARY}>
-                {s.capUsd === null ? 'Set a cap' : s.reached ? 'Raise cap' : 'Change'}
+            <button type="button" onClick={open} className={action.primary ? BUTTON_PRIMARY : BUTTON_SECONDARY}>
+                {action.label}
             </button>
         );
     }
-    const atOrUnder = 'capUsd' in checked && checked.capUsd <= s.spentUsd;
 
     return (
         <div data-testid="spend-cap-section">
@@ -187,11 +119,7 @@ export function SpendCapRow({ cap, lowerOnly = null }: { cap: SpendCapControl; l
                 onOpenChange={(next) => !cap.saving && setEditing(next)}
                 title={label}
                 mark={<Gauge className="h-5 w-5" strokeWidth={1.75} />}
-                description={
-                    lowerOnly
-                        ? 'Once this period’s spending reaches it, work that costs money stops until the period resets or the account’s owner raises it.'
-                        : 'Once this period’s spending reaches it, work that costs money stops until the period resets or you raise it.'
-                }
+                description={capConsequence(lowerOnly !== null)}
                 onSubmit={submit}
                 footer={
                     <>
@@ -203,7 +131,7 @@ export function SpendCapRow({ cap, lowerOnly = null }: { cap: SpendCapControl; l
                         <button type="button" onClick={() => setEditing(false)} disabled={cap.saving} className={BUTTON_GHOST}>
                             Cancel
                         </button>
-                        <button type="submit" disabled={'error' in checked || raises || cap.saving} className={BUTTON_PRIMARY}>
+                        <button type="submit" disabled={!judged.canSave || cap.saving} className={BUTTON_PRIMARY}>
                             {cap.saving && <Loader2 className="h-4 w-4 animate-spin" />}
                             Save
                         </button>
@@ -228,22 +156,16 @@ export function SpendCapRow({ cap, lowerOnly = null }: { cap: SpendCapControl; l
                             />
                         </div>
                     </div>
-                    {draft && 'error' in checked ? (
+                    {judged.note?.tone === 'alert' ? (
                         <p className="text-[12.5px] text-red-600 dark:text-red-400" role="alert">
-                            {checked.error}
+                            {judged.note.text}
                         </p>
-                    ) : raises && lowerOnly ? (
-                        <p className="text-[12.5px] text-red-600 dark:text-red-400" role="alert">
-                            This app lowers the cap, or sets one where there’s none. The account’s owner raises it on NoClick.
-                        </p>
-                    ) : atOrUnder ? (
+                    ) : judged.note ? (
                         <p className="text-[12.5px] leading-relaxed text-foreground/85" role="status">
-                            That’s at or under the {money(s.spentUsd)} already spent this period, so work that costs money stops as soon as you save.
+                            {judged.note.text}
                         </p>
                     ) : null}
-                    <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-                        {money(s.spentUsd)} spent so far this period, which resets on {day(s.resetsAt)}. What you already have, like numbers and domains, keeps renewing, and published sites keep serving up to twice the cap.
-                    </p>
+                    <p className="text-[12.5px] leading-relaxed text-muted-foreground">{capFootnote(s)}</p>
                     {lowerOnly && s.capUsd !== null && (
                         <OnNoClick href={lowerOnly.raiseAt} className={cn(QUIET_LINK, 'inline-flex items-center gap-1 text-[12.5px]')}>
                             Raise or remove it on NoClick

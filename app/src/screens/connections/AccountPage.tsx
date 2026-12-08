@@ -10,10 +10,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { ChevronRight, MoreHorizontal, Pencil, RotateCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useSlot } from '@/slots';
-import { checkVerdict } from '@/lib/connectionCheck';
 import { openTabForLater } from '@/lib/oauthPopup';
-import { addedLabel } from '@/lib/formatters';
-import { movedFrom, movedLine } from '@/lib/movedFrom';
 import { ConsoleContext } from '@/screens/console/hooks/useConsole';
 import { accountApprovalsUrl, NOCLICK_SITE, workflowUrl } from '@/screens/console/lib/site';
 import { useOwnerOnly } from '@/screens/console/ownerOnly';
@@ -23,11 +20,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { PhoneBarBack, useInPhoneShell } from '@/ui/phoneBar';
 import { Skeleton } from '@/ui/skeleton';
 import { cn } from '@/ui/utils';
+import { accountCheck, accountPageFacts } from './accountFacts';
 import { AccountTitle, Moved } from './AccountParts';
-import { AccountMark, sourceLine } from './ConnectedList';
+import { APPROVALS_LINE, NOT_USED_YET, WEBSITE_LOGIN } from './accountWords';
+import { AccountMark } from './ConnectedList';
 import { useConnectionsContext } from './context';
 import { ConnectionDeleteDialog } from './DeleteDialog';
-import { LoginMail, WEBSITE_LOGIN } from './LoginMail';
+import { LoginMail } from './LoginMail';
 import type { ConnectedAccount } from './model';
 import { useConnectionProbe } from './probe';
 import { Proof } from './Proof';
@@ -62,16 +61,13 @@ export function AccountPage({
     const site = useContext(ConsoleContext)?.site ?? NOCLICK_SITE;
     const Access = useSlot(ACCOUNT_ACCESS);
     const More = useSlot(ACCOUNT_MORE);
-    const owner = account.source === 'connected';
-    const revoked = !!credential.revoked_at;
     // A revoked account can't be loaded at run time, so there's nothing to ask the provider.
-    const { probe, check, canCheck } = useConnectionProbe(credential.id, revoked ? undefined : account.check);
+    const { probe, check, canCheck } = useConnectionProbe(credential.id, accountCheck(account));
     const [renaming, setRenaming] = useState(false);
     // Deleting from the menu, or removing a moved one from its Moved here section.
     const [deleting, setDeleting] = useState<'delete' | 'remove' | null>(null);
-    const rejected = probe?.status === 'done' && checkVerdict(probe.result) === 'rejected';
-    const moved = movedFrom(credential.metadata?.moved_from);
-    const reconnect = owner ? account.reconnect : undefined;
+    const page = accountPageFacts(account, probe);
+    const { revoked, moved, reconnect, reconnectIn } = page;
     const { rename: renameIt, deletes } = account;
 
     const rename = async (name: string) => {
@@ -88,8 +84,6 @@ export function AccountPage({
     // Choosing Rename closes the menu, which would hand focus back to its trigger and blur the new input.
     const renameChosen = useRef(false);
     const open = openWorkflow ?? ((workflow: { id: string }) => void openTabForLater({ url: workflowUrl(site, workflow.id) }));
-
-    const subtitle = [app, sourceLine(account), moved ? movedLine(moved) : addedLabel(credential.created_at)].filter(Boolean).join(' · ');
 
     return (
         <div className="h-full overflow-y-auto scrollbar-subtle" data-testid="account-page">
@@ -112,10 +106,10 @@ export function AccountPage({
                     <AccountMark credential={credential} size="lg" />
                     <div className="min-w-0 flex-1">
                         <AccountTitle name={credential.name} renaming={renaming} onRename={rename} onDone={() => setRenaming(false)} />
-                        <p className="mt-1 text-[14px] leading-snug text-muted-foreground sm:truncate">{subtitle}</p>
+                        <p className="mt-1 text-[14px] leading-snug text-muted-foreground sm:truncate">{page.subtitle}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        {reconnect && !problem && !rejected && (
+                        {reconnect && reconnectIn === 'header' && (
                             <button type="button" onClick={reconnect} className={BUTTON_SECONDARY}>
                                 Reconnect
                             </button>
@@ -140,7 +134,7 @@ export function AccountPage({
                                     event.preventDefault();
                                 }}
                             >
-                                {owner && renameIt && (
+                                {page.canRename && (
                                     <DropdownMenuItem
                                         onSelect={() => {
                                             renameChosen.current = true;
@@ -158,7 +152,7 @@ export function AccountPage({
                                         Approvals
                                     </ApprovalsLink>
                                 </DropdownMenuItem>
-                                {owner && deletes && (
+                                {page.canDelete && (
                                     <>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem
@@ -180,10 +174,10 @@ export function AccountPage({
                         <div className="min-w-0 flex-1">
                             <p className="text-[14px] font-medium text-foreground">{problem}</p>
                             <p className="mt-0.5 text-[13.5px] text-muted-foreground">
-                                {owner ? 'Automations that use it stop at this step until it’s reconnected.' : 'Its owner has to reconnect it.'}
+                                {page.problemNote}
                             </p>
                         </div>
-                        {reconnect && (
+                        {reconnect && reconnectIn === 'problem' && (
                             <button type="button" onClick={reconnect} className={BUTTON_PRIMARY}>
                                 Reconnect
                             </button>
@@ -191,7 +185,7 @@ export function AccountPage({
                     </div>
                 )}
 
-                {moved && <Moved moved={moved} owner={owner && !!deletes} onRemove={() => setDeleting('remove')} />}
+                {moved && <Moved moved={moved} owner={page.canDelete} onRemove={() => setDeleting('remove')} />}
 
                 {!revoked && (
                     <Section
@@ -205,7 +199,7 @@ export function AccountPage({
                             ) : undefined
                         }
                     >
-                        <Proof provider={app} probe={probe} canCheck={canCheck} onReconnect={reconnect && rejected && !problem ? reconnect : undefined} />
+                        <Proof provider={app} probe={probe} canCheck={canCheck} onReconnect={reconnectIn === 'proof' ? reconnect : undefined} />
                     </Section>
                 )}
 
@@ -226,7 +220,7 @@ export function AccountPage({
                             ))}
                         </div>
                     ) : (
-                        <p className="text-[14px] text-muted-foreground">No automation uses it yet.</p>
+                        <p className="text-[14px] text-muted-foreground">{NOT_USED_YET}</p>
                     )}
                 </Section>
 
@@ -238,7 +232,7 @@ export function AccountPage({
                         className="group flex items-center gap-3.5 rounded-2xl border border-border px-4 py-3.5 transition-colors hover:bg-foreground/[0.025] dark:border-foreground/[0.08] sm:px-5"
                     >
                         <ShieldCheck className="h-[18px] w-[18px] shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                        <span className="min-w-0 flex-1 text-[14px] leading-snug text-foreground/90">Choose which of its actions wait for your OK before an agent takes them.</span>
+                        <span className="min-w-0 flex-1 text-[14px] leading-snug text-foreground/90">{APPROVALS_LINE}</span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
                     </ApprovalsLink>
                 </Section>

@@ -17,14 +17,13 @@ import { BUTTON_SECONDARY } from '@/ui/buttons';
 import { connectByLink } from '@/ui/connectStandards';
 import { CONNECT_APP, CONNECT_MODEL, CONNECTION_MARK } from '@/ui/slots';
 import { cn } from '@/ui/utils';
+import { accessLine } from './accountWords';
 import { CONNECTIONS_READ } from './apiAccounts';
+import { appIntegration, catalogApps, catalogCompanies } from './catalog';
 import { useConnectionsContext } from './context';
 import { sortedAccounts, type CatalogApp, type ConnectedAccount } from './model';
 import { ConnectionsAccountsContext, useAccountMaker, type ConnectionsAccounts } from './reads';
 import type { AiCompanyEntry, AiConnectProps } from './slots';
-
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const words = (name: string) => sentence(name.replace(/[_-]+/g, ' ').trim());
 
 /** Every connection the platform API lists in the workspace the page shows, both those connected in the NoClick app and
  *  the named ones code made (one still waiting for its account is left out), and everything else the app keeps there (an
@@ -49,26 +48,13 @@ export function ApiReads({ children }: { children: ReactNode }) {
 export function useV1CatalogApps(): CatalogApp[] {
     const client = useClient();
     const read = useV1('connections:integrations:app', () => Connection.integrations(undefined, { client, kind: 'app' }), { client });
-    return useMemo(
-        () =>
-            (read.data ?? [])
-                .filter((i) => i.credentialTypes.length > 0 && i.connectWith.some((way) => way !== 'purchase'))
-                .map((i): CatalogApp => ({
-                    value: `automation-${i.name.replace(/_/g, '-')}`,
-                    label: i.label ?? words(i.name),
-                    acceptedCredentialTypes: i.credentialTypes,
-                    primaryCredentialType: i.credentialTypes[0],
-                    listed: true,
-                })),
-        [read.data]
-    );
+    return useMemo(() => catalogApps(read.data ?? []), [read.data]);
 }
 
 /** Connects another account of `app` at its connect page on NoClick, in a new tab opened as it's asked for; the
  *  accounts are read again once it lands. */
 export function connectInNewTab(app: CatalogApp, client: NoClick): void {
-    const integration = app.value.replace(/^automation-/, '').replace(/-/g, '_');
-    void connectByLink(client, integration, app.primaryCredentialType).then(
+    void connectByLink(client, appIntegration(app), app.primaryCredentialType).then(
         () => {
             invalidateV1(CONNECTIONS_READ);
             toast.success(`${app.label} connected`);
@@ -92,23 +78,7 @@ function CompanyMark({ credentialType }: { credentialType: string }) {
 export function useModelCompanies(): AiCompanyEntry[] {
     const client = useClient();
     const read = useV1('connections:integrations:model', () => Connection.integrations(undefined, { client, kind: 'model' }), { client });
-    return useMemo(
-        () =>
-            (read.data ?? [])
-                .filter((i) => i.credentialTypes.length > 0)
-                .map((i): AiCompanyEntry => {
-                    const title = i.label ?? words(i.name);
-                    return {
-                        id: i.name,
-                        title,
-                        line: i.subscription ? 'Plan or API key' : undefined,
-                        credentialTypes: i.credentialTypes,
-                        searchFields: [title, i.name],
-                        mark: <CompanyMark credentialType={i.credentialTypes[0]} />,
-                    };
-                }),
-        [read.data]
-    );
+    return useMemo(() => catalogCompanies(read.data ?? []).map((company): AiCompanyEntry => ({ ...company, mark: <CompanyMark credentialType={company.credentialTypes[0]} /> })), [read.data]);
 }
 
 /** Connecting an AI account at its connect page on NoClick, through the shared `connect.model` slot. */
@@ -133,15 +103,11 @@ export function ModelCompanyConnect({ company, onOpenChange }: AiConnectProps) {
 export function ReadOnlyAccess({ account }: { account: ConnectedAccount; onLeft: () => void }) {
     const site = useContext(ConsoleContext)?.site ?? NOCLICK_SITE;
     const { credential } = account;
-    if (account.source !== 'connected') {
-        const sharer = credential.shared_by_name || credential.shared_by_email;
+    const theirs = accessLine(account);
+    if (theirs) {
         return (
             <Section title="Access">
-                <p className="text-[14px] leading-relaxed text-muted-foreground">
-                    {account.source === 'organization'
-                        ? 'It belongs to your organization, and its owner looks after it.'
-                        : `${sharer ?? 'A teammate'} shared it with you${credential.shared_by_email && credential.shared_by_name ? ` (${credential.shared_by_email})` : ''}. They look after it.`}
-                </p>
+                <p className="text-[14px] leading-relaxed text-muted-foreground">{theirs}</p>
             </Section>
         );
     }

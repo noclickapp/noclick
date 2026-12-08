@@ -14,7 +14,7 @@ import { PhoneSection } from './phone';
 import { PopupsSection } from './popups';
 import { SkillWordsEditor } from './skillEditor';
 import { SkillsSection, type SkillEditorProps, type SkillShareProps } from './skills';
-import type { SettingsSectionId } from './sections';
+import type { SettingsSectionId } from './sectionTable';
 import { WorkstreamsSection } from './workstreams';
 
 /** A section's body, drawn when the section is open: a component, or null where there's none. */

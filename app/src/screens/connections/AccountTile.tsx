@@ -3,25 +3,11 @@
 // any tile opens the account. And what a tab says while it holds none.
 import type { ReactNode } from 'react';
 import { Building2, ChevronRight, Plug, Users, type LucideIcon } from 'lucide-react';
-import type { MovedFrom } from '@/lib/movedFrom';
 import { BUTTON_PRIMARY } from '@/ui/buttons';
 import { Tile } from '@/ui/Tile';
 import { cn } from '@/ui/utils';
-import type { AccountSource } from './views';
-
-/** What a tile says of an account. */
-export interface AccountFacts {
-    /** Its app, else its kind of key. */
-    app: string;
-    /** What tells it apart from another of its app's: its login or email, else its name or when it was added. */
-    line: string;
-    /** Who shared it, where it's shared with you. */
-    sharer?: string | null;
-    /** The computer an agent's move brought it from. */
-    movedFrom?: MovedFrom | null;
-    /** What keeps it from working, when something is known to. */
-    problem?: string;
-}
+import { accountDetail, accountLabel, type AccountFacts } from './accountFacts';
+import { NO_ACCOUNTS, type AccountSource } from './views';
 
 /** `onReconnect` puts Reconnect on a broken account's tile (one only its owner reconnects has none); `trailing` and
  *  `badge` replace the tile's own action and add beside its name, for a reader who only looks. */
@@ -40,14 +26,14 @@ export function AccountTile({
     trailing?: ReactNode;
     badge?: ReactNode;
 }) {
-    const { app, line, sharer, movedFrom, problem } = account;
+    const { app, problem } = account;
     return (
         <Tile
             mark={mark}
             title={app}
-            detail={problem ? <span className="text-red-600 dark:text-red-400">{problem}</span> : [sharer, line, movedFrom ? `moved from ${movedFrom.host ?? 'a computer'}` : null].filter(Boolean).join(' · ')}
+            detail={problem ? <span className="text-red-600 dark:text-red-400">{problem}</span> : accountDetail(account)}
             badge={badge}
-            label={`${app}, ${line}`}
+            label={accountLabel(account)}
             onOpen={onOpen}
             testId="connected-account"
             trailing={
@@ -71,16 +57,12 @@ export function AccountTile({
     );
 }
 
-const EMPTY: Record<AccountSource, { icon: LucideIcon; title: string; body: string }> = {
-    connected: { icon: Plug, title: 'No accounts yet', body: 'Connect an app and your agents and automations can act in it.' },
-    shared: { icon: Users, title: 'Nothing shared with you yet', body: 'When a teammate shares an account with you, it shows up here, ready for your automations.' },
-    organization: { icon: Building2, title: 'Nothing shared with your organization', body: 'Accounts shared with everyone in your organization show up here.' },
-};
+const ICONS: Record<(typeof NO_ACCOUNTS)[AccountSource]['icon'], LucideIcon> = { plug: Plug, users: Users, 'building-2': Building2 };
 
 /** A tab with no accounts on it; yours offers the catalog. */
 export function NoAccounts({ source, onBrowse }: { source: AccountSource; onBrowse: () => void }) {
-    const empty = EMPTY[source];
-    const Icon = empty.icon;
+    const empty = NO_ACCOUNTS[source];
+    const Icon = ICONS[empty.icon];
     return (
         <div className="flex flex-col items-center px-6 py-20 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-foreground/[0.05] ring-1 ring-inset ring-foreground/[0.06]">
@@ -88,7 +70,7 @@ export function NoAccounts({ source, onBrowse }: { source: AccountSource; onBrow
             </span>
             <p className="mt-4 text-[15px] font-medium text-foreground">{empty.title}</p>
             <p className="mt-1 max-w-sm text-balance text-[14px] text-muted-foreground">{empty.body}</p>
-            {source === 'connected' && (
+            {empty.browse && (
                 <button type="button" onClick={onBrowse} className={cn(BUTTON_PRIMARY, 'mt-5')}>
                     Browse apps
                 </button>

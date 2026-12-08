@@ -6,37 +6,25 @@
 // account charged, a `reset`), never on a timer.
 import { useCallback, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { Usage, type AccountCap } from 'noclick';
+import { Usage } from 'noclick';
 import { useClient } from '@/sdk/client';
 import { useWorkFrames } from '@/sdk/live';
-import type { AccountView } from '@/sdk/owner';
 import { invalidateV1, useV1 } from '@/sdk/useV1';
 import { useAccount, useConsole } from '@/screens/console/hooks/useConsole';
 import { addFundsUrl, billingSettingsUrl } from '@/screens/console/lib/site';
 import { useOwnerOnly } from '@/screens/console/ownerOnly';
-import { money, planName } from '@/screens/usage/derive';
+import { planName } from '@/screens/usage/derive';
 import { BUTTON_SECONDARY } from '@/ui/buttons';
+import { balanceLine, capStateOf } from './billingWords';
 import { SettingsGroup, SettingsHeader, SettingsRow } from './parts';
-import { SpendCapRow, type SpendCapControl, type SpendCapState } from './spendCap';
+import { SpendCapRow } from './spendCap';
+import type { SpendCapControl } from './spendCapRules';
 
 /** The cap's read's key in the client's cache. */
 export const ACCOUNT_CAP_READ = 'settings:account_cap';
 
 const NOT_READ = 'The spending cap didn’t load.';
 const NOT_SAVED = 'Couldn’t save the cap. Try again.';
-
-/** The cap as the account reads it: its own period where one is set, else the period the account's month is. */
-function stateOf(cap: AccountCap | null, month: AccountView['month']): SpendCapState {
-    const capUsd = cap?.capUsd ?? null;
-    return {
-        capUsd,
-        spentUsd: cap?.spentUsd ?? month.spent_usd,
-        periodStart: cap?.periodStart?.toISOString() ?? month.period_start,
-        resetsAt: cap?.resetsAt?.toISOString() ?? month.resets_at,
-        reached: capUsd !== null && cap?.reached === true,
-        payer: { self: true },
-    };
-}
 
 function messageOf(failure: unknown, fallback: string): string {
     return failure instanceof Error && failure.message ? failure.message : fallback;
@@ -75,17 +63,9 @@ export function useAccountCap(): SpendCapControl {
     );
 
     const month = account.data?.month;
-    const state = data !== undefined && month ? stateOf(data, month) : null;
+    const state = data !== undefined && month ? capStateOf(data, month) : null;
     const loadError = state ? null : read.error || account.error ? NOT_READ : null;
     return { state, loadError, saving, error, setError, save, refresh };
-}
-
-/** What's left to spend: the balance as the account reads it, and the part of it that was added. */
-function balanceLine(balance: AccountView['balance']): string {
-    if (balance.unlimited) return 'No limit on this account.';
-    if (balance.remaining_usd === null) return 'Not known right now.';
-    const added = balance.funds_usd ? ` · ${money(balance.funds_usd)} of it added` : '';
-    return `${money(balance.remaining_usd)} left${added}`;
 }
 
 /** NoClick's own page, where what this row shows is changed. */

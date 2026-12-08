@@ -5,11 +5,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movedFrom, type MovedFrom } from '@/lib/movedFrom';
-import { AccountTitle, Moved, sharingLine } from './AccountParts';
+import { AccountTitle, Moved } from './AccountParts';
+import { sharingLine } from './accountWords';
 import { AccountTile, NoAccounts } from './AccountTile';
 import { CatalogTile } from './CatalogTile';
 import { LoginMailList } from './LoginMail';
-import { Proof, type ConnectionProbe } from './Proof';
+import { Proof } from './Proof';
+import type { ConnectionProbe } from './proofWords';
 import { CONNECTIONS_VIEWS, connectionsAddress, connectionsViews } from './views';
 
 afterEach(cleanup);

@@ -10,7 +10,8 @@ import { ClientProvider } from '@/sdk/client';
 import { createWorkLive, WorkLiveContext } from '@/sdk/live';
 import { workFixtureClient } from '@/screens/work/fixtures/client';
 import { settingsClient, type Observe, type SettingsApiWorld } from './lab/world';
-import { nameError, WorkstreamsSection } from './workstreams';
+import { WorkstreamsSection } from './workstreams';
+import { nameError } from './workstreamRules';
 
 beforeAll(() => {
     MotionGlobalConfig.skipAnimations = true;

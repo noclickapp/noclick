@@ -2,16 +2,19 @@
 // account's mark, whose it is, what keeps it from working (a check this session counts too) and the way to reconnect it.
 import type { ReactNode } from 'react';
 import { useSlot } from '@/slots';
-import { fuzzyFilter } from '@/lib/fuzzySearch';
-import { movedFrom } from '@/lib/movedFrom';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { CONNECTION_MARK } from '@/ui/slots';
 import { TILE_GRID, TileSkeletons } from '@/ui/Tile';
 import { cn } from '@/ui/utils';
+import { accountTileFacts, filterAccounts, reconnectOf } from './accountFacts';
+import { sourceLine } from './accountWords';
 import { AccountTile as Tile, NoAccounts } from './AccountTile';
 import type { AccountCredential, ConnectedAccount } from './model';
 import { lastConnectionProbe } from './probe';
-import type { AccountSource } from './views';
+import { noMatchLine, type AccountSource } from './views';
+
+// Hosts read it from here too.
+export { sourceLine };
 
 /** An account's mark: its app's glyph, else its AI company's, as whoever draws marks has them. */
 export function AccountMark({ credential, size = 'md' }: { credential: Pick<AccountCredential, 'credential_type' | 'metadata' | 'revoked_at'>; size?: 'md' | 'lg' }) {
@@ -29,34 +32,16 @@ export function AccountMark({ credential, size = 'md' }: { credential: Pick<Acco
     );
 }
 
-/** Whose the account is, when it isn't yours. */
-export function sourceLine(account: Pick<ConnectedAccount, 'source' | 'credential'>): string | null {
-    const c = account.credential;
-    if (account.source === 'shared') return `Shared by ${c.shared_by_name || c.shared_by_email || 'a teammate'}`;
-    if (account.source === 'organization') return 'Your organization';
-    return null;
-}
-
 /** `trailing` and `badge` replace the tile's own Reconnect and add beside its name, for a reader who only looks. */
 export function AccountTile({ account, onOpen, trailing, badge }: { account: ConnectedAccount; onOpen: () => void; trailing?: ReactNode; badge?: ReactNode }) {
-    const { credential, app } = account;
-    // A check run earlier this session counts too: the provider refusing it is as definitive as a revocation.
-    const probe = lastConnectionProbe(credential.id);
-    const problem = account.problem ?? (probe?.status === 'done' && probe.result.reachable === false ? `${app} turned it down` : undefined);
+    const { credential } = account;
     return (
         <Tile
-            account={{
-                app,
-                line: account.line,
-                sharer: account.source === 'shared' ? credential.shared_by_name || credential.shared_by_email : null,
-                // One an agent's move brought over says so, so it's found to take its access away.
-                movedFrom: movedFrom(credential.metadata?.moved_from),
-                problem,
-            }}
+            // A check run earlier this session counts too: the provider refusing it is as definitive as a revocation.
+            account={accountTileFacts(account, lastConnectionProbe(credential.id))}
             mark={<AccountMark credential={credential} />}
             onOpen={onOpen}
-            // Only its owner reconnects an account.
-            onReconnect={account.source === 'connected' ? account.reconnect : undefined}
+            onReconnect={reconnectOf(account)}
             trailing={trailing}
             badge={badge}
         />
@@ -83,14 +68,8 @@ export function ConnectedList({
         if (!loaded) return <TileSkeletons count={6} />;
         return <NoAccounts source={source} onBrowse={onBrowse} />;
     }
-    const shown = fuzzyFilter(accounts, query, (a) => [
-        { text: a.app.toLowerCase(), weight: 1, fuzzy: true },
-        ...(a.aliases ?? []).map((alias) => ({ text: alias.toLowerCase(), weight: 1, fuzzy: true })),
-        { text: a.line.toLowerCase(), weight: 0.9, fuzzy: true },
-        { text: a.credential.name.toLowerCase(), weight: 0.8, fuzzy: true },
-        { text: (a.credential.shared_by_name || a.credential.shared_by_email || '').toLowerCase(), weight: 0.5, fuzzy: false },
-    ]);
-    if (!shown.length) return <p className="py-16 text-center text-[14px] text-muted-foreground">No account matches “{query.trim()}”.</p>;
+    const shown = filterAccounts(accounts, query);
+    if (!shown.length) return <p className="py-16 text-center text-[14px] text-muted-foreground">{noMatchLine(source, query)}</p>;
     return (
         <div className={TILE_GRID} data-testid="connected-accounts">
             {shown.map((account) => (

@@ -6,11 +6,7 @@ import type { Connection, LoginMail as LoginMailRead, LoginMessage } from 'nocli
 import { relativeShort } from '@/lib/formatters';
 import { Section } from '@/screens/resources/ui';
 import { useV1 } from '@/sdk/useV1';
-
-/** The integration a website login is. */
-export const WEBSITE_LOGIN = 'website_login';
-
-const KINDS: Record<string, string> = { code: 'Code', link: 'Verification link' };
+import { LOGIN_MAIL_KINDS as KINDS } from './accountWords';
 
 function Message({ message }: { message: LoginMessage }) {
     const [open, setOpen] = useState(false);

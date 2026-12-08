@@ -3,7 +3,7 @@
 // doesn't ask the provider again. Each check calls the provider and is rate-limited, so nothing sweeps a whole list.
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ConnectionCheck } from '@/lib/connectionCheck';
-import type { ConnectionProbe } from './Proof';
+import type { ConnectionProbe } from './proofWords';
 
 export type { ConnectionProbe };
 

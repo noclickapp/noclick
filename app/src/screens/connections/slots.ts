@@ -4,6 +4,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { NoClick } from 'noclick';
 import { slot } from '@/slots';
+import type { CatalogCompany } from './catalog';
 import type { CatalogApp, ConnectedAccount } from './model';
 import { ApiReads, connectInNewTab, ModelCompanyConnect, ReadOnlyAccess, useModelCompanies, useV1CatalogApps } from './slotStandards';
 
@@ -23,17 +24,8 @@ export const APPS = slot<ConnectionsApps>('connections.apps', { useApps: useV1Ca
  *  connection and opens its connect page on NoClick in a new tab, then reads the accounts again once it lands. */
 export const CONNECT = slot<(app: CatalogApp, client: NoClick) => void>('connections.connect', connectInNewTab);
 
-/** An AI company in the catalog, among the apps. */
-export interface AiCompanyEntry {
-    /** What it's known by in the catalog's ranking (`ai:<id>`). */
-    id: string;
-    title: string;
-    /** The line under its name before anything is connected (the subscription it signs in with). */
-    line?: string;
-    /** Every credential type that counts as one of its accounts. */
-    credentialTypes: string[];
-    /** What search finds it by. */
-    searchFields: string[];
+/** An AI company in the catalog, among the apps, with its mark. */
+export interface AiCompanyEntry extends CatalogCompany {
     mark: ReactNode;
 }
 

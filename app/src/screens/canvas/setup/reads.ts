@@ -6,7 +6,7 @@
 import type { ComponentType } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import type { ConnectionCheck } from '@/lib/connectionCheck';
-import type { BrandIconComponent } from '@/ui/BrandIcon';
+import type { BrandIconComponent } from '@/ui/connectionNames';
 import type { TestRunRequest } from '../testRun/reads';
 import type { Mark as FrameMark } from '../testRun/variants';
 

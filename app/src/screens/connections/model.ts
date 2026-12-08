@@ -1,10 +1,11 @@
 // A connected account as Connections shows it: the app it signs in to, the account itself in words you'd recognise,
 // whose it is, what (if anything) keeps it from working, and what can be done with it here. The page's reads build one
-// for each account they find (reads.tsx: the platform API's connections, and whatever else a host lists).
+// for each account they find (reads.tsx: the platform API's connections, and whatever else a host lists). Free of the
+// DOM, as is everything it names.
 import type { Connection } from 'noclick';
 import type { WorkflowRef } from '@/screens/resources/files';
-import type { ConnectableApp } from '@/ui/slots';
-import type { DeletesThrough } from './DeleteDialog';
+import type { ConnectableApp } from '@/ui/connectionNames';
+import type { DeletesThrough } from './deleteWords';
 import type { ProbeAsk } from './probe';
 import type { AccountSource } from './views';
 

@@ -1,6 +1,6 @@
 // Which of Settings' sections an account sees, and the groups its list shows them in.
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_GROUPS, SETTINGS_SECTION_DEFS, groupSections, visibleSections, type SectionContext } from './sections';
+import { SETTINGS_GROUPS, SETTINGS_SECTION_DEFS, groupSections, visibleSections, type SectionContext } from './sectionTable';
 
 const PERSONAL: SectionContext = { inOrganization: false, hasMembers: false, phoneLinking: false };
 const ids = (context: SectionContext, hidden?: string[]) => visibleSections(context, hidden).map((s) => s.id);

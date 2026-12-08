@@ -7,7 +7,8 @@ import { useSlot } from '@/slots';
 import { useClient } from '@/sdk/client';
 import { reconnectByLink } from '@/ui/connectStandards';
 import { CONNECT_APP, CONNECTION_MARK } from '@/ui/slots';
-import { accountOf, credentialIdOf, namingFacts } from './apiAccounts';
+import { accountOf } from './apiAccounts';
+import { credentialIdOf, namingFacts } from './connectionAccount';
 import { servicesByType, type CatalogApp, type ConnectedAccount } from './model';
 import { APPS } from './slots';
 

@@ -15,7 +15,8 @@ import { ConsoleScope } from '@/screens/console/ConsoleProviders';
 import { useOwnerOnly } from '@/screens/console/ownerOnly';
 import { AccountContext, type ConsoleContextValue } from '@/screens/console/hooks/useConsole';
 import { TooltipProvider } from '@/ui/tooltip';
-import { groupSections, visibleSections, type SectionContext, type SettingsSectionId } from './sections';
+import { visibleSections } from './sections';
+import { groupSections, type SectionContext, type SettingsSectionId } from './sectionTable';
 import { SettingsFrame } from './SettingsFrame';
 import { useSectionBodies } from './slots';
 

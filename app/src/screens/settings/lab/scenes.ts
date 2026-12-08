@@ -3,7 +3,7 @@
 // open it. The same list draws the lab's index, is what a screenshot of every scene walks, and is what
 // settingsAsKey.test.tsx opens as the owner and as a key.
 import type { LabStep } from '@/ui/lab/steps';
-import type { SettingsSectionId } from '../sections';
+import type { SettingsSectionId } from '../sectionTable';
 import type { SettingsApiWorld } from './world';
 
 export interface SettingsScene {

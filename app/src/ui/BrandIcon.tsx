@@ -6,13 +6,11 @@
 // extracted from the rule previously duplicated across NodeIconStack,
 // WorkflowDebugDrawer, WorkflowEditEventView and the credential surfaces so the
 // rule lives in exactly one place and brand colors can't drift between surfaces.
-import { type ComponentType, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { cn } from '@/ui/utils';
+import type { BrandIconComponent } from './connectionNames';
 
-export type BrandIconComponent = ComponentType<{
-    className?: string;
-    style?: CSSProperties;
-}>;
+export type { BrandIconComponent };
 
 interface BrandIconProps {
     Icon: BrandIconComponent;

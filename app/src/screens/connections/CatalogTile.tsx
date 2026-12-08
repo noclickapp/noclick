@@ -1,9 +1,10 @@
 // An app or an AI company in Connections' catalog: its mark and name, whether you have an account with it (and
-// whether one needs reconnecting), and Connect.
+// whether one needs reconnecting), and Connect. What it says is catalog.ts's.
 import type { ReactNode } from 'react';
 import { AlertCircle, Check } from 'lucide-react';
 import { BUTTON_OUTLINE_SM } from '@/ui/buttons';
 import { Tile } from '@/ui/Tile';
+import { catalogTileWords } from './catalog';
 
 /** Something in the catalog: an app or an AI account. Connect always adds an account, a second Gmail as easily
  *  as the first; once you have one, the rest of the tile opens it. */
@@ -26,33 +27,27 @@ export function CatalogTile({
     onConnect: () => void;
     testId?: string;
 }) {
-    const connected = accounts.length;
-    const broken = accounts.some((a) => a.problem);
+    const said = catalogTileWords(title, accounts, idle);
     return (
         <Tile
             mark={mark}
             title={title}
             detail={
-                connected ? (
+                said.connected ? (
                     <span className="inline-flex items-center gap-1">
-                        {broken ? (
-                            <>
-                                <AlertCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" strokeWidth={2.25} />
-                                Needs reconnecting
-                            </>
+                        {said.broken ? (
+                            <AlertCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" strokeWidth={2.25} />
                         ) : (
-                            <>
-                                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
-                                {connected === 1 ? 'Connected' : `${connected} accounts`}
-                            </>
+                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2.25} />
                         )}
+                        {said.detail}
                     </span>
                 ) : (
-                    idle
+                    said.detail
                 )
             }
-            label={connected ? `${title}: open your ${connected === 1 ? 'account' : 'accounts'}` : `Connect ${title}`}
-            onOpen={connected ? onManage : onConnect}
+            label={said.label}
+            onOpen={said.connected ? onManage : onConnect}
             testId={testId}
             trailing={
                 <button
@@ -61,7 +56,7 @@ export function CatalogTile({
                         event.stopPropagation();
                         onConnect();
                     }}
-                    aria-label={connected ? `Connect another ${title} account` : `Connect ${title}`}
+                    aria-label={said.connectLabel}
                     className={BUTTON_OUTLINE_SM}
                 >
                     Connect

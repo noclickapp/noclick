@@ -3,40 +3,17 @@
 import type { ComponentType } from 'react';
 import type { NoClick } from 'noclick';
 import { slot } from '@/slots';
-import type { BrandIconComponent } from './BrandIcon';
 import type { MarkSize } from './primitives';
 import type { ConnectionCheck } from '@/lib/connectionCheck';
 import { AppConnectInPlace, AppConnectLink, ModelConnectLink, reconnectByLink } from './connectStandards';
-import { plainGlyph, standardAccountNames, StandardCredentialMark, standardCredentialLabel } from './connectionMarkStandards';
+import { plainGlyph, StandardCredentialMark } from './connectionMarkStandards';
+import { standardAccountNames, standardCredentialLabel, type AccountFacts, type AccountNames, type BrandIconComponent, type ConnectableApp } from './connectionNames';
 
 /** A service's glyph and its colour, as `BrandIcon` draws it (a Tailwind `text-*` class, a CSS colour, or '' for a mark
  *  that paints its own). */
 export interface Glyph {
     Icon: BrandIconComponent;
     iconColor: string;
-}
-
-/** What a list of accounts knows of one (a connection as the platform API reads it). */
-export interface AccountFacts {
-    credentialType: string;
-    /** The integration it's a connection to (`google_sheets`); null for what the app keeps that is no app's account
-     *  (an agent's environment variables, an MCP server's key). */
-    integration: string | null;
-    name: string;
-    /** The account it reaches, as the platform names it (its login, email, who a check verified it as, its number). */
-    account: string | null;
-    /** When it was connected, as an ISO time. */
-    connectedAt: string | null;
-}
-
-/** An account as a list names it. */
-export interface AccountNames {
-    /** Its app, else its kind of key. */
-    app: string;
-    /** What tells it apart from another of its app's. */
-    line: string;
-    /** More names a search finds its app by ("Anthropic" for a Claude account). */
-    aliases: string[];
 }
 
 export interface ConnectionMarks {
@@ -76,18 +53,6 @@ export const CONNECTION_MARK = slot<ConnectionMarks>('connection.mark', {
 export const MCP_CLIENT_MARKS = slot<Readonly<Record<string, { Icon: ComponentType<{ size?: number }>; BrandIcon: ComponentType<{ size?: number }> }>>>('mcp.client.marks', {});
 
 // ── connecting an account ───────────────────────────────────────────────────
-
-/** An app whose account can be connected. */
-export interface ConnectableApp {
-    /** Its node type (`automation-gmail`), which names and marks it. */
-    value: string;
-    label: string;
-    /** The credential types one of its accounts may be. */
-    acceptedCredentialTypes: string[];
-    /** Its glyph and colour where the host draws one; else its node's mark is drawn. */
-    Icon?: BrandIconComponent;
-    iconColor?: string;
-}
 
 /** A connection that just landed through a connect dialog (`connect.app`'s `Connect`, `connect.model`), by both of
  *  the names it goes by. */

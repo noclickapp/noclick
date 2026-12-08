@@ -5,30 +5,12 @@
 // API refuses a call acting for one of its users.
 import { useState, type FormEvent } from 'react';
 import { GitMerge, Loader2, Pencil } from 'lucide-react';
-import { money } from '@/screens/usage/derive';
 import { BUTTON_GHOST, BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/ui/buttons';
 import { FIELD, FIELD_LABEL } from '@/ui/fields';
 import { ShellDialog } from '@/ui/ShellDialog';
 import { SettingsEmpty, SettingsGroup, SettingsGroupTitle, SettingsHeader, SettingsRow } from './parts';
-import { useWorkstreams, type WorkstreamRow, type WorkstreamsState } from './workstreamReads';
-
-/** The longest name the API keeps (`workstreams.service.MAX_NAME`). */
-export const MAX_NAME = 60;
-
-/** A name as the API keeps it: its words one space apart. */
-const kept = (name: string) => name.split(/\s+/).filter(Boolean).join(' ');
-
-/** What the API would refuse in a name, said before it's sent. */
-export function nameError(name: string): string | null {
-    if (!name) return 'Give it a name.';
-    if (name.length > MAX_NAME) return `A name is at most ${MAX_NAME} characters.`;
-    if (name.includes('/')) return 'A name can’t have a slash in it.';
-    // eslint-disable-next-line no-control-regex
-    if (/[\u0000-\u001f\u007f]/.test(name)) return 'A name is plain words.';
-    return null;
-}
-
-const spentLine = (w: WorkstreamRow) => (w.spentUsd > 0 ? `${money(w.spentUsd)} this month` : 'Nothing spent this month');
+import { useWorkstreams, type WorkstreamsState } from './workstreamReads';
+import { judgeRename, spentLine, type WorkstreamRow } from './workstreamRules';
 
 const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -149,10 +131,7 @@ export function RenameWorkstreamDialog({
     const [saving, setSaving] = useState(false);
     const [refused, setRefused] = useState<string | null>(null);
 
-    const next = kept(value);
-    const error = nameError(next);
-    const into = others.find((w) => w.name.toLowerCase() === next.toLowerCase()) ?? null;
-    const unchanged = next === name;
+    const { next, error, into, unchanged } = judgeRename(workstream, value, others);
     const ready = !error && !unchanged && !saving;
 
     const submit = async (e: FormEvent<HTMLFormElement>) => {

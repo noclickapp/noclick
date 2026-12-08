@@ -11,7 +11,8 @@ import { useIsMobile } from '@/ui/useIsMobile';
 import { PhoneBarBack, useInPhoneShell } from '@/ui/phoneBar';
 import { SidebarItem, TAP_ROW } from '@/ui/sidebarParts';
 import { DISPLAY, PAGE_TITLE } from '@/ui/titles';
-import type { SectionGroup, SettingsSectionId } from './sections';
+import type { SectionGroup } from './sections';
+import type { SettingsSectionId } from './sectionTable';
 
 /** Whether Settings is drawn for a phone: in the phone shell, or a window narrower than a small tablet. */
 export function useSettingsOnPhone(): { inPhone: boolean; onPhone: boolean } {
