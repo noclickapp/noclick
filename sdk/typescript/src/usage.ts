@@ -267,10 +267,13 @@ export interface UsageChargesOptions {
  * balance, funds added and what's scheduled; `autoTopUp` and friends' credit (in `raw`) are the signed-in owner's.
  */
 export interface UsageBilling {
-  /** The plan, its window and its pools: included usage, Free's daily share, an older plan's top-up. */
+  /** The plan, its window and its pools: included usage, an older plan's top-up. */
   plan: JsonObject;
   /** What was added less what it paid for; below zero is owed. */
   balanceUsd: number;
+  /** How much of the balance is NoClick's credit: the one-time credit every account starts with, a friend's reward.
+   *  Spent first, never funds added. */
+  creditUsd: number;
   /** Funds added this period, and the plan's fee on them. */
   fundsUsd: number;
   feesUsd: number;
@@ -308,8 +311,8 @@ export interface BillingDetails {
 /**
  * The pool a workspace's work draws on, as NoClick's balance meter reads it, in credits: the included usage `used`
  * against `limit` in the `period` (`day` where the plan counts by day, else `month`), the month's `monthlyUsed`
- * against `monthlyCap`, and the dollar balance drawn after it. `poolUserId` is whose pool it is; `isOrgCredits` when
- * that's the owner of a team workspace you're in, not you.
+ * against `monthlyCap`, and the dollar balance drawn after it, `creditUsd` of it NoClick's credit. `poolUserId` is
+ * whose pool it is; `isOrgCredits` when that's the owner of a team workspace you're in, not you.
  */
 export interface UsageCredits {
   used: number;
@@ -318,6 +321,7 @@ export interface UsageCredits {
   monthlyUsed: number | null;
   monthlyCap: number | null;
   balanceUsd: number | null;
+  creditUsd: number | null;
   tier: string | null;
   poolUserId: string;
   isOrgCredits: boolean;
@@ -528,6 +532,7 @@ export class Usage {
     return {
       plan: asObject(billing.plan),
       balanceUsd: requiredNumber(asObject(billing.balance), "usd"),
+      creditUsd: num(asObject(billing.balance).credit_usd) ?? 0,
       fundsUsd: requiredNumber(funds, "usd"),
       feesUsd: requiredNumber(funds, "fee"),
       recurring: rows(billing.recurring),
@@ -618,6 +623,7 @@ export class Usage {
       monthlyUsed: num(raw.monthly_used),
       monthlyCap: num(raw.monthly_cap),
       balanceUsd: num(raw.balance_usd),
+      creditUsd: num(raw.credit_usd),
       tier: str(raw.effective_tier),
       poolUserId: String(raw.pool_user_id),
       isOrgCredits: raw.is_org_credits === true,

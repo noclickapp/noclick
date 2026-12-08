@@ -1,7 +1,9 @@
 // Synthetic accounts for the usage page's tests, built the way billing builds them: usage rows drawn at a seeded random pace,
-// then charged in time order against the plan's pools exactly as the tracker does (included usage first, Free's day
-// inside its month, the old plans' top-up pool, then the dollar balance, with auto top-up refilling it). A row that
-// would find no money is never recorded, as the gate refuses it. Fixed clock; nothing here is a real account.
+// then charged in time order against the plan's pools exactly as the tracker does (included usage first, the old
+// plans' top-up pool, then the dollar balance, with auto top-up refilling it; an account whose balance is only
+// NoClick's credit draws it to zero and no further). A row that would find no money is never recorded, as the gate
+// refuses it. The Free accounts start with the one-time credit every account gets; the others leave it out, as
+// accounts that spent it long before the period they show. Fixed clock; nothing here is a real account.
 import { DAY_MS, dayKey } from '@/screens/usage/derive';
 import type { AutoTopUpState, ChargeRow, ChargesPage, ChargesSource, UsageGroup, UsageSnapshot as PageSnapshot } from '@/screens/usage/types';
 import type { BalanceEntryRow, BalanceRechargeRow, Directory, PlanState, UnitType, UsageEventMetadata, UsageEventRow, UsageSnapshot, UsageType } from './fixtureTypes';
@@ -67,6 +69,8 @@ interface Build {
     sources: Source[];
     fixed: Fixed[];
     deposits: { t: number; usd: number; source?: string }[];
+    /** The one-time credit the account started with, at `since`. */
+    starterUsd?: number;
     autoTopUp: AutoTopUpState | null;
     /** From this moment auto top-up's charges are declined. */
     autoFailsFrom?: number;
@@ -166,6 +170,8 @@ function charge(b: Build) {
     const deposits = [...b.deposits].sort((x, y) => x.t - y.t);
     let balance = 0;
     let hasBalance = false;
+    // Funds added: until then the balance is only NoClick's credit, drawn to zero and no further.
+    let funded = false;
     let windowKey = -1;
     let monthUsed = 0;
     let topupUsed = 0;
@@ -179,7 +185,13 @@ function charge(b: Build) {
         entries.push({ id: `be_${entries.length}`, user_id: b.payer, kind: 'deposit', usd, fee_usd: Math.round(usd * fee * 100) / 100, currency: 'usd', source, created_at: iso(t) });
         balance += usd;
         hasBalance = true;
+        funded = true;
     };
+    if (b.starterUsd) {
+        entries.push({ id: `be_${entries.length}`, user_id: b.payer, kind: 'starter', usd: b.starterUsd, fee_usd: 0, currency: 'usd', source: 'starter_credit', created_at: iso(Date.parse(`${b.since}T00:00:00Z`)) });
+        balance += b.starterUsd;
+        hasBalance = true;
+    }
     const auto = b.autoTopUp;
     const maybeTopUp = (t: number) => {
         if (!auto?.enabled || balance >= auto.thresholdUsd) return;
@@ -229,10 +241,13 @@ function charge(b: Build) {
         const top = Math.min(rest, topupLeft);
         rest -= top;
         if (rest > 1e-9 && !hasBalance && !row.force) continue;
-        monthUsed += inc;
-        dayUsed += inc;
+        // Only credit in the balance: what it can't cover stays in the included share, as an overrun.
+        const paid = !funded && !row.force ? Math.min(rest, Math.max(0, balance)) : rest;
+        monthUsed += inc + rest - paid;
+        dayUsed += inc + rest - paid;
         topupUsed += top;
-        balance -= rest;
+        balance -= paid;
+        rest = paid;
         const { force: _force, ...clean } = row;
         void _force;
         events.push({ ...clean, user_id: b.payer, organization_id: b.org, total_cost: price, fee_usd: legacy ? null : 0, topup_paid: top, balance_paid: rest, cost_usd: row.cost_usd });
@@ -355,21 +370,22 @@ const emptyDirectory = (): Directory => ({ workflows: {}, agents: {}, projects: 
 function freeNew(): UsageSnapshot {
     const you = 'u_ines';
     const wf = { digest: 'wf_digest' };
-    const plan: PlanState = { billing_model: 'free_member', tier: 'free', window_start: '2026-10-01T00:00:00Z', window_end: '2026-11-01T00:00:00Z', included_usd: 5, daily_usd: 1, fee_rate: 0.15, plan_price_usd: 0, topup_usd: 0 };
+    const plan: PlanState = { billing_model: 'free_member', tier: 'free', window_start: '2026-10-01T00:00:00Z', window_end: '2026-11-01T00:00:00Z', included_usd: 0, daily_usd: null, fee_rate: 0.25, plan_price_usd: 0, topup_usd: 0 };
     const b: Build = {
         seed: 11,
         payer: you,
         org: null,
         plan,
-        since: '2026-10-11',
+        since: '2026-10-14',
         sources: [
             ai({}, 9, [0.004, 0.06], [SONNET], { hours: [8, 22] }),
-            ai({ workflow_id: wf.digest, node_id: 'agent' }, 2, [0.01, 0.04], [GPT_MINI], { from: '2026-10-13', hours: [7, 8] }),
-            api({ workflow_id: wf.digest, node_id: 'search' }, 3, [0.004, 0.006], 'exa/search_api', 'Web search', 'requests', { from: '2026-10-13', hours: [7, 8] }),
-            { perDay: 40, cost: [0.012, 0.08], usage_type: 'ai_builder', subtype: 'noclick/builder-1', unit: 'tokens', quantity: MODEL_TOKENS, meta: { workflow_id: wf.digest, label: 'Building the automation' }, from: '2026-10-12', to: '2026-10-12', hours: [19, 22] },
+            ai({ workflow_id: wf.digest, node_id: 'agent' }, 2, [0.01, 0.04], [GPT_MINI], { from: '2026-10-15', hours: [7, 8] }),
+            api({ workflow_id: wf.digest, node_id: 'search' }, 3, [0.004, 0.006], 'exa/search_api', 'Web search', 'requests', { from: '2026-10-15', hours: [7, 8] }),
+            { perDay: 12, cost: [0.012, 0.08], usage_type: 'ai_builder', subtype: 'noclick/builder-1', unit: 'tokens', quantity: MODEL_TOKENS, meta: { workflow_id: wf.digest, label: 'Building the automation' }, from: '2026-10-14', to: '2026-10-14', hours: [19, 22] },
         ],
         fixed: [],
         deposits: [],
+        starterUsd: 2,
         // Off with nothing saved, as the backend reads it for an account in the rollout that never added funds.
         autoTopUp: { ...autoTopUp(5, 25, 250, false), methodLabel: null, hasMethod: false, currency: null },
     };
@@ -463,7 +479,7 @@ function memberBusy(seed = 22, opts: { org?: boolean; named?: boolean } = {}): U
 function runningOut(): UsageSnapshot {
     const you = 'u_marco';
     const wf = { repo: 'wf_repo', inbox: 'wf_triage' };
-    const plan: PlanState = { billing_model: 'free_member', tier: 'free', window_start: '2026-10-01T00:00:00Z', window_end: '2026-11-01T00:00:00Z', included_usd: 5, daily_usd: 1, fee_rate: 0.15, plan_price_usd: 0, topup_usd: 0 };
+    const plan: PlanState = { billing_model: 'free_member', tier: 'free', window_start: '2026-10-01T00:00:00Z', window_end: '2026-11-01T00:00:00Z', included_usd: 0, daily_usd: null, fee_rate: 0.25, plan_price_usd: 0, topup_usd: 0 };
     const repo = { workflow_id: wf.repo, node_id: 'maintainer' };
     const b: Build = {
         seed: 33,
@@ -482,6 +498,7 @@ function runningOut(): UsageSnapshot {
             { t: at('2026-09-28', 10, 5), usd: 10 },
             { t: at('2026-10-09', 21, 40), usd: 22 },
         ],
+        starterUsd: 2,
         autoTopUp: autoTopUp(5, 25, 250, false),
     };
     return snapshot(b, {
@@ -666,8 +683,8 @@ export interface UsageFixture {
 
 export const USAGE_FIXTURES: UsageFixture[] = [
     { slug: 'member', name: 'Member, mid-month', premise: 'Busy: agents, a phone line, an app and a domain. Auto top-up on.', build: memberBusy },
-    { slug: 'free-new', name: 'New on Free', premise: 'Five days in, no funds added. The daily dollar bites.', build: freeNew },
-    { slug: 'running-out', name: 'About to run out', premise: 'Free with $2 left, burning $4 a day. Auto top-up off.', build: runningOut },
+    { slug: 'free-new', name: 'New on Free', premise: 'Three days in, no funds added: what’s left of the $2 credit it started with.', build: freeNew },
+    { slug: 'running-out', name: 'About to run out', premise: 'Free with under a dollar left, burning about $3 a day. Auto top-up off.', build: runningOut },
     { slug: 'debt', name: 'Owes money', premise: 'A declined top-up and a long call left the balance below zero.', build: inDebt },
     { slug: 'workspace', name: 'Workspace of four', premise: 'Owner Pays: four people’s work billed to the owner.', build: workspace },
     { slug: 'team', name: 'A team naming its work', premise: 'Each charge says who it was for, and the workstream an agent named for it.', build: team },
@@ -751,6 +768,9 @@ export function fixturePage(slug: string): { snap: PageSnapshot; firstPage: Char
     const todayStart = Math.floor(NOW_T / DAY_MS) * DAY_MS;
     const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
     const credited = sum(s.balanceEntries.filter((b) => Date.parse(b.created_at) <= NOW_T).map((b) => b.usd));
+    const balanceUsd = credited - sum(s.events.filter((r) => !r.user_resource && Date.parse(r.created_at) <= NOW_T).map((r) => r.balance_paid));
+    // NoClick's credit is spent first: what's left of it is the balance less everything else ever added.
+    const added = sum(s.balanceEntries.filter((b) => Date.parse(b.created_at) <= NOW_T && b.kind !== 'starter' && b.kind !== 'referral').map((b) => b.usd));
     const deposits = s.balanceEntries.filter((b) => b.kind === 'deposit' && Date.parse(b.created_at) >= start && Date.parse(b.created_at) <= NOW_T);
     const snap: PageSnapshot = {
         now: NOW,
@@ -773,7 +793,7 @@ export function fixturePage(slug: string): { snap: PageSnapshot; firstPage: Char
                 plan_price_usd: plan.plan_price_usd,
                 renews_at: plan.plan_price_usd > 0 ? plan.window_end : null,
             },
-            balance: { usd: credited - sum(s.events.filter((r) => !r.user_resource && Date.parse(r.created_at) <= NOW_T).map((r) => r.balance_paid)), has: s.balanceEntries.length > 0 },
+            balance: { usd: balanceUsd, has: s.balanceEntries.length > 0, credit_usd: Math.max(0, balanceUsd - added), funded: s.balanceEntries.some((b) => b.kind !== 'starter' && b.kind !== 'referral') },
             funds: { usd: sum(deposits.map((d) => d.usd)), fee: sum(deposits.map((d) => d.fee_usd)), count: deposits.length },
             autoTopUp: s.autoTopUp,
             recurring: s.recurring.map((r) => ({ ...r })),

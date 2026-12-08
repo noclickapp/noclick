@@ -28,8 +28,8 @@ const billed = (account: BilledAccount, title: string): UsageScene => ({ id: `ac
 
 export const SCENES: readonly UsageScene[] = [
     billed('member', 'Member, mid-month: agents, a phone line, a site and a domain, auto top-up on'),
-    billed('free-new', 'New on Free, five days in: the daily dollar bites'),
-    billed('running-out', 'About to run out: $2 left at $4 a day'),
+    billed('free-new', 'New on Free, three days in: what’s left of its $2 credit'),
+    billed('running-out', 'About to run out: under a dollar left at about $3 a day'),
     billed('debt', 'Owes money: a declined top-up and a long call'),
     billed('workspace', 'A workspace of four, its owner paying'),
     billed('team', 'A team naming its work: each charge for whom, and in which workstream'),

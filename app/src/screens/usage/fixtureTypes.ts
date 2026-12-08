@@ -112,7 +112,8 @@ export interface UsageEventRow {
 export interface BalanceEntryRow {
     id: string;
     user_id: string;
-    kind: 'deposit' | 'refund' | 'refund_failed' | 'dispute' | 'dispute_won' | 'migration' | 'grant' | 'adjustment';
+    /** `starter` and `referral` are NoClick's credit: spent first, never funds added. */
+    kind: 'deposit' | 'refund' | 'refund_failed' | 'dispute' | 'dispute_won' | 'migration' | 'grant' | 'adjustment' | 'starter' | 'referral';
     /** Signed dollars credited. */
     usd: number;
     /** The plan's fee on that payment, paid with it and never credited (20261010120000_at_cost_fee_on_funds.sql). */

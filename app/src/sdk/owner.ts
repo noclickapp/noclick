@@ -52,8 +52,9 @@ export interface AccountView {
     email?: string | null;
     plan: { tier: string };
     /** `remaining_usd` null = unknown (or `unlimited`), never 0. `funds_usd` is the part of it the account added (not
-     *  its plan's included usage): what a purchase, or an agent on a costly model on NoClick's key, needs. */
-    balance: { remaining_usd: number | null; funds_usd?: number | null; purchase_floor_usd?: number; resets_at: string | null; unlimited?: boolean };
+     *  its plan's included usage): what a purchase, or an agent on a costly model on NoClick's key, needs.
+     *  `credit_usd` is the part that's NoClick's credit (the one every account starts with, friends' rewards). */
+    balance: { remaining_usd: number | null; funds_usd?: number | null; credit_usd?: number | null; purchase_floor_usd?: number; resets_at: string | null; unlimited?: boolean };
     month: { period_start: string; resets_at: string; spent_usd: number };
     /** The owner's view only: the account's monthly spending cap (`cap_usd` null while none is set; where one is, what
      *  its billing period spent and whether it's `reached`) and who set it last. Null when it can't be read now. */

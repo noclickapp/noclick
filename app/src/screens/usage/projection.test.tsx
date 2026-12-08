@@ -55,8 +55,9 @@ describe('where the money runs out at this pace', () => {
     });
 
     it('says work stops to a key whose account never added funds, which nothing could refill', () => {
+        // Its balance is the credit every account starts with: nothing a key isn't told could refill it.
         const view = deriveView(asKey('free-new'));
-        expect(view.hasBalance).toBe(false);
+        expect([view.hasBalance, view.credit > 0, view.credit]).toEqual([true, true, view.balance]);
         expect(view.refillUnknown).toBe(false);
     });
 });

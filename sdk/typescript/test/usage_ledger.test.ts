@@ -56,14 +56,14 @@ test("the money behind it, or null", async () => {
     "GET",
     "/v1/usage/billing",
     json({ object: "usage_billing", billing: {
-      plan: { tier: "member", included_usd: 10 }, balance: { usd: -2.5, has: true }, funds: { usd: 20, fee: 1, count: 1 },
+      plan: { tier: "member", included_usd: 10 }, balance: { usd: -2.5, has: true, credit_usd: 0 }, funds: { usd: 20, fee: 1, count: 1 },
       recurring: [{ id: "r1", label: "+1 415 555 0132" }], domains: [],
     } }),
     json({ object: "usage_billing", billing: null }),
   );
   const money = await nc.Usage.billing();
   assert.ok(money);
-  assert.deepEqual([money.balanceUsd, money.fundsUsd, money.feesUsd, money.plan.included_usd], [-2.5, 20, 1, 10]);
+  assert.deepEqual([money.balanceUsd, money.creditUsd, money.fundsUsd, money.feesUsd, money.plan.included_usd], [-2.5, 0, 20, 1, 10]);
   assert.deepEqual([money.recurring[0].id, money.autoTopUp], ["r1", null]);
   assert.equal(await nc.Usage.billing(), null);
 });
@@ -98,12 +98,13 @@ test("Usage.credits() reads the meter's pool, a team workspace's by its id", asy
   const body = {
     object: "credit_usage", used: 1.5, limit: 4, period: "day", monthly_used: 3, monthly_cap: 20, topup_credits: 0,
     effective_tier: "free", is_org_credits: true, organization_id: "org_1", pool_user_id: "user_owner", balance_usd: 2.5,
+    credit_usd: 2,
   };
   const route = api.on("GET", "/v1/usage/credits", json(body), json(body));
   const meter = await nc.Usage.credits({ organizationId: "org_1" });
   assert.equal(route.last.query.get("organization_id"), "org_1");
-  assert.deepEqual([meter.used, meter.limit, meter.period, meter.balanceUsd, meter.poolUserId, meter.isOrgCredits],
-    [1.5, 4, "day", 2.5, "user_owner", true]);
+  assert.deepEqual([meter.used, meter.limit, meter.period, meter.balanceUsd, meter.creditUsd, meter.poolUserId, meter.isOrgCredits],
+    [1.5, 4, "day", 2.5, 2, "user_owner", true]);
   await nc.Usage.credits();
   assert.equal(route.last.query.get("organization_id"), null);
 });

@@ -8,7 +8,7 @@ import { BUTTON_GHOST, BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/ui/buttons';
 import { ROWS } from '@/ui/primitives';
 import { ShellDialog } from '@/ui/ShellDialog';
 import { cn } from '@/ui/utils';
-import { ZONE_LABEL, dayKey, dayLabel, money, planName, timeLabel, type UsageView } from './derive';
+import { ZONE_LABEL, balanceNote, dayKey, dayLabel, money, planName, timeLabel, type UsageView } from './derive';
 import type { ChargeRun } from './types';
 
 /** NoClick's own site, as the console the page is drawn in names it (a page outside one links to noclick.com). */
@@ -24,7 +24,7 @@ export function BalanceOnNoClick({ view }: { view: UsageView }) {
     const figure = old ? money(view.left) : view.hasBalance ? money(Math.abs(view.balance)) : '$0';
     const tier = view.snap.billing?.plan.tier ?? 'free';
     const title = old ? `${planName(tier)} credits left` : owed ? 'Owed' : 'Balance';
-    const note = old ? null : owed ? 'Repaid from the next funds you add' : view.hasBalance ? null : 'No funds yet';
+    const note = balanceNote(view);
     return (
         <div className="min-w-0">
             <p className="text-[13px] font-medium text-muted-foreground">{title}</p>

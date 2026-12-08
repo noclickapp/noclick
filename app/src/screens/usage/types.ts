@@ -208,8 +208,10 @@ export interface AutoTopUpState {
 /** The money behind the page, where the deployment bills. */
 export interface UsageBilling {
     plan: PlanState;
-    /** What was added less what it paid for; below zero is owed. `has` once funds were ever added. */
-    balance: { usd: number; has: boolean };
+    /** What was added less what it paid for; below zero is owed. `has` once anything was ever added to it: funds, or
+     *  credit NoClick gave. `credit_usd`: how much of it is that credit (spent first; never counted as funds added).
+     *  `funded`: whether funds were ever added (auto top-up needs them first); absent from a deployment that doesn't say. */
+    balance: { usd: number; has: boolean; credit_usd?: number; funded?: boolean };
     funds: { usd: number; fee: number; count: number };
     /** What friends who joined through the account's link added this period, each by the friend's first name (null
      *  without one); money in that no one paid, so never counted as funds added. */

@@ -57,7 +57,7 @@ export const SCENES: readonly SettingsScene[] = [
     { id: 'skills-editor', title: 'One open in the editor', group: 'Skills', world: { ...MEMBER, skills: 'some' }, section: 'skills', steps: [{ click: '[role="button"][tabindex="0"]' }] },
 
     { id: 'billing', title: 'The plan, the balance, and a cap with what’s spent', group: 'Plan and billing', world: MEMBER, section: 'billing' },
-    { id: 'billing-no-cap', title: 'New on Free: no cap yet', group: 'Plan and billing', world: { tier: 'free', balanceUsd: 0, capUsd: null, spentUsd: 3.21 }, section: 'billing' },
+    { id: 'billing-no-cap', title: 'New on Free: its $2 credit, no cap yet', group: 'Plan and billing', world: { tier: 'free', balanceUsd: 2, creditUsd: 2, capUsd: null, spentUsd: 0 }, section: 'billing' },
     { id: 'billing-cap-reached', title: 'At the cap', group: 'Plan and billing', world: { tier: 'member', balanceUsd: 0, capUsd: 20, spentUsd: 20.37 }, section: 'billing' },
     { id: 'billing-change-cap', title: 'Changing the cap', group: 'Plan and billing', world: MEMBER, section: 'billing', steps: [{ button: 'Change' }] },
 

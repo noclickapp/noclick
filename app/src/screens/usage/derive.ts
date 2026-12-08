@@ -395,6 +395,8 @@ export interface UsageView {
     billed: boolean;
     balance: number;
     hasBalance: boolean;
+    /** Of the balance, the credit NoClick gave (the one every account starts with, friends' rewards): spent first. */
+    credit: number;
     fundsAdded: { usd: number; fee: number; count: number };
     included: { used: number; total: number | null; dailyUsed: number | null; daily: number | null };
     runway: Runway;
@@ -659,11 +661,13 @@ export function deriveView(snap: UsageSnapshot): UsageView {
         billed: !!billing,
         balance,
         hasBalance,
+        credit: Math.max(0, Math.min(billing?.balance.credit_usd ?? 0, balance)),
         fundsAdded: billing?.funds ?? { usd: 0, fee: 0, count: 0 },
         included,
         runway,
-        // Auto top-up needs funds added first, so without a balance nothing could refill it.
-        refillUnknown: !!billing && hasBalance && billing.autoTopUp === undefined,
+        // Auto top-up needs funds added first, so with none ever added (a balance of NoClick's credit alone) nothing
+        // could refill it.
+        refillUnknown: !!billing && hasBalance && billing.balance.funded !== false && billing.autoTopUp === undefined,
         upcoming,
         chargeCount: sum(cur.map((r) => r.n)),
         includedLeft: round(includedLeft),
@@ -682,6 +686,16 @@ export function inSentence(label: string): string {
 
 export function planName(tier: string): string {
     return tier.charAt(0).toUpperCase() + tier.slice(1);
+}
+
+/** What the balance box says under its figure: that it's owed, that nothing was ever added, or that it is (or holds)
+ *  NoClick's credit, the one every account starts with, never funds the account added. */
+export function balanceNote(view: UsageView): string | null {
+    if (view.onOldPlan) return null;
+    if (view.balance < 0) return 'Repaid from the next funds you add';
+    if (!view.hasBalance) return 'No funds yet';
+    if (view.credit < 0.005) return null;
+    return view.credit >= view.balance - 0.005 ? 'Credit from NoClick, given once' : `Includes ${money(view.credit)} of credit from NoClick`;
 }
 
 /** Walk forward a day at a time at this pace: included usage first (Free's day, then the window), then the balance,
@@ -729,7 +743,7 @@ function simulate(
         let stop = false;
         if (need > 1e-9) {
             if (!s.hasBalance) {
-                // Free's daily dollar stops work for the day; the window's included usage running out stops it for good.
+                // A daily allowance stops work for the day; the window's included usage running out stops it for good.
                 stop = monthLeft <= 1e-9 && topupLeft <= 1e-9;
             } else {
                 balance -= need;

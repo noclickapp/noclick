@@ -18,8 +18,9 @@ export interface SettingsApiWorld {
     /** The email alerts: some of them off (as they are unless the read never answers). */
     prefs?: 'some-off' | 'waiting';
     tier: 'free' | 'member';
-    /** The balance as the account reads it. */
+    /** The balance as the account reads it, and how much of it is NoClick's credit (a new account's $2). */
     balanceUsd: number;
+    creditUsd?: number;
     /** The account's monthly spending cap in whole dollars; null where none is set. */
     capUsd: number | null;
     /** What the cap's period has spent. */
@@ -105,7 +106,7 @@ export function settingsAnswers(world: SettingsApiWorld, actsAs: ActsAs = 'owner
         object: 'account',
         id: ACCOUNT_ID,
         plan: { tier: world.tier },
-        balance: { remaining_usd: world.balanceUsd, funds_usd: Math.max(world.balanceUsd, 0), resets_at: PERIOD.resets_at },
+        balance: { remaining_usd: world.balanceUsd, funds_usd: Math.max(world.balanceUsd - (world.creditUsd ?? 0), 0), credit_usd: world.creditUsd ?? 0, resets_at: PERIOD.resets_at },
         month: { ...PERIOD, spent_usd: world.spentUsd },
         ...(actsAs === 'owner' ? { email: OWNER_EMAIL, spend_cap: capView() } : {}),
     });

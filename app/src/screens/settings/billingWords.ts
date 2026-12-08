@@ -18,10 +18,12 @@ export function capStateOf(cap: AccountCap | null, month: AccountView['month']):
     };
 }
 
-/** What's left to spend: the balance as the account reads it, and the part of it that was added. */
+/** What's left to spend: the balance as the account reads it, and the parts of it that were added and that are
+ *  NoClick's credit (the one every account starts with). */
 export function balanceLine(balance: AccountView['balance']): string {
     if (balance.unlimited) return 'No limit on this account.';
     if (balance.remaining_usd === null) return 'Not known right now.';
     const added = balance.funds_usd ? ` · ${money(balance.funds_usd)} of it added` : '';
-    return `${money(balance.remaining_usd)} left${added}`;
+    const credit = balance.credit_usd ? ` · ${money(balance.credit_usd)} of it credit from NoClick` : '';
+    return `${money(balance.remaining_usd)} left${added}${credit}`;
 }

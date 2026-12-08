@@ -246,12 +246,15 @@ class UsageCharges:
 @dataclass(frozen=True)
 class UsageBilling:
     """The money behind the ledger, as the credit gate reads it: the ``plan`` with its window and pools (included
-    usage, Free's daily share, an older plan's top-up), the balance (below zero is owed), funds added this period and
-    the plan's fee on them, and what's scheduled (``recurring``: a number's month, a connection's hours; ``domains``
-    that renew soon). ``auto_top_up`` is the signed-in owner's alone, as friends' credit (in ``raw``) is."""
+    usage, an older plan's top-up), the balance (below zero is owed) and how much of it is NoClick's credit
+    (``credit_usd``: the one-time credit every account starts with, a friend's reward; spent first, never funds
+    added), funds added this period and the plan's fee on them, and what's scheduled (``recurring``: a number's month,
+    a connection's hours; ``domains`` that renew soon). ``auto_top_up`` is the signed-in owner's alone, as friends'
+    credit (in ``raw``) is."""
 
     plan: Dict[str, Any]
     balance_usd: float
+    credit_usd: float
     funds_usd: float
     fees_usd: float
     recurring: List[Dict[str, Any]]
@@ -276,8 +279,9 @@ class BillingDetails:
 class UsageCredits:
     """The pool a workspace's work draws on, as NoClick's balance meter reads it, in credits: the included usage
     ``used`` against ``limit`` in the ``period`` (``day`` where the plan counts by day, else ``month``), the month's
-    ``monthly_used`` against ``monthly_cap``, and the dollar balance drawn after it. ``pool_user_id`` is whose pool it
-    is; ``is_org_credits`` when that's the owner of a team workspace you're in, not you."""
+    ``monthly_used`` against ``monthly_cap``, and the dollar balance drawn after it, ``credit_usd`` of it NoClick's
+    credit. ``pool_user_id`` is whose pool it is; ``is_org_credits`` when that's the owner of a team workspace you're
+    in, not you."""
 
     used: float
     limit: Optional[float]
@@ -285,6 +289,7 @@ class UsageCredits:
     monthly_used: Optional[float]
     monthly_cap: Optional[float]
     balance_usd: Optional[float]
+    credit_usd: Optional[float]
     tier: Optional[str]
     pool_user_id: str
     is_org_credits: bool
@@ -528,6 +533,7 @@ class Usage:
         return UsageBilling(
             plan=billing.get("plan") or {},
             balance_usd=float(num(billing.get("balance") or {}, "usd")),
+            credit_usd=float((billing.get("balance") or {}).get("credit_usd") or 0),
             funds_usd=float(num(funds, "usd")),
             fees_usd=float(num(funds, "fee")),
             recurring=list(billing.get("recurring") or []),
@@ -593,7 +599,8 @@ class Usage:
         return UsageCredits(
             used=float(num(raw, "used")), limit=raw.get("limit"), period=raw.get("period") or "month",
             monthly_used=raw.get("monthly_used"), monthly_cap=raw.get("monthly_cap"),
-            balance_usd=raw.get("balance_usd"), tier=raw.get("effective_tier"), pool_user_id=raw["pool_user_id"],
+            balance_usd=raw.get("balance_usd"), credit_usd=raw.get("credit_usd"), tier=raw.get("effective_tier"),
+            pool_user_id=raw["pool_user_id"],
             is_org_credits=raw.get("is_org_credits") is True, raw=raw,
         )
 

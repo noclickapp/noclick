@@ -60,12 +60,13 @@ def test_charges_are_narrowed_and_paged(api, client):
 
 def test_the_money_behind_it_or_none(api, client):
     route = api.get("/v1/usage/billing").respond(json={"object": "usage_billing", "billing": {
-        "plan": {"tier": "member", "included_usd": 10}, "balance": {"usd": -2.5, "has": True},
+        "plan": {"tier": "member", "included_usd": 10}, "balance": {"usd": -2.5, "has": True, "credit_usd": 0},
         "funds": {"usd": 20, "fee": 1, "count": 1}, "recurring": [{"id": "r1", "label": "+1 415 555 0132"}],
         "domains": [],
     }})
     money = nc.Usage.billing()
-    assert (money.balance_usd, money.funds_usd, money.fees_usd, money.plan["included_usd"]) == (-2.5, 20, 1, 10)
+    assert (money.balance_usd, money.credit_usd, money.funds_usd, money.fees_usd, money.plan["included_usd"]) == (
+        -2.5, 0, 20, 1, 10)
     assert money.recurring[0]["id"] == "r1" and money.auto_top_up is None
     route.respond(json={"object": "usage_billing", "billing": None})
     assert nc.Usage.billing() is None
@@ -93,11 +94,11 @@ def test_credits_read_the_meters_pool_a_team_workspaces_by_its_id(api, client):
     route = api.get("/v1/usage/credits").respond(json={
         "object": "credit_usage", "used": 1.5, "limit": 4, "period": "day", "monthly_used": 3, "monthly_cap": 20,
         "topup_credits": 0, "effective_tier": "free", "is_org_credits": True, "organization_id": "org_1",
-        "pool_user_id": "user_owner", "balance_usd": 2.5})
+        "pool_user_id": "user_owner", "balance_usd": 2.5, "credit_usd": 2})
     meter = nc.Usage.credits(organization_id="org_1")
     assert route.calls.last.request.url.params["organization_id"] == "org_1"
     assert isinstance(meter, nc.UsageCredits)
-    assert (meter.used, meter.limit, meter.period, meter.balance_usd, meter.pool_user_id, meter.is_org_credits) == (
-        1.5, 4, "day", 2.5, "user_owner", True)
+    assert (meter.used, meter.limit, meter.period, meter.balance_usd, meter.credit_usd, meter.pool_user_id,
+            meter.is_org_credits) == (1.5, 4, "day", 2.5, 2, "user_owner", True)
     nc.Usage.credits()
     assert "organization_id" not in route.calls.last.request.url.params
