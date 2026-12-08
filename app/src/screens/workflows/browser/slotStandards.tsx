@@ -7,7 +7,8 @@ import { BUTTON_GHOST, BUTTON_PRIMARY } from '@/ui/buttons';
 import { FIELD, FIELD_LABEL } from '@/ui/fields';
 import { workflowRoute } from '../routes';
 import { useWorkflowsHost } from './context';
-import { browserWrites, failureOf } from './workflowBrowserStore';
+import { browserWrites } from './workflowBrowserStore';
+import { failureOf } from './browserModel';
 
 /** An open workflow, as the page hands it to whatever draws it. */
 export interface WorkflowCanvasProps {

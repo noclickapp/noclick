@@ -14,9 +14,11 @@ import { useDraggable } from '@dnd-kit/core';
 import { CarbonGradient } from '@/ui/CarbonGradient';
 import { WorkflowGraphPreview } from '@/ui/WorkflowGraphPreview';
 import {
+    formatWorkflowLeadingPill,
+    formatWorkflowMetaTooltip,
     workflowIconTypes,
     isWorkflowIconType,
-} from '@/screens/workflows/browser/workflowBrowserStore';
+} from '@/screens/workflows/browser/browserModel';
 import { cn } from '@/ui/utils';
 import { useDroppableFolder } from '@/screens/workflows/browser/useDroppableFolder';
 import { NodeIconStack } from '@/ui/NodeIconStack';
@@ -32,29 +34,6 @@ type FolderInfo = FolderInfoLocal;
 
 // The card pill's and list rows' time, as every "+" list says it.
 export { relativeShort };
-
-// Leading text for the workflow pill — owner name when shared, otherwise
-// the node count. Owner is load-bearing context so it takes priority on
-// shared cards; node count lands in the time pill's tooltip in that case.
-export function formatWorkflowLeadingPill(w: WorkflowApp): string {
-    if (w.is_owner === false && w.owner_name) return w.owner_name;
-    if (typeof w.node_count !== 'number') return 'Automation';
-    return `${w.node_count} ${w.node_count === 1 ? 'node' : 'nodes'}`;
-}
-
-export function formatWorkflowMetaTooltip(w: WorkflowApp): string {
-    const lines: string[] = [];
-    if (typeof w.node_count === 'number') {
-        lines.push(`${w.node_count} ${w.node_count === 1 ? 'node' : 'nodes'}`);
-    }
-    if (w.updated_at)
-        lines.push(`Edited ${new Date(w.updated_at).toLocaleString()}`);
-    if (w.created_at)
-        lines.push(`Created ${new Date(w.created_at).toLocaleString()}`);
-    if (w.is_owner === false && w.owner_name)
-        lines.push(`Owner: ${w.owner_name}`);
-    return lines.join('\n');
-}
 
 export const WorkflowCardSkeleton = () => (
     <Card className="bg-card shadow-sm dark:shadow-none dark:bg-card/50 backdrop-blur-sm border-border/70 dark:border-border/50 animate-pulse h-[17.5rem] overflow-hidden">

@@ -5,12 +5,11 @@
 // listing's `preview`), each call naming the workspace the page shows.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { TrashView, daysRemaining } from './TrashView';
+import { TrashView } from './TrashView';
+import { daysRemaining, folderTreeOf, mapWorkflowApp } from './browserModel';
 import {
     __resetBrowserStoreForTests,
     browserWrites,
-    folderTreeOf,
-    mapWorkflowApp,
     fetchWorkflows,
     browserStore,
     fetchSharedResources,

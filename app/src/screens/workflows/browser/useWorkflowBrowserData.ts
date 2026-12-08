@@ -35,14 +35,16 @@ import {
     selectAllFolders,
     selectAllWorkflowsLoaded,
     selectFolderPath,
-    findFolderInTree,
     sweepLegacyCache,
+    type ScopeSlice,
+} from '@/screens/workflows/browser/workflowBrowserStore';
+import {
+    findFolderInTree,
     type TreeNode,
     type WorkflowApp,
     type FolderInfoLocal,
-    type ScopeSlice,
     type SharedResources,
-} from '@/screens/workflows/browser/workflowBrowserStore';
+} from '@/screens/workflows/browser/browserModel';
 
 // Re-export types + shared pure utils consumers/tests import from this module.
 export type { TreeNode, WorkflowApp, FolderInfoLocal };
@@ -52,7 +54,7 @@ export {
     mapWorkflowApp,
     mapSharedWorkflowResource,
     mapSharedFolderResource,
-} from '@/screens/workflows/browser/workflowBrowserStore';
+} from '@/screens/workflows/browser/browserModel';
 
 // Stable empty slice for the first render before the effect ensures the scope.
 const EMPTY_SLICE = Object.freeze({

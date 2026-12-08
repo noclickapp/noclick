@@ -5,7 +5,7 @@
 // starts or ends, so the counts are read again.
 import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import type { RunReads } from './reads';
-import type { ExecutionCounts, LogsFilters, WorkflowExecutionLog } from './RunLog';
+import type { ExecutionCounts, LogsFilters, WorkflowExecutionLog } from './runQuery';
 
 const NO_COUNTS: ExecutionCounts = {
     total: 0,

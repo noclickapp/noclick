@@ -8,7 +8,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { setNodeIconData } from '@/lib/nodeIconRegistry';
 import type { SerializedNodeMeta } from '@/lib/nodeCatalogTypes';
 import { WorkflowCard } from './WorkflowBrowserCards';
-import { mapWorkflowApp } from './workflowBrowserStore';
+import { mapWorkflowApp } from './browserModel';
 import { listed } from './fakeBrowserClient';
 
 afterEach(cleanup);

@@ -9,8 +9,8 @@ import type { MediaRef, Scenario } from '../../testRun/scenarios';
 import type { ReplayRow } from '../../testRun/useReplay';
 import { toReplayRows, type LiveRow } from '../../testRun/liveRows';
 import type { ReplayToolCall } from './toolCalls';
-import type { ErrorAction } from '../ErrorActionButton';
-import { formatDuration } from '../RunLog';
+import type { ErrorAction } from '../errorAction';
+import { formatDuration } from '../duration';
 import { isTriggerSourceLite } from '@/lib/nodeIconRegistry';
 
 /** One node's result, as the popup receives it (NodeRunResult minus the icon

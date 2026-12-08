@@ -2,7 +2,8 @@ import { Node } from '@xyflow/react';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { useSlot } from '@/slots';
 import { RUN_FIXES } from '../slots';
-import { ErrorActionButton, type ErrorAction } from './ErrorActionButton';
+import { ErrorActionButton } from './ErrorActionButton';
+import type { ErrorAction } from './errorAction';
 import { parseExecutionError } from './pydanticErrorParser';
 
 interface NodeExecutionErrorBannerProps {

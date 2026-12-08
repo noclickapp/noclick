@@ -12,7 +12,8 @@ import { MENU_SURFACE } from '@/ui/menus';
 import { cn } from '@/ui/utils';
 import { RUN_READS, RUN_RESULTS } from '../slots';
 import { RunHistoryPill } from './RunHistoryPill';
-import { WorkflowExecutionLogs, type WorkflowExecutionLog } from './RunLog';
+import { WorkflowExecutionLogs } from './RunLog';
+import type { WorkflowExecutionLog } from './runQuery';
 import { useWorkflowRuns } from './useRun';
 import { useRunLog } from './useRunLog';
 

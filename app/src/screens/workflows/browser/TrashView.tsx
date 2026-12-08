@@ -5,16 +5,9 @@ import { ChevronRight, PanelLeft, RotateCcw, Trash2 } from 'lucide-react';
 import { PhoneBarBack, useInPhoneShell } from '@/ui/phoneBar';
 import { cn } from '@/ui/utils';
 import { DeleteConfirmPopup } from '@/ui/DeleteConfirmPopup';
-import { browserWrites, clearRemovalTombstone, failureOf, type TrashedWorkflow } from '@/screens/workflows/browser/workflowBrowserStore';
+import { browserWrites, clearRemovalTombstone } from '@/screens/workflows/browser/workflowBrowserStore';
+import { daysRemaining, failureOf, type TrashedWorkflow } from '@/screens/workflows/browser/browserModel';
 import { PAGE_TITLE } from '@/ui/titles';
-
-const DAY_MS = 86_400_000;
-
-/** Whole days until it's deleted for good, as the app has always counted them: from when it was deleted. */
-export function daysRemaining(workflow: TrashedWorkflow, now = Date.now()): number {
-    const total = Math.round((Date.parse(workflow.purge_after) - Date.parse(workflow.deleted_at)) / DAY_MS);
-    return Math.max(0, total - Math.floor((now - Date.parse(workflow.deleted_at)) / DAY_MS));
-}
 
 interface TrashViewProps {
     isMobile: boolean;

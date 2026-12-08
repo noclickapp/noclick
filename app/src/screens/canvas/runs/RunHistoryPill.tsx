@@ -3,10 +3,8 @@
 import { History } from 'lucide-react';
 import { useTimeAgo } from '@/lib/useTimeAgo';
 import { cn } from '@/ui/utils';
-import {
-    STATUS_META,
-    type WorkflowExecutionLog,
-} from './RunLog';
+import { STATUS_META } from './RunLog';
+import type { WorkflowExecutionLog } from './runQuery';
 
 interface RunHistoryPillProps {
     /** The workflow's runs, newest first: the run log's. */

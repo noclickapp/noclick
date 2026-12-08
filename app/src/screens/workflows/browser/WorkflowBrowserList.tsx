@@ -24,14 +24,12 @@ import type {
 } from '@/screens/workflows/browser/useWorkflowBrowserData';
 import { NodeIconStack } from '@/ui/NodeIconStack';
 import {
-    workflowIconTypes,
-    isWorkflowIconType,
-} from '@/screens/workflows/browser/workflowBrowserStore';
-import {
-    relativeShort,
     formatWorkflowLeadingPill,
     formatWorkflowMetaTooltip,
-} from '@/screens/workflows/browser/WorkflowBrowserCards';
+    workflowIconTypes,
+    isWorkflowIconType,
+} from '@/screens/workflows/browser/browserModel';
+import { relativeShort } from '@/screens/workflows/browser/WorkflowBrowserCards';
 import { useAutomationBudget } from '@/screens/workflows/browser/automationBudget';
 
 type FolderInfo = FolderInfoLocal;

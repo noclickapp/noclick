@@ -29,8 +29,8 @@ import {
     snapshotScope,
     restoreSnapshot,
     __resetBrowserStoreForTests,
-    type WorkflowApp,
 } from './workflowBrowserStore';
+import type { WorkflowApp } from './browserModel';
 import { installFakeBrowserClient, listed, listing, settle as flush } from './fakeBrowserClient';
 
 // This browser's storage, in memory (IndexedDB clones what it keeps).

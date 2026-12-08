@@ -21,8 +21,8 @@ import { ErrorActionButton } from './ErrorActionButton';
 import { OUTPUT_SECRET, RUNS, runsFetch, stepsOf, type RunsFetchOptions } from './fixtures';
 import { NodeExecutionErrorBanner } from './NodeExecutionErrorBanner';
 import { OutputPanel } from './OutputPanel';
-import { WorkflowExecutionLogs, type LogsFilters, type WorkflowExecutionLog } from './RunLog';
-import { logOfRun } from './standards';
+import { WorkflowExecutionLogs } from './RunLog';
+import { logOfRun, type LogsFilters, type WorkflowExecutionLog } from './runQuery';
 import { useRunLog } from './useRunLog';
 import { useWorkflowRuns } from './useRun';
 

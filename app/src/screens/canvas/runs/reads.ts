@@ -6,8 +6,8 @@
 // whole (`canvas.runs.results`).
 import type { ComponentType, ReactNode } from 'react';
 import type { JsonObject } from '../form/referenceTypes';
-import type { ErrorAction } from './ErrorActionButton';
-import type { ExecutionCounts, LogsFilters, WorkflowExecutionLog } from './RunLog';
+import type { ErrorAction } from './errorAction';
+import type { ExecutionCounts, RunLogQuery, WorkflowExecutionLog } from './runQuery';
 import type { SuggestedRef } from './SuggestedRefsTab';
 
 /** What the run log can be narrowed by, where the reads answer it. A narrowing the reads can't answer isn't offered:
@@ -23,13 +23,6 @@ export interface RunLogNarrows {
 
 /** Every narrowing: what the log offers when nothing says otherwise. */
 export const NARROWS_EVERYTHING: RunLogNarrows = { waiting: true, source: true, search: true };
-
-/** A page of the run log: `cursor` is the last page's `next` (null for the first), whatever the reads made it. */
-export interface RunLogQuery {
-    limit: number;
-    filters: LogsFilters;
-    cursor: unknown | null;
-}
 
 export interface RunLogPage {
     logs: WorkflowExecutionLog[];

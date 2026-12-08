@@ -20,50 +20,16 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/ui/utils';
+import { formatDuration } from './duration';
 import { NARROWS_EVERYTHING, type RunLogNarrows } from './reads';
-
-export type ExecutionStatus = 'running' | 'waiting' | 'success' | 'error';
-
-// What started a run: by hand in the app, a schedule, a webhook, an email, a form, code (the API), or an event of an
-// app NoClick doesn't name more closely (`event`: a run the API lists as started by a trigger). The list narrows by
-// each but `event`.
-export type ExecutionTrigger =
-    | 'manual'
-    | 'cron'
-    | 'webhook'
-    | 'email'
-    | 'form'
-    | 'run'
-    | 'event';
-
-export const DEFAULT_TRIGGER: ExecutionTrigger = 'manual';
-
-// One run, as a row of the log.
-export interface WorkflowExecutionLog {
-    id: string; // the run's id
-    timestamp: Date; // when it started
-    status: ExecutionStatus;
-    message: string;
-    duration?: number; // from its start to its end, in ms
-    nodesExecuted?: number;
-    trigger?: ExecutionTrigger; // DEFAULT_TRIGGER where it isn't known
-}
-
-// Counts by status and by how runs started across ALL of a workflow's runs, read from the server, so each chip shows
-// the true total rather than the loaded slice.
-export interface ExecutionCounts {
-    total: number;
-    byStatus: Record<ExecutionStatus, number>;
-    byTrigger: Partial<Record<ExecutionTrigger, number>>;
-}
-
-// Active filter state. The parent re-fetches page 1 whenever any field changes
-// (debounced 250ms for `query` so we don't hit the server per keystroke).
-export interface LogsFilters {
-    status: ExecutionStatus | 'all';
-    trigger: ExecutionTrigger | 'all';
-    query: string;
-}
+import {
+    DEFAULT_TRIGGER,
+    type ExecutionCounts,
+    type ExecutionStatus,
+    type ExecutionTrigger,
+    type LogsFilters,
+    type WorkflowExecutionLog,
+} from './runQuery';
 
 interface WorkflowExecutionLogsProps {
     logs: WorkflowExecutionLog[];
@@ -244,20 +210,6 @@ export const TriggerBadge = ({
             {m.label}
         </span>
     );
-};
-
-export const formatDuration = (duration?: number): string => {
-    if (!duration) return '--';
-
-    if (duration < 1000) {
-        return `${duration}ms`;
-    } else if (duration < 60000) {
-        return `${(duration / 1000).toFixed(1)}s`;
-    } else {
-        const minutes = Math.floor(duration / 60000);
-        const seconds = Math.floor((duration % 60000) / 1000);
-        return `${minutes}m ${seconds}s`;
-    }
 };
 
 const formatDateTime = (timestamp: Date): string => {

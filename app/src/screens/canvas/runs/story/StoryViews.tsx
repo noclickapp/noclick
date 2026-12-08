@@ -32,7 +32,8 @@ import { getNodeIconMeta } from '@/lib/nodeIconRegistry';
 import { InboundMessage, OutboundMessage, isEmailShaped } from '../../testRun/native';
 import { resolveAppTheme } from '../../testRun/appThemes';
 import type { Mark } from '../../testRun/variants';
-import { ErrorActionButton, type ErrorAction } from '../ErrorActionButton';
+import { ErrorActionButton } from '../ErrorActionButton';
+import type { ErrorAction } from '../errorAction';
 import { IODataDisplay } from '../IODataDisplay';
 import {
     deriveNodeDetail,

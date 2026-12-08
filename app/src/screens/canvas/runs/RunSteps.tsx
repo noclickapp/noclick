@@ -17,7 +17,7 @@ import { ShellDialog } from '@/ui/ShellDialog';
 import { cn } from '@/ui/utils';
 import { IODataDisplay } from './IODataDisplay';
 import type { RunResultsProps } from './reads';
-import { formatDuration } from './RunLog';
+import { formatDuration } from './duration';
 
 const STEP_STATUS: Record<string, { label: string; Icon: LucideIcon; tone: string; spin?: boolean }> = {
     succeeded: { label: 'Succeeded', Icon: CheckCircle, tone: 'text-emerald-600 dark:text-emerald-400' },

@@ -23,58 +23,25 @@
 
 import { proxy, ref, snapshot } from 'valtio';
 import { type NoClick, Workflow } from 'noclick';
-import { resolveAgentModelKind } from '@/lib/harnessBrand';
 import { valtioCache } from '@/lib/indexeddb';
 import { keepFor, readKept } from '@/lib/kept';
-import { buildGraphPreview, type GraphPreview } from '@/lib/graphPreview';
-
-// ─── Public types (re-exported by useWorkflowBrowserData for consumers) ─────────
-
-export interface TreeNode {
-    id: string;
-    name: string;
-    type: 'folder' | 'workflow';
-    children?: TreeNode[];
-    folder_id?: string | null;
-    parent_folder_id?: string | null;
-    path?: string;
-    workflow_count?: number;
-    is_owner?: boolean;
-    depth?: number;
-    description?: string;
-    updated_at?: string;
-    isLoading?: boolean;
-    isExpanded?: boolean;
-}
-
-export interface WorkflowApp {
-    id: string;
-    name: string;
-    description: string;
-    created_at?: string;
-    updated_at?: string;
-    is_owner?: boolean;
-    user_permission?: string | null;
-    owner_name?: string | null;
-    /** Computed client-side from workflow_data.nodes — free, since the list response already returns the graph blob. */
-    node_count?: number;
-    /** Unique node type strings (e.g. "automation-slack") from the graph blob — used to show integration logos in the list. */
-    node_types?: string[];
-    /** Slim graph projection for card thumbnails (WorkflowGraphPreview). Absent when the list entry carries no graph blob (e.g. shared-with-me resources). */
-    graph_preview?: GraphPreview;
-}
-
-export type FolderInfoLocal = {
-    id: string;
-    name: string;
-    description: string;
-    workflow_count: number;
-    parent_folder_id?: string | null;
-    path?: string;
-    is_owner?: boolean;
-    owner_name?: string | null;
-    updated_at?: string;
-};
+import {
+    buildFolderPath,
+    dedupById,
+    folderTreeOf,
+    findFolderInTree,
+    mapFolders,
+    mapSharedFolderResource,
+    mapSharedWorkflowResource,
+    mapWorkflowApp,
+    removeFolderNode,
+    wfLeaf,
+    type FolderInfoLocal,
+    type SharedResources,
+    type TrashedWorkflow,
+    type TreeNode,
+    type WorkflowApp,
+} from './browserModel';
 
 // ─── Store shape ────────────────────────────────────────────────────────────────
 
@@ -88,14 +55,6 @@ export interface ScopeSlice {
     workflowsLoading: Record<string, boolean>;  // per-folder-key in-flight flag
     tier: string;                               // per-scope (the root listing's `plan`)
     hiddenSharedCount: number;                  // per-scope (from workflow:list)
-}
-
-// Shared-with-me resources are USER-scoped (the same across every org), so they
-// live OUTSIDE any scope slice and are never written into one.
-export interface SharedResources {
-    workflows: WorkflowApp[];
-    folders: FolderInfoLocal[];
-    loaded: boolean;
 }
 
 interface BrowserStore {
@@ -120,24 +79,6 @@ export const browserStore = proxy<BrowserStore>({
     scopes: {},
     shared: { workflows: [], folders: [], loaded: false },
 });
-
-// ─── Pure utils ─────────────────────────────────────────────────────────────────
-
-// Dedup by id, keeping first occurrence. share:list_shared_with_me can return the
-// same resource under multiple share rows (direct share + shared-folder
-// descendant), so shared lists can carry duplicate ids; duplicate React keys
-// corrupt reconciliation. Applied once, inside the selectors, so no consumer can
-// reintroduce duplicates.
-export function dedupById<T extends { id: string }>(items: T[]): T[] {
-    const seen = new Set<string>();
-    const out: T[] = [];
-    for (const it of items) {
-        if (seen.has(it.id)) continue;
-        seen.add(it.id);
-        out.push(it);
-    }
-    return out;
-}
 
 // ─── /v1 ────────────────────────────────────────────────────────────────────────
 //
@@ -167,171 +108,16 @@ const withClient = <T>(fn: (client: NoClick) => Promise<T>): Promise<T> => (brow
 const onWorkflow = <T>(workflowId: string, fn: (workflow: Workflow) => Promise<T>): Promise<T> =>
     withClient((client) => fn(Workflow.fromId(workflowId, { client })));
 
-/** What a failed call says, for the page's alerts. */
-export const failureOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
 // The org id this scope requests data for, sent on every list/tree request so the backend serves this exact scope's
 // data; undefined = the account's own workspace.
 const orgIdForScope = (scopeId: string) => (scopeId === 'personal' ? undefined : scopeId.replace(/^org_/, ''));
 
-const ownerName = (raw: Json): string | null => (raw.owner && typeof raw.owner === 'object' ? raw.owner.name ?? null : null);
-const permissionOf = (access: string | undefined) =>
-    access === 'owner' ? 'owner' : access === 'editor' ? 'edit' : access === 'viewer' ? 'view' : null;
-
-// `prev` (same id from the previous listing) lets an SWR refetch reuse the prior
-// graph_preview/node_types BY IDENTITY when updated_at is unchanged, so unchanged
-// cards keep their memoized layout instead of re-rendering after every refetch.
-// Top-level fields are always taken fresh (permissions/shares can change without
-// bumping updated_at). graph_preview is valtio ref()-wrapped: it's an immutable
-// projection, so deep-proxying its node/edge objects would be pure overhead.
-/** A workflow as GET /v1/workflows lists it (with `include=preview`, its `preview`). */
-export const mapWorkflowApp = (wf: Json, prev?: WorkflowApp): WorkflowApp => {
-    const reuse = prev && prev.updated_at === wf.updated_at && prev.graph_preview ? prev : undefined;
-    const gp = reuse?.graph_preview ?? buildGraphPreview(wf.preview);
-    return {
-        id: wf.id,
-        name: wf.name,
-        description: wf.description || '',
-        created_at: wf.created_at,
-        updated_at: wf.updated_at,
-        is_owner: wf.access === 'owner',
-        user_permission: permissionOf(wf.access),
-        owner_name: ownerName(wf),
-        node_count: Array.isArray(wf.preview?.nodes) ? wf.preview.nodes.length : undefined,
-        node_types: reuse ? reuse.node_types : gp ? Array.from(new Set(gp.nodes.map((n) => n.type))) : undefined,
-        graph_preview: gp ? (reuse ? gp : ref(gp)) : undefined,
-    };
+// A card's preview stays out of valtio's proxies (ref()): it's an immutable projection, so deep-proxying its node and
+// edge objects would be pure overhead. A preview reused from the last listing keeps its identity.
+const previewKeptOut = (w: WorkflowApp): WorkflowApp => {
+    if (w.graph_preview) ref(w.graph_preview);
+    return w;
 };
-
-/** The types an icon row shows: branded integrations, agents (incl. the
- *  harness-expanded `agent:<kind>` synthetic keys). One predicate for the card
- *  pill guard/filter and the list rows so they can't drift. */
-export const isWorkflowIconType = (t: string): boolean =>
-    t.includes('-') || t === 'agent' || t.startsWith('agent:');
-
-// Icon-row types with 'agent' expanded per harness (`agent:<kind>` — synthetic keys
-// the dashboard loader serializes into the icon registry) so icon stacks show the
-// actual harness mark. API-model agents (kind 'bot') keep the generic agent icon;
-// the '' fallback resolves to 'bot' exactly like any non-CLI default model would.
-// Shared by the card pill, list rows, and command palette.
-export function workflowIconTypes(w: Pick<WorkflowApp, 'node_types' | 'graph_preview'>): string[] {
-    const types = w.node_types ?? [];
-    if (!types.includes('agent') || !w.graph_preview) return types;
-    const kinds = new Set(
-        w.graph_preview.nodes
-            .filter((n) => n.type === 'agent')
-            .map((n) => resolveAgentModelKind(n.agentModel ?? '')),
-    );
-    // kinds can be empty when every agent node was dropped from the projection
-    // (e.g. malformed position) — keep the generic icon rather than losing it.
-    const agentTypes = kinds.size
-        ? [...kinds].map((k) => (k === 'bot' ? 'agent' : `agent:${k}`))
-        : ['agent'];
-    return types.flatMap((t) => (t === 'agent' ? agentTypes : [t]));
-}
-
-// shared_at maps to updated_at so list view sorts these by when they were shared.
-/** A workflow GET /v1/workflows?shared_with_me=true lists. */
-export const mapSharedWorkflowResource = (r: Json): WorkflowApp => ({
-    id: r.id,
-    name: r.name,
-    description: r.description || '',
-    updated_at: r.shared_at ?? undefined,
-    is_owner: false,
-    user_permission: permissionOf(r.access),
-    owner_name: ownerName(r),
-});
-
-/** A folder GET /v1/workflows/folders?shared_with_me=true lists. */
-export const mapSharedFolderResource = (r: Json): FolderInfoLocal => ({
-    id: r.id,
-    name: r.name,
-    description: r.description || '',
-    workflow_count: 0,
-    parent_folder_id: null,
-    is_owner: false,
-    owner_name: ownerName(r),
-    updated_at: r.shared_at ?? undefined,
-});
-
-/** GET /v1/workflows/folders as the page's folder tree (shallowest first in, so a parent is placed before its
- *  folders). A folder whose parent isn't listed shows at the top. `path` is the ids from the top, as `/a/b/`. */
-export function folderTreeOf(folders: Json[]): TreeNode[] {
-    const byId = new Map<string, TreeNode>();
-    const roots: TreeNode[] = [];
-    for (const f of [...folders].sort((a, b) => (a.depth ?? 0) - (b.depth ?? 0))) {
-        const parent = f.parent_id ? byId.get(f.parent_id) : undefined;
-        const node: TreeNode = {
-            id: f.id,
-            name: f.name,
-            type: 'folder',
-            folder_id: f.id,
-            parent_folder_id: f.parent_id ?? null,
-            path: `${parent?.path ?? '/'}${f.id}/`,
-            workflow_count: f.workflow_count ?? 0,
-            is_owner: (f.access ?? 'owner') === 'owner',
-            depth: f.depth,
-            description: f.description ?? '',
-            updated_at: f.updated_at ?? undefined,
-            children: [],
-        };
-        byId.set(f.id, node);
-        (parent ? parent.children! : roots).push(node);
-    }
-    return roots;
-}
-
-// Folder-tree manipulation (folders only — no workflow leaves live in the tree).
-function mapFolders(nodes: TreeNode[], folderId: string, updater: (n: TreeNode) => TreeNode): TreeNode[] {
-    return nodes.map((n) => {
-        if (n.id === folderId) return updater(n);
-        if (n.children?.length) return { ...n, children: mapFolders(n.children, folderId, updater) };
-        return n;
-    });
-}
-
-function removeFolderNode(nodes: TreeNode[], folderId: string): TreeNode[] {
-    return nodes
-        .filter((n) => n.id !== folderId)
-        .map((n) => (n.children?.length ? { ...n, children: removeFolderNode(n.children, folderId) } : n));
-}
-
-export function findFolderInTree(nodes: TreeNode[], folderId: string): TreeNode | null {
-    for (const n of nodes) {
-        if (n.id === folderId && n.type === 'folder') return n;
-        if (n.children) {
-            const found = findFolderInTree(n.children, folderId);
-            if (found) return found;
-        }
-    }
-    return null;
-}
-
-export function buildFolderPath(nodes: TreeNode[], folderId: string): { id: string; name: string }[] {
-    const path: { id: string; name: string }[] = [];
-    const find = (list: TreeNode[], ancestors: { id: string; name: string }[]): boolean => {
-        for (const n of list) {
-            if (n.type !== 'folder') continue;
-            const current = [...ancestors, { id: n.id, name: n.name }];
-            if (n.id === folderId) {
-                path.push(...current);
-                return true;
-            }
-            if (n.children && find(n.children, current)) return true;
-        }
-        return false;
-    };
-    find(nodes, []);
-    return path;
-}
-
-const wfLeaf = (wf: WorkflowApp, folderId: string | null): TreeNode => ({
-    id: wf.id,
-    name: wf.name,
-    type: 'workflow',
-    description: wf.description,
-    folder_id: folderId,
-});
 
 // ─── Scope lifecycle ────────────────────────────────────────────────────────────
 
@@ -570,7 +356,7 @@ export function fetchWorkflows(scopeId: string, folderId: string | null) {
             // every card.
             const prevById = new Map((s.workflows[key] ?? []).map((w) => [w.id, w]));
             s.workflows[key] = listing.workflows
-                .map((wf) => mapWorkflowApp(wf.raw as Json, prevById.get(wf.id)))
+                .map((wf) => previewKeptOut(mapWorkflowApp(wf.raw as Json, prevById.get(wf.id))))
                 .filter((w: WorkflowApp) => !isTombstoned(w.id));
             // hidden_shared_count is a root-level figure (plan-limited shared flows); a
             // subfolder listing reports its own (0) and must not overwrite the root's.
@@ -638,15 +424,6 @@ export const browserWrites = {
     restoreWorkflow: (workflowId: string) => onWorkflow(workflowId, (w) => w.restore()),
     deleteForGood: (workflowId: string) => onWorkflow(workflowId, (w) => w.deleteForGood()),
 };
-
-/** A workflow in the trash, as GET /v1/workflows/trash lists it. */
-export interface TrashedWorkflow {
-    id: string;
-    name: string;
-    description: string | null;
-    deleted_at: string;
-    purge_after: string;
-}
 
 export function refreshTree(scopeId: string) {
     fetchTree(scopeId);
@@ -819,8 +596,7 @@ interface KeptBrowser {
     shared: SharedResources;
 }
 
-// A card's preview stays out of valtio's proxies, as a fetched one does.
-const withPreviews = (workflows: WorkflowApp[]) => workflows.map((w) => (w.graph_preview ? { ...w, graph_preview: ref(w.graph_preview) } : w));
+const withPreviews = (workflows: WorkflowApp[]) => workflows.map(previewKeptOut);
 
 /** Puts what this browser kept for `account` in every scope (and the shared lists) the page hasn't loaded yet. */
 export async function restoreBrowser(account: string): Promise<void> {

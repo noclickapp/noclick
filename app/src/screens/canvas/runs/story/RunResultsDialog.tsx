@@ -19,12 +19,12 @@ import {
     type RunSwitcherData,
     type SwitcherRun,
 } from './StoryViews';
+import { formatDuration } from '../duration';
 import {
     DEFAULT_TRIGGER,
-    formatDuration,
     type ExecutionTrigger,
     type WorkflowExecutionLog,
-} from '../RunLog';
+} from '../runQuery';
 
 export interface NodeRunResult extends StoryNodeResult {
     /** Serialized brand icon — kept for callers that render node rows

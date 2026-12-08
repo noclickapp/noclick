@@ -42,7 +42,7 @@ import {
 import { V1_GRAPH_SAVES } from './graph/saves';
 import { OUTPUT_SECRET, RUNS, runsFetch, stepsOf } from './runs/fixtures';
 import { OutputPanel } from './runs/OutputPanel';
-import type { WorkflowExecutionLog } from './runs/RunLog';
+import type { WorkflowExecutionLog } from './runs/runQuery';
 import { useRunLog } from './runs/useRunLog';
 import { useWorkflowRuns } from './runs/useRun';
 import { declaredVariables, setupFetch, setupGraph, VARIABLE_SECRET } from './setup/fixtures';

@@ -11,13 +11,7 @@
 import { CreditCard, ExternalLink, Gauge, KeyRound, type LucideIcon } from 'lucide-react';
 import { useSlot } from '@/slots';
 import { RUN_FIXES } from '../slots';
-
-/** A fix as the API names it for a failed step: its kind, its label, and its address where it's a link. */
-export interface ErrorAction {
-    type: string;
-    label: string;
-    url?: string;
-}
+import type { ErrorAction } from './errorAction';
 
 const ICONS: Record<string, LucideIcon> = { open_topup: CreditCard, open_billing: Gauge, open_credentials: KeyRound };
 

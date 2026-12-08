@@ -60,7 +60,8 @@ import {
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
 } from '@/ui/dropdown-menu';
-import { browserWrites, failureOf } from './workflowBrowserStore';
+import { browserWrites } from './workflowBrowserStore';
+import { failureOf, newestFirst } from './browserModel';
 import { PAGE_TITLE } from '@/ui/titles';
 import { useSlot } from '@/slots';
 import { ARRIVALS, CANVAS, PLAN_LIMITS, SHARING } from '../slots';
@@ -407,12 +408,7 @@ export function WorkflowBrowser({
                 })),
             ];
         }
-        return items.sort((a, b) => {
-            const ta = a.updated_at ? Date.parse(a.updated_at) : 0;
-            const tb = b.updated_at ? Date.parse(b.updated_at) : 0;
-            if (tb !== ta) return tb - ta;
-            return a.name.localeCompare(b.name);
-        });
+        return items.sort(newestFirst);
     }, [
         filteredFolders,
         filteredWorkflows,
