@@ -7,23 +7,7 @@ import { useSlot } from '@/slots';
 import { HARNESS_MARK } from '../slots';
 import { cn } from '@/ui/utils';
 
-/** Every harness, in the order Work lists them, with what it is in a line. */
-export const HARNESSES: { id: HarnessName; note: string }[] = [
-    { id: 'claude_code', note: 'Anthropic’s coding agent' },
-    { id: 'codex', note: 'OpenAI’s coding agent' },
-    { id: 'opencode', note: 'Open source, any model' },
-    { id: 'hermes', note: 'Nous Research’s agent, with skills it writes itself' },
-    { id: 'openclaw', note: 'The open personal assistant' },
-    { id: 'antigravity', note: 'Google’s coding agent, on Gemini' },
-    { id: 'sdk', note: 'NoClick’s own agent, quickest to answer' },
-];
-
-const LABEL: Record<HarnessName, string> = { sdk: 'NoClick agent', claude_code: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', hermes: 'Hermes', openclaw: 'OpenClaw', antigravity: 'Antigravity' };
-
-/** "Claude Code", "NoClick agent". */
-export const harnessLabel = (harness: HarnessName) => LABEL[harness] ?? harness;
-/** As a sentence names it: "NoClick’s own agent" for sdk. */
-export const harnessName = (harness: HarnessName) => (harness === 'sdk' ? 'NoClick’s own agent' : harnessLabel(harness));
+export { HARNESSES, harnessLabel, harnessName } from './harnessNames';
 
 /** A harness's mark: its maker's logo, as the app draws it everywhere else; one the app has no drawing of is
  *  whoever shows Work's (`HARNESS_MARK`), else a plain dot. */
