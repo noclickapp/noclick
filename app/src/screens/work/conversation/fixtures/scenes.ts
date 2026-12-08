@@ -2,7 +2,9 @@
 // (the lab's busy scene), the same agent waiting for approval, and a question. Shared by the tests and a local preview,
 // each built from the platform's own wire shapes (history messages, kept steps, live events).
 type Json = Record<string, unknown>;
-import type { LiveEvent } from './workAgent';
+// The live event's shape, written here rather than imported from ./workAgent, so reading these scenes never pulls in
+// what that module imports (the fake client, the screens' reads and the UI they reach).
+type LiveEvent = Json & { type: string };
 
 const at = (daysAgo: number, h: number, m: number) => {
     const d = new Date();
