@@ -148,15 +148,34 @@ export class Key {
    * (`noclick setup <code>`, or `POST /v1/setup`), so the key lands in its project, never in its context. Its key holds
    * every scope but the ones a key holds only when they're named, and also `scopes`, any of those the agent's work needs
    * (`["machines:vetting"]`). The key takes `name`, for the task the agent is handed (default `Coding agent`); a code
-   * nobody redeems makes no key. The signed-in owner's alone.
+   * nobody redeems makes no key. `source` (a word: `console` by default) and `page` (a path) say where it was made, for
+   * how far codes go from there. The signed-in owner's alone. Resolves to the code, with its `id` to read how far it
+   * went (`Key.getSetupCode`).
    *
    *     const { code } = await Key.setupCode({ name: "Coding agent: build an agent" });
    */
-  static async setupCode(options: { scopes?: string[]; name?: string; client?: NoClick } = {}): Promise<SetupCode> {
-    const body = defined({ scopes: options.scopes?.length ? options.scopes : undefined, name: options.name });
+  static async setupCode(
+    options: { scopes?: string[]; name?: string; source?: string; page?: string; client?: NoClick } = {},
+  ): Promise<SetupCode> {
+    const body = defined({
+      scopes: options.scopes?.length ? options.scopes : undefined, name: options.name, source: options.source, page: options.page,
+    });
     const json = Object.keys(body).length ? body : undefined;
-    const raw = asObject(await resolveClient(options.client).request("POST", "/v1/cli/setup_codes", { json, user: null }));
-    return { code: str(raw.code) ?? "", keyName: str(raw.key_name) ?? "", expiresAt: parseTime(raw.expires_at), raw };
+    return setupCodeOf(asObject(await resolveClient(options.client).request("POST", "/v1/cli/setup_codes", { json, user: null })));
+  }
+
+  /**
+   * How far one of the account's setup codes went: `status` (`waiting` to be redeemed, `used` or `expired`), when its
+   * key was handed over (`redeemedAt`), and the first time that key reached NoClick's MCP server (`mcpReachedAt`),
+   * connected an account (`connectedAt`) and ran an operation (`firstOperationAt`). Its `code` is never shown again.
+   * Each move is a `setup_code` change on `watch()`. The account's owner and its own keys read it.
+   *
+   *     const made = await Key.setupCode({ name: "Claude Code on your computer", source: "agents" });
+   *     console.log((await Key.getSetupCode(made.id!)).status); // waiting, until a coding agent redeems it
+   */
+  static async getSetupCode(codeId: string, options: { client?: NoClick } = {}): Promise<SetupCode> {
+    return setupCodeOf(asObject(await resolveClient(options.client).request(
+      "GET", `/v1/cli/setup_codes/${encodeURIComponent(codeId)}`, { user: null })));
   }
 
   /** Revoke the key the client signs in with (a sign-out): every later call with it is refused. */
@@ -186,11 +205,37 @@ export class Key {
 export type KeyStatus = "active" | "revoked" | "all";
 
 /** A setup code (`Key.setupCode`): the `code`, the name of the key it becomes, and when it lapses. */
+/**
+ * A setup code: the `code` (only as `Key.setupCode` makes it), the name of the key it becomes, and when it lapses; and
+ * how far it went (`Key.getSetupCode`): `status` (`waiting`, `used` or `expired`), when its key was handed over, and
+ * the first time that key reached NoClick's MCP server, connected an account and ran an operation, with where it was
+ * made (`source`, `page`).
+ */
 export interface SetupCode {
   code: string;
   keyName: string;
   expiresAt: Date | null;
   raw: JsonObject;
+  id: string | null;
+  status: "waiting" | "used" | "expired" | null;
+  source: string | null;
+  page: string | null;
+  redeemedAt: Date | null;
+  mcpReachedAt: Date | null;
+  connectedAt: Date | null;
+  firstOperationAt: Date | null;
+}
+
+function setupCodeOf(raw: JsonObject): SetupCode {
+  const status = str(raw.status);
+  return {
+    code: str(raw.code) ?? "", keyName: str(raw.key_name) ?? "", expiresAt: parseTime(raw.expires_at), raw,
+    id: str(raw.id) ?? null,
+    status: status === "waiting" || status === "used" || status === "expired" ? status : null,
+    source: str(raw.source) ?? null, page: str(raw.page) ?? null, redeemedAt: parseTime(raw.redeemed_at),
+    mcpReachedAt: parseTime(raw.mcp_reached_at), connectedAt: parseTime(raw.connected_at),
+    firstOperationAt: parseTime(raw.first_operation_at),
+  };
 }
 
 function publicAccessWire(access: PublicAccess): JsonObject {

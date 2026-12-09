@@ -57,6 +57,21 @@ test("keys are listed, changed and revoked, and a setup code and a publishable k
   const coded = api.on("POST", "/v1/cli/setup_codes", json({ object: "setup_code", code: "nc_setup_x", key_name: "Coding agent: build an agent" }, { status: 201 }));
   const code = await nc.Key.setupCode({ name: "Coding agent: build an agent" });
   assert.deepEqual([code.code, code.keyName, coded.last.body], ["nc_setup_x", "Coding agent: build an agent", { name: "Coding agent: build an agent" }]);
+  const traced = api.on("POST", "/v1/cli/setup_codes", json({
+    object: "setup_code", id: "sc_1", code: "nc_setup_y", key_name: "Claude Code", source: "agents", page: "/agents/claude-code/gmail",
+    status: "waiting", expires_at: "2026-12-09T10:30:00Z",
+  }, { status: 201 }));
+  const issued = await nc.Key.setupCode({ name: "Claude Code", source: "agents", page: "/agents/claude-code/gmail" });
+  assert.deepEqual(traced.last.body, { name: "Claude Code", source: "agents", page: "/agents/claude-code/gmail" });
+  assert.deepEqual([issued.id, issued.status, issued.code], ["sc_1", "waiting", "nc_setup_y"]);
+  api.on("GET", "/v1/cli/setup_codes/sc_1", json({
+    object: "setup_code", id: "sc_1", key_name: "Claude Code", source: "agents", page: null, status: "used",
+    expires_at: "2026-12-09T10:30:00Z", redeemed_at: "2026-12-09T10:05:00Z", mcp_reached_at: "2026-12-09T10:06:00Z",
+    connected_at: null, first_operation_at: null,
+  }));
+  const went = await nc.Key.getSetupCode("sc_1");
+  assert.deepEqual([went.status, went.code, went.connectedAt], ["used", "", null]);
+  assert.ok(went.redeemedAt! < went.mcpReachedAt!);
   const made = api.on("POST", "/v1/keys", json({ ...KEY, type: "publishable", scopes: [] }, { status: 201 }));
   const key = await nc.Key.create("site", [], { type: "publishable", publicEndpoints: [{ kind: "agent_share", id: "sh_1" }] });
   assert.deepEqual(made.last.body, { name: "site", scopes: [], type: "publishable", public_endpoints: [{ kind: "agent_share", id: "sh_1" }] });

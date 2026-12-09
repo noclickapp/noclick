@@ -16,12 +16,30 @@ from ._sync import synced
 
 @dataclass(frozen=True)
 class SetupCode:
-    """A setup code (``Key.setup_code``): the ``code``, the name of the key it becomes, and when it lapses."""
+    """A setup code: the ``code`` (only as ``Key.setup_code`` makes it), the name of the key it becomes, and when it
+    lapses; and how far it went (``Key.get_setup_code``): ``status`` (``waiting``, ``used`` or ``expired``), when its
+    key was handed over, and the first time that key reached NoClick's MCP server, connected an account and ran an
+    operation, with where it was made (``source``, ``page``)."""
 
     code: str
     key_name: str
     expires_at: Optional[datetime]
     raw: Dict[str, Any] = dc_field(default_factory=dict, repr=False)
+    id: Optional[str] = None
+    status: Optional[str] = None
+    source: Optional[str] = None
+    page: Optional[str] = None
+    redeemed_at: Optional[datetime] = None
+    mcp_reached_at: Optional[datetime] = None
+    connected_at: Optional[datetime] = None
+    first_operation_at: Optional[datetime] = None
+
+    @classmethod
+    def _from(cls, raw: Dict[str, Any]) -> "SetupCode":
+        return cls(raw.get("code") or "", raw.get("key_name") or "", parse_time(raw.get("expires_at")), raw,
+                   raw.get("id"), raw.get("status"), raw.get("source"), raw.get("page"),
+                   parse_time(raw.get("redeemed_at")), parse_time(raw.get("mcp_reached_at")),
+                   parse_time(raw.get("connected_at")), parse_time(raw.get("first_operation_at")))
 
 
 def _public_access(public_endpoints: Any, per_visitor_limit_per_minute: Any, allowed_origins: Any) -> Dict[str, Any]:
@@ -189,23 +207,47 @@ class Key:
     @synced
     @staticmethod
     async def setup_code(*, scopes: Optional[Sequence[str]] = None, name: Optional[str] = None,
+                         source: Optional[str] = None, page: Optional[str] = None,
                          client: Optional[Client] = None) -> SetupCode:
         """A one-time setup code (``nc_setup_...``, 30 minutes) a coding agent redeems for a key of the account
         (``noclick setup <code>``, or ``POST /v1/setup``), so the key lands in its project, never in its context. Its
         key holds every scope but the ones a key holds only when they're named, and also ``scopes``, any of those the
         agent's work needs (``["machines:vetting"]``). The key takes ``name``, for the task the agent is handed
-        (default ``Coding agent``); a code nobody redeems makes no key. The signed-in owner's alone.
+        (default ``Coding agent``); a code nobody redeems makes no key. ``source`` (a word: ``console`` by default)
+        and ``page`` (a path) say where it was made, for how far codes go from there. The signed-in owner's alone.
 
         Returns:
-            The code.
+            The code, with its ``id`` to read how far it went (``Key.get_setup_code``).
 
         Usage::
 
             print(noclick.Key.setup_code(name="Coding agent: build an agent").code)
         """
-        body = {k: v for k, v in (("scopes", list(scopes) if scopes else None), ("name", name)) if v} or None
+        body = {k: v for k, v in (("scopes", list(scopes) if scopes else None), ("name", name), ("source", source),
+                                  ("page", page)) if v} or None
         raw = await resolve_client(client).request("POST", "/v1/cli/setup_codes", json=body, user=None) or {}
-        return SetupCode(raw.get("code") or "", raw.get("key_name") or "", parse_time(raw.get("expires_at")), raw)
+        return SetupCode._from(raw)
+
+    @synced
+    @staticmethod
+    async def get_setup_code(code_id: str, *, client: Optional[Client] = None) -> SetupCode:
+        """How far one of the account's setup codes went: ``status`` (``waiting`` to be redeemed, ``used`` or
+        ``expired``), when its key was handed over (``redeemed_at``), and the first time that key reached NoClick's
+        MCP server (``mcp_reached_at``), connected an account (``connected_at``) and ran an operation
+        (``first_operation_at``). Its ``code`` is never shown again. Each move is a ``setup_code`` change on
+        ``watch()``. The account's owner and its own keys read it.
+
+        Returns:
+            The setup code.
+
+        Usage::
+
+            made = noclick.Key.setup_code(name="Claude Code on your computer", source="agents")
+            print(noclick.Key.get_setup_code(made.id).status)   # waiting, until a coding agent redeems it
+        """
+        raw = await resolve_client(client).request("GET", f"/v1/cli/setup_codes/{quote(code_id, safe='')}",
+                                                   user=None) or {}
+        return SetupCode._from(raw)
     @staticmethod
     async def revoke_current(*, client: Optional[Client] = None) -> None:
         """Revoke the key the client signs in with (a sign-out): every later call with it is refused.

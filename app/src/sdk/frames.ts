@@ -125,7 +125,10 @@ export interface PlatformResourceEvent {
          *  /v1/shares/{id}). */
         | 'share'
         /** A client reached a workflow step's hosted MCP link (`id` the step, `parent_id` its workflow). */
-        | 'hosted_mcp';
+        | 'hosted_mcp'
+        /** A setup code went further: its key handed over, then the first time that key reached NoClick's MCP server,
+         *  connected an account and ran an operation (GET /v1/cli/setup_codes/{id}). */
+        | 'setup_code';
     id: string;
     /** Its status as its API view now gives it (one that has none: active); none once it's gone. */
     status?: string | null;

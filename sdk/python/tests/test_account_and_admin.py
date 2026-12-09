@@ -67,6 +67,20 @@ def test_keys_are_listed_changed_revoked_and_a_setup_code_made(api):
     code = nc.Key.setup_code(name="Coding agent: build an agent")
     assert (code.code, code.key_name) == ("nc_setup_x", "Coding agent: build an agent")
     assert body(coded.calls.last.request) == {"name": "Coding agent: build an agent"}
+    coded.respond(201, json={"object": "setup_code", "id": "sc_1", "code": "nc_setup_y", "key_name": "Claude Code",
+                             "source": "agents", "page": "/agents/claude-code/gmail", "status": "waiting",
+                             "expires_at": "2026-12-09T10:30:00Z"})
+    made = nc.Key.setup_code(name="Claude Code", source="agents", page="/agents/claude-code/gmail")
+    assert body(coded.calls.last.request) == {"name": "Claude Code", "source": "agents",
+                                              "page": "/agents/claude-code/gmail"}
+    assert (made.id, made.status, made.code) == ("sc_1", "waiting", "nc_setup_y")
+    api.get("/v1/cli/setup_codes/sc_1").respond(json={
+        "object": "setup_code", "id": "sc_1", "key_name": "Claude Code", "source": "agents", "page": None,
+        "status": "used", "expires_at": "2026-12-09T10:30:00Z", "redeemed_at": "2026-12-09T10:05:00Z",
+        "mcp_reached_at": "2026-12-09T10:06:00Z", "connected_at": None, "first_operation_at": None})
+    went = nc.Key.get_setup_code("sc_1")
+    assert (went.status, went.code, went.connected_at) == ("used", "", None)
+    assert went.redeemed_at < went.mcp_reached_at
     made = api.post("/v1/keys").respond(201, json={**KEY, "type": "publishable", "scopes": []})
     key = nc.Key.create("site", [], type="publishable", public_endpoints=[{"kind": "agent_share", "id": "sh_1"}],
                         allowed_origins=["https://acme.com"])
