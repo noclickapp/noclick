@@ -49,5 +49,12 @@ export const workflowUrl = (site: string, workflowId: string) => `${site}/dashbo
 /** The older workflow SDK's keys, on Settings → Developer in the NoClick app. */
 export const legacyKeysUrl = (site: string) => `${site}/dashboard?tab=settings&section=developer`;
 
+/** The account's own NoClick, in the NoClick app's chat. */
+export const chatUrl = (site: string) => `${site}/dashboard?tab=chat`;
+
+/** The guide a coding agent on someone's own computer follows to set NoClick up there, as Markdown: what the chat's Copy
+ *  prompt names. */
+export const setupGuideUrl = (site: string) => `${site}/setup.md`;
+
 /** The machines usage policy: section 3 of the Acceptable Use Policy. */
 export const machinesPolicyUrl = (site: string) => `${site}/legal/acceptable-use#3-sandboxes-machines-and-other-compute`;

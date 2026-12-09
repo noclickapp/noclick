@@ -36,11 +36,39 @@ export interface AgentForAppsSetupRef {
     client?: string | null;
 }
 
-/** What a note sets up: an automation, or an agent picked on an agents page. */
-export type SetupRef = WorkflowSetupRef | AgentForAppsSetupRef;
+/** An app a setup on someone's own computer connects: the name `noclick connect` takes (`gmail`), its step type (its
+ *  mark) and its name. */
+export interface LocalSetupApp {
+    integration: string;
+    node_type: string;
+    label: string;
+}
 
-/** What a setup is about, for the newest card about it to draw in full: its automation, or its agent. */
-export const setupSubject = (setup: SetupRef): string => (setup.kind === 'agent_for_apps' ? `agent:${setup.agent_id}` : setup.workflow_id);
+/** NoClick set up in a coding agent on the owner's own computer, picked on an agents page (`source` `agents`) or the
+ *  MCP page (`mcp`), at `page`: its card copies a prompt with a one-time setup code and follows the code as the agent
+ *  signs in, reaches NoClick's MCP server and connects the `apps`. `id` is this arrival's own, which the card keeps its
+ *  code under; `client` the coding agent the page was for. */
+export interface LocalSetupRef {
+    kind: 'local';
+    id: string;
+    source: string;
+    page?: string | null;
+    apps: LocalSetupApp[];
+    client?: string | null;
+}
+
+/** What a note sets up: an automation, an agent picked on an agents page, or NoClick in a coding agent on the owner's
+ *  own computer. */
+export type SetupRef = WorkflowSetupRef | AgentForAppsSetupRef | LocalSetupRef;
+
+/** What a setup is about, for the newest card about it to draw in full: its automation, its agent, or the coding agent
+ *  and apps a prompt sets up. */
+export const setupSubject = (setup: SetupRef): string =>
+    setup.kind === 'agent_for_apps'
+        ? `agent:${setup.agent_id}`
+        : setup.kind === 'local'
+          ? `local:${setup.client ?? ''}:${setup.apps.map((a) => a.integration).sort().join(',')}`
+          : setup.workflow_id;
 
 /** One step of a turn as the activity log draws it: what it did, and what it printed or changed. */
 export interface Step {
@@ -578,12 +606,22 @@ function settledTurn(m: Message, at: number, startedAt: number, key: string): Tu
     };
 }
 
+function localAppOf(raw: unknown): LocalSetupApp | null {
+    const app = raw as Record<string, unknown> | null;
+    if (!app || typeof app.integration !== 'string' || typeof app.node_type !== 'string' || typeof app.label !== 'string') return null;
+    return { integration: app.integration, node_type: app.node_type, label: app.label };
+}
+
 function setupOf(data: JsonObject | null): SetupRef | null {
     const setup = data?.setup as Record<string, unknown> | undefined;
     const client = typeof setup?.client === 'string' ? { client: setup.client } : {};
     if (setup?.kind === 'agent_for_apps' && typeof setup.agent_id === 'string' && typeof setup.channel_id === 'string') {
         const needs = (Array.isArray(setup.needs) ? setup.needs : []).flatMap((n) => needOf(n) ?? []);
         return { kind: 'agent_for_apps', agent_id: setup.agent_id, channel_id: setup.channel_id, needs, ...client };
+    }
+    if (setup?.kind === 'local' && typeof setup.id === 'string' && typeof setup.source === 'string') {
+        const apps = (Array.isArray(setup.apps) ? setup.apps : []).flatMap((a) => localAppOf(a) ?? []);
+        return { kind: 'local', id: setup.id, source: setup.source, page: typeof setup.page === 'string' ? setup.page : null, apps, ...client };
     }
     if (!setup || (setup.kind !== 'mcp' && setup.kind !== 'agent') || typeof setup.workflow_id !== 'string') return null;
     return { kind: setup.kind, workflow_id: setup.workflow_id, ...client };
@@ -604,7 +642,14 @@ function noteOf(m: { role: string | null; text: string; data: JsonObject | null;
     return { kind: 'note', key, text: m.text ?? '', at, setup: space ? null : setupOf(m.data), space, ...(renamedTo ? { renamedTo } : {}), ...(session ? { session } : {}), ...(appTesting ? { appTesting } : {}), ...(modelSwitch ? { modelSwitch } : {}), ...(workflowApproval ? { workflowApproval } : {}) };
 }
 
-const sameNote = (a: NoteEntry, b: NoteEntry) => a.text === b.text && (a.setup ? setupSubject(a.setup) : null) === (b.setup ? setupSubject(b.setup) : null) && a.setup?.client === b.setup?.client && a.space?.id === b.space?.id;
+// A setup on the owner's own computer is one per arrival: two about the same agent and apps are two notes.
+const arrivalOf = (setup: SetupRef | null) => (setup?.kind === 'local' ? setup.id : null);
+const sameNote = (a: NoteEntry, b: NoteEntry) =>
+    a.text === b.text &&
+    (a.setup ? setupSubject(a.setup) : null) === (b.setup ? setupSubject(b.setup) : null) &&
+    arrivalOf(a.setup) === arrivalOf(b.setup) &&
+    a.setup?.client === b.setup?.client &&
+    a.space?.id === b.space?.id;
 
 /** The failed turns whose failure a line beside them already says (a model switch's: it moved on, or waits for the
  *  reset), by key: one between the message the turn answers and the next, on either side of the turn (a line written

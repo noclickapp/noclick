@@ -4,7 +4,8 @@
 // account's connections and the agent itself, again on their frames and as an account lands here), and connects the
 // way the app connects one anywhere: an app's account through its connect dialog (`connect.app`), the model through
 // the AI account dialog a new agent's picker opens, the agent moved onto what landed as a conversation's account chip
-// moves it (a plan onto its own harness, the model by the way that account runs it).
+// moves it (a plan onto its own harness, the model by the way that account runs it). The apps' accounts alone
+// (useAppAccounts) are also what the chat's card for a coding agent on your own computer connects.
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Check } from 'lucide-react';
@@ -53,18 +54,77 @@ export interface AgentNeeds {
 
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** What `agentId` waits on of `needs` (as its note or message named them), each live. */
-export function useAgentNeeds(agentId: string, needs: readonly AgentNeed[]): AgentNeeds {
+/** An app whose account a card waits on: the name the platform gives it (`gmail`), its step type (its mark), its
+ *  name, and what it's for while it's missing. */
+export interface AppNeed {
+    integration: string;
+    node_type: string;
+    label: string;
+    description?: string | null;
+}
+
+export interface AppAccounts {
+    /** One a row each, in `apps`' order. */
+    rows: NeedRow[];
+    /** The account's connections were read, so whether each is in is known. */
+    known: boolean;
+    /** The connect dialog open from a row. */
+    dialog: ReactNode;
+}
+
+/** Whether the account holds an account of each of `apps`, read live (its connections, again on their frames and as an
+ *  account lands here), each connected the way the app connects one anywhere: its connect dialog (`connect.app`),
+ *  saying what it's for (`name`, else the app). */
+export function useAppAccounts(apps: readonly AppNeed[], name?: string): AppAccounts {
     const client = useWorkClient();
-    const agent = useAgent(agentId).data ?? null;
     const connections = useConnections();
-    const apps = useSlot(APPS).useToolApps();
-    const harnesses = useHarnesses();
-    const { accounts, labels } = useModelAccounts();
+    const catalog = useSlot(APPS).useToolApps();
     const { Connect: ConnectApp, subscribe } = useSlot(CONNECT_APP);
     const [connecting, setConnecting] = useState<string | null>(null);
     // An account connected here or in another of the page's dialogs reads again at once (its frame follows).
     useEffect(() => subscribe?.(() => rereadAccounts()), [subscribe]);
+    const rows = apps.map((need): NeedRow => {
+        const held = (connections.data ?? []).find((c) => c.connected && c.userId == null && c.integration === need.integration);
+        return {
+            key: `app:${need.integration}`,
+            kind: 'app',
+            title: need.label,
+            line: held ? (held.account ?? `Your ${need.label} account`) : (need.description ?? `Works in ${need.label} as you`),
+            connected: !!held,
+            nodeType: need.node_type,
+            ready: catalog.some((a) => a.value === need.node_type),
+            connect: () => setConnecting(need.node_type),
+        };
+    });
+    const open = connecting ? catalog.find((a) => a.value === connecting) : undefined;
+    return {
+        rows,
+        known: connections.data !== undefined,
+        dialog: open && (
+            <ConnectApp
+                app={open}
+                name={name ?? open.label}
+                client={client}
+                onConnected={() => {
+                    rereadAccounts();
+                    setConnecting(null);
+                }}
+                onClose={() => setConnecting(null)}
+            />
+        ),
+    };
+}
+
+/** What `agentId` waits on of `needs` (as its note or message named them), each live. */
+export function useAgentNeeds(agentId: string, needs: readonly AgentNeed[]): AgentNeeds {
+    const client = useWorkClient();
+    const agent = useAgent(agentId).data ?? null;
+    const harnesses = useHarnesses();
+    const { accounts, labels } = useModelAccounts();
+    const apps = useAppAccounts(
+        needs.flatMap((need) => (need.kind === 'app' ? [need] : [])),
+        agent?.name
+    );
 
     const harness = harnesses.data?.find((h) => h.name === agent?.harness);
     const model = agent?.model ?? harness?.defaultModel ?? '';
@@ -104,20 +164,9 @@ export function useAgentNeeds(agentId: string, needs: readonly AgentNeed[]): Age
                         connect: () => harness && connectModel.connect(harness, model),
                     };
                 }
-                const held = (connections.data ?? []).find((c) => c.connected && c.userId == null && c.integration === need.integration);
-                return {
-                    key: `app:${need.integration}`,
-                    kind: 'app',
-                    title: need.label,
-                    line: held ? (held.account ?? `Your ${need.label} account`) : (need.description ?? `Works in ${need.label} as you`),
-                    connected: !!held,
-                    nodeType: need.node_type,
-                    ready: apps.some((a) => a.value === need.node_type),
-                    connect: () => setConnecting(need.node_type),
-                };
+                return apps.rows.find((row) => row.key === `app:${need.integration}`)!;
             });
 
-    const open = connecting ? apps.find((a) => a.value === connecting) : undefined;
     return {
         rows,
         done: rows.length > 0 && rows.every((r) => r.connected),
@@ -126,18 +175,7 @@ export function useAgentNeeds(agentId: string, needs: readonly AgentNeed[]): Age
         dialog: (
             <>
                 {connectModel.dialog}
-                {open && (
-                    <ConnectApp
-                        app={open}
-                        name={agent?.name ?? open.label}
-                        client={client}
-                        onConnected={() => {
-                            rereadAccounts();
-                            setConnecting(null);
-                        }}
-                        onClose={() => setConnecting(null)}
-                    />
-                )}
+                {apps.dialog}
             </>
         ),
     };

@@ -12,10 +12,11 @@ import { cn } from '@/ui/utils';
 import { DISPLAY } from '@/ui/titles';
 import { ALL_USERS, Agent } from 'noclick';
 import { useSlot } from '@/slots';
-import { createKey, createSetupCode, fullAccessScopes, type KeyView, type SetupCode } from '@/sdk/owner';
+import { createKey, createSetupCode, fullAccessScopes, type KeyView } from '@/sdk/owner';
 import { INSTALL_TABS, OPERATIONS_EMPTY, coderKeyName, coderPrompt, envExport, snippetTabs, type CoderTask, type NewPlace } from '@/screens/console/lib/snippets';
 import { NEW_IN_CODE } from '@/screens/console/lib/newInCode';
 import { useAccount, useConsole, useConsoleHref } from '@/screens/console/hooks/useConsole';
+import { useSetupCodeCopy, type SetupCodeCopier } from '@/screens/console/hooks/useSetupCodeCopy';
 import { invalidateV1, useV1 } from '@/sdk/useV1';
 import { BACKSTOP_POLL_MS } from '@/sdk/staleReads';
 import { CodeSnippet } from './ui/CodeSnippet';
@@ -26,15 +27,6 @@ import { useOwnerOnly } from './ownerOnly';
 import { TERMS } from './slots';
 
 export const QUICKSTART_KEY_NAME = 'quickstart';
-
-/**
- * Put `text` on the clipboard. A promise is handed to the clipboard inside the
- * click, because Safari refuses a write that starts after an await.
- */
-export async function copyToClipboard(text: string | Promise<string>): Promise<void> {
-    if (typeof text === 'string') return navigator.clipboard.writeText(text);
-    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]);
-}
 
 const LOGO = 'h-5 w-5 text-foreground/85';
 
@@ -69,41 +61,13 @@ function WorksWith() {
     );
 }
 
-/**
- * Copy the coding-agent prompt for `task`. Each copy makes a fresh setup code inside the click (a code works once,
- * and the last one may be spent), so a prompt is only ever made to be pasted.
- */
-export function useCopyPrompt(task: CoderTask, place: NewPlace = {}) {
+/** Copy the coding-agent prompt for `task`, with a setup code made in the click (useSetupCodeCopy). */
+export function useCopyPrompt(task: CoderTask, place: NewPlace = {}): SetupCodeCopier {
     const { client, apiUrl } = useConsole();
-    const promptFor = (code: string) => coderPrompt(code, task, { apiBase: apiUrl, place });
-    const [setup, setSetup] = useState<SetupCode | null>(null);
-    const [creating, setCreating] = useState(false);
-    const [error, setError] = useState<unknown>(null);
-    const [state, setState] = useState<'idle' | 'copied' | 'copy-failed'>('idle');
-    const copy = async () => {
-        setCreating(true);
-        setError(null);
-        let made: SetupCode | null = null;
-        const minting = createSetupCode(client, { scopes: task.scopes, name: coderKeyName(task) }).then((code) => (made = code));
-        try {
-            await copyToClipboard(minting.then((code) => promptFor(code.code)));
-            setSetup(made);
-            setState('copied');
-        } catch (err) {
-            // No code: say why. A code but no clipboard: the prompt shows it, to copy by hand.
-            if (made) {
-                setSetup(made);
-                setState('copy-failed');
-            } else {
-                setError(err);
-                setState('idle');
-            }
-        } finally {
-            setCreating(false);
-        }
-    };
-    const prompt = setup ? promptFor(setup.code) : null;
-    return { state, setup, prompt, creating, error, copy };
+    return useSetupCodeCopy(
+        () => createSetupCode(client, { scopes: task.scopes, name: coderKeyName(task) }),
+        (code) => coderPrompt(code, task, { apiBase: apiUrl, place })
+    );
 }
 
 const expiry = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

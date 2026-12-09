@@ -72,6 +72,9 @@ export interface SetupArrival {
     name: string;
     setup: SetupRef;
     text?: string;
+    /** What keeps the note to one, where that's narrower than what it sets up (`setupSubject`): a setup on the
+     *  person's own computer is one per arrival, its card folding the one before about the same agent and apps. */
+    key?: string;
 }
 
 export const ChatSourceContext = createContext<ChatSource | null>(null);

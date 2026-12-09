@@ -9,6 +9,8 @@ import { AGENT_ID, fakeCoordinatorAgent, type ExtraRoutes, type LiveEvent } from
 import { AT_WORK_SCENARIOS, atWorkRoutes, type ScenarioId } from '../fixtures/atWorkScenarios';
 import { ANTHROPIC_KEY, SWITCHING_AGENT, switcherRoutes } from '../fixtures/coordinatorSwitchers';
 import { teamRead } from '../fixtures/agentTeamThread';
+import { keepLabCode, localSetupNote, localSetupRoutes, type LocalSetupState } from '../fixtures/localSetup';
+import { KEPT_CODE } from '../cards/LocalSetupCard';
 import { forAppsNote, forAppsRoutes, type AgentForAppsState } from '@/screens/work/fixtures/agentForApps';
 import { settingsFor } from '@/screens/work/conversation/fixtures/workAgent';
 import { makeFixtureFetch } from '@/screens/console/fixtures/fixtureFetch';
@@ -33,6 +35,9 @@ export interface ChatWorld {
     team?: boolean;
     /** An agent an agents page made, its note in the thread: waiting on what it needs, or ready. */
     agentForApps?: AgentForAppsState;
+    /** NoClick being set up in Claude Code on the owner's own computer, its note in the thread, as far as it went (the
+     *  code the card copied before kept in this browser, past `fresh`). */
+    localSetup?: LocalSetupState;
     /** The account has no NoClick (its lookup finds none). */
     missing?: boolean;
     /** Reading which session it's in never answers (`hangs`), or is refused (`refused`). */
@@ -154,6 +159,7 @@ function routesOf(world: ChatWorld, agent: () => Json): ExtraRoutes {
         (method, path) => (method === 'GET' && world.reads && path in world.reads ? json(world.reads[path]) : undefined),
         ...(scenario ? [atWorkRoutes(scenario)] : []),
         ...(world.agentForApps ? [forAppsRoutes(world.agentForApps) satisfies ExtraRoutes] : []),
+        ...(world.localSetup ? [localSetupRoutes(world.localSetup, CONNECTIONS)] : []),
         ...(world.team
             ? [
                   ((method, path) => {
@@ -194,11 +200,16 @@ async function unrouted(response: Response): Promise<boolean> {
  *  every call. */
 export function chatWorld(world: ChatWorld, actsAs: 'owner' | 'key' = 'owner', observe?: Observe): ChatLabWorld {
     const scenario = world.beside ? AT_WORK_SCENARIOS[world.beside] : null;
+    // The browser's own memory of the setup's code, as the card left it.
+    if (world.localSetup) keepLabCode(world.localSetup, KEPT_CODE);
     let agent: Json = {};
     const fake = fakeCoordinatorAgent({
         exists: !world.missing,
         agent: SWITCHING_AGENT,
-        history: world.history ?? scenario?.history ?? (world.agentForApps ? [forAppsNote()] : undefined),
+        history:
+            world.history ??
+            scenario?.history ??
+            (world.agentForApps ? [forAppsNote()] : world.localSetup ? [localSetupNote('2026-11-12T09:58:00.000Z')] : undefined),
         streamed: world.streamed,
         operations: [...(world.operations ?? []), ...(scenario?.operations ?? [])],
         memories: world.memories,

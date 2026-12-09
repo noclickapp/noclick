@@ -44,6 +44,11 @@ export const SCENES: readonly ChatScene[] = [
     { id: 'approval-deletion', title: 'A deletion waiting for your OK', group: 'Cards', world: approvalScene('deletion') },
     { id: 'agent-for-apps-waiting', title: 'An agent from an agents page, waiting on Roblox and a model', group: 'Cards', world: { agentForApps: 'waiting' } },
     { id: 'agent-for-apps-ready', title: 'An agent from an agents page, with everything connected', group: 'Cards', world: { agentForApps: 'ready' } },
+    { id: 'local-setup-fresh', title: 'NoClick in a coding agent on your computer: Copy prompt', group: 'Cards', world: { localSetup: 'fresh' } },
+    { id: 'local-setup-waiting', title: 'NoClick in a coding agent on your computer: waiting for the prompt', group: 'Cards', world: { localSetup: 'waiting' } },
+    { id: 'local-setup-working', title: 'NoClick in a coding agent on your computer: signed in, an app to connect', group: 'Cards', world: { localSetup: 'working' } },
+    { id: 'local-setup-done', title: 'NoClick in a coding agent on your computer: all set', group: 'Cards', world: { localSetup: 'done' } },
+    { id: 'local-setup-lapsed', title: 'NoClick in a coding agent on your computer: its code lapsed', group: 'Cards', world: { localSetup: 'lapsed' } },
 
     { id: 'working', title: 'A turn at work: Stop', group: 'A turn at work', world: WORKING },
     { id: 'steer', title: 'A turn at work: Steer', group: 'A turn at work', world: WORKING, steps: [{ type: '[data-testid="coordinator-home"] textarea', text: 'And a contact form?' }] },

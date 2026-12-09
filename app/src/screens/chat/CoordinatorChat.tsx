@@ -112,13 +112,13 @@ function Chat({ client, referenceDisplay, children }: { client: NoClick; referen
 
     const listFiles = useCallback((query: string): Promise<ChatFile[]> => accountFiles(client, query), [client]);
 
-    // A note the conversation keeps once per workflow; read back at once, so it never waits on the stream.
+    // A note the conversation keeps once per what it sets up (its key); read back at once, so it never waits on the stream.
     const rereadHistory = state.rereadHistory;
     const arrive = useCallback(
-        async ({ name, setup, text }: SetupArrival) => {
+        async ({ name, setup, text, key }: SetupArrival) => {
             const named = name.split(/\s+/).join(' ').trim().slice(0, 120) || 'your automation';
             if (!session) return;
-            await agent.note(session, text ?? `Let’s finish setting up ${named}.`, { data: { setup: { ...setup } } as JsonObject, key: `setup:${setupSubject(setup)}` });
+            await agent.note(session, text ?? `Let’s finish setting up ${named}.`, { data: { setup: { ...setup } } as JsonObject, key: `setup:${key ?? setupSubject(setup)}` });
             await rereadHistory();
         },
         [agent, session, rereadHistory]

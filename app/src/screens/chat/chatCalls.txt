@@ -39,6 +39,7 @@ GET /v1/channels/8554d409-867f-466e-a7f1-a71adcf0311d
 GET /v1/channels/8554d409-867f-466e-a7f1-a71adcf0311d/messages
 GET /v1/channels/ch_roblox
 GET /v1/channels/ch_roblox/messages
+GET /v1/cli/setup_codes/sc_kept
 GET /v1/connections
 GET /v1/harnesses
 GET /v1/harnesses/claude_code/models

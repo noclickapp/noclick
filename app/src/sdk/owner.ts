@@ -283,18 +283,41 @@ export async function createKey(client: NoClick, input: CreateKeyInput): Promise
     return keyView(key);
 }
 
-export interface SetupCode {
+/** How far a setup code went (GET /v1/cli/setup_codes/{id}): waiting to be redeemed, used or lapsed, when its key was
+ *  handed over, and the first time that key reached NoClick's MCP server, connected an account and ran an operation,
+ *  with where it was made. */
+export interface SetupCodeStatus {
     object: 'setup_code';
-    /** Redeemed once, by POST /v1/setup, for a key of this account. */
-    code: string;
+    id: string;
     key_name: string;
     expires_at: string;
+    status: 'waiting' | 'used' | 'expired';
+    source: string;
+    page: string | null;
+    redeemed_at: string | null;
+    mcp_reached_at: string | null;
+    connected_at: string | null;
+    first_operation_at: string | null;
+}
+
+export interface SetupCode extends SetupCodeStatus {
+    /** Redeemed once, by POST /v1/setup, for a key of this account: shown only as it's made. */
+    code: string;
 }
 
 /** A one-time code a coding agent trades for a key that lands in its project's .env, never in its context; the key
- *  also holds `scopes`, ones a key with every scope doesn't, and takes `name`, for the task it's for. */
-export async function createSetupCode(client: NoClick, { scopes, name }: { scopes?: readonly string[]; name?: string } = {}): Promise<SetupCode> {
-    return (await Key.setupCode({ client, scopes: scopes?.length ? [...scopes] : undefined, name })).raw as unknown as SetupCode;
+ *  also holds `scopes`, ones a key with every scope doesn't, and takes `name`, for the task it's for. `source` (a word)
+ *  and `page` (a path) say where it was made. */
+export async function createSetupCode(
+    client: NoClick,
+    { scopes, name, source, page }: { scopes?: readonly string[]; name?: string; source?: string; page?: string } = {}
+): Promise<SetupCode> {
+    return (await Key.setupCode({ client, scopes: scopes?.length ? [...scopes] : undefined, name, source, page })).raw as unknown as SetupCode;
+}
+
+/** How far one of the account's setup codes went; its code is never shown again. */
+export async function getSetupCode(client: NoClick, codeId: string): Promise<SetupCodeStatus> {
+    return (await Key.getSetupCode(codeId, { client })).raw as unknown as SetupCodeStatus;
 }
 
 export async function updateKey(client: NoClick, keyId: string, input: UpdateKeyInput): Promise<KeyView> {
