@@ -94,9 +94,22 @@ export default {
                     '0%': { opacity: '0' },
                     '100%': { opacity: '1' },
                 },
+                // A ring leaving a button as it does its thing (the setup page's Copy prompt), once.
+                'ring-out': {
+                    '0%': { opacity: '1', transform: 'scale(1)' },
+                    '100%': { opacity: '0', transform: 'scale(1.06)' },
+                },
+                // A soft halo around what's next (a setup step's number), to draw the eye there.
+                halo: {
+                    '0%': { opacity: '0', transform: 'scale(1)' },
+                    '15%': { opacity: '0.8' },
+                    '100%': { opacity: '0', transform: 'scale(1.9)' },
+                },
             },
             animation: {
                 shimmer: 'shimmer 2.5s ease-in-out infinite',
+                'ring-out': 'ring-out 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
+                halo: 'halo 1.1s ease-out 0.9s 2 both',
                 'slide-up': 'slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 'ribbon-fade-in': 'ribbon-fade-in 575ms cubic-bezier(0.22, 1, 0.36, 1)',
                 'pill-fade-in': 'pill-fade-in 200ms ease-out',

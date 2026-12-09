@@ -71,6 +71,9 @@ describe('the setup page, signed out', () => {
         fireEvent.click(copy);
         await waitFor(() => expect(copied).toHaveLength(1));
         expect(copied[0]).toBe(prompt(NEW_START));
+        // The button says it's copied, in the page's own colours; then the prompt folds away.
+        await waitFor(() => expect(within(page).getByTestId('local-setup-copy').textContent).toBe('Copied'));
+        expect(within(page).getByTestId('local-setup-copy').className).not.toMatch(/emerald|green/);
         expect(asked.find((a) => a.method === 'POST' && a.path === '/v1/public/start_codes')?.body).toEqual({
             source: 'agents',
             page: '/agents/claude-code/gmail-linear',
@@ -89,8 +92,9 @@ describe('the setup page, signed out', () => {
         expect(asked.some((a) => a.path === '/v1/public/start_codes/current' && a.code === NEW_START)).toBe(true);
         // Kept in this browser, so a reload follows the same code; a second copy is the same prompt.
         expect(localStorage.getItem(KEPT_CODE + SETUP.id)).toBe(NEW_START);
-        expect(within(page).getByRole('button', { name: 'Copied. Copy again' }).textContent).toBe('Copied');
-        fireEvent.click(within(page).getByTestId('local-setup-copy-again'));
+        const again = await within(page).findByRole('button', { name: 'Copy again' }, { timeout: 3000 });
+        expect(within(page).getByRole('button', { name: 'Show prompt' }).getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(again);
         await waitFor(() => expect(copied).toHaveLength(2));
         expect(copied[1]).toBe(copied[0]);
     });

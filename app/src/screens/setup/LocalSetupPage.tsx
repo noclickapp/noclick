@@ -8,8 +8,8 @@
 // offers one task to try that only reads, and a start code's page offers keeping the account: a code mailed to the
 // person's email, typed back here (or `noclick claim` in their terminal). A code that ran out unused reads as plain,
 // never as an error, with a new prompt the one thing to do.
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowUpRight, Check, ChevronDown, Copy } from 'lucide-react';
 import type { LocalSetupRef } from '@/lib/agentThread/thread';
 import { HARNESS_BRANDS, type HarnessBrand } from '@/lib/harnessBrand';
 import { PILL_PRIMARY, PILL_QUIET, StepList } from '@/ui/chat/primitives';
@@ -54,9 +54,11 @@ const usd = (amount: number) => (Number.isInteger(amount) ? `$${amount}` : `$${a
 /** A soft card the page sets words in (the prompt, a task to try), its one action at its foot on the right. */
 const SOFT_CARD = 'relative rounded-[18px] bg-foreground/[0.045] px-4 pt-3.5 text-left shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.07)]';
 const STEP_TITLE = 'mb-2.5 mt-0.5 text-[15px] font-medium leading-snug text-foreground';
-const BIG = 'h-12 w-full justify-center gap-2 text-[16px] font-semibold';
-const COPIED = 'bg-emerald-600 text-white hover:opacity-100 hover:bg-emerald-600/90 dark:bg-emerald-500 dark:hover:bg-emerald-500/90';
-const DONE = 'bg-emerald-600 text-white dark:bg-emerald-500';
+const BIG = 'relative h-12 w-full justify-center gap-2 text-[16px] font-semibold transition-transform active:scale-[0.985] motion-reduce:transform-none';
+/** How long "Copied" holds on the button before the prompt folds away and step 2 takes the eye. */
+const FOLD_AFTER_MS = 900;
+/** The check's pop: quick, with a little overshoot, and still where motion is reduced. */
+const POP = 'animate-in fade-in zoom-in-50 duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] motion-reduce:animate-none';
 
 export function LocalSetupPage({ setup, source, site, marks, start, onBack }: LocalSetupPageProps) {
     const local = useLocalSetup(setup, source, site, {
@@ -72,22 +74,70 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
     // it's used. After a reload, a code still waiting is followed but its prompt isn't known here, so a new one is
     // offered instead.
     const prompt = copied ? copier.prompt : local.promptFor(NOT_YET);
-    // The page's one call to action: a big button under the prompt, green with a check once it's copied (a click copies
-    // it again). After a reload its prompt isn't known, so a quiet button offers a new one.
-    const copy = redeemed ? null : copied && copier.prompt ? (
-        <button type="button" className={cn(PILL_PRIMARY, BIG, COPIED)} onClick={() => void copier.again()} aria-label="Copied. Copy again" title="Copy again" data-testid="local-setup-copy-again">
-            <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-            Copied
-        </button>
-    ) : copied ? (
+    // A copy is a moment: the button says Copied with a check, then the prompt folds away so the eye moves to step 2
+    // (Show prompt brings it back). A copy the browser blocked keeps the prompt open, to copy by hand; after a reload a
+    // code still waiting starts folded, its prompt not known here.
+    const [fresh, setFresh] = useState(false);
+    const [recopied, setRecopied] = useState(false);
+    const [shown, setShown] = useState(false);
+    useEffect(() => {
+        if (!fresh) return;
+        const fold = window.setTimeout(() => setFresh(false), FOLD_AFTER_MS);
+        return () => window.clearTimeout(fold);
+    }, [fresh]);
+    useEffect(() => {
+        if (!recopied) return;
+        const settle = window.setTimeout(() => setRecopied(false), 1600);
+        return () => window.clearTimeout(settle);
+    }, [recopied]);
+    const blocked = copier.state === 'copy-failed';
+    const justCopied = fresh && copier.state === 'copied';
+    const folded = copied && !fresh && !blocked;
+    const big = redeemed || (copied && !copier.prompt) ? null : (
+        <div className="relative">
+            <button
+                type="button"
+                className={cn(PILL_PRIMARY, BIG)}
+                onClick={() => void (copied ? copier.again() : copier.copy()).then(() => setFresh(true))}
+                disabled={copier.creating}
+                data-testid="local-setup-copy"
+            >
+                {justCopied ? (
+                    <span key="copied" className={cn('inline-flex items-center gap-2', POP)}>
+                        <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+                        Copied
+                    </span>
+                ) : (
+                    <span key="copy" className="inline-flex items-center gap-2">
+                        <Copy className="h-[18px] w-[18px]" aria-hidden="true" />
+                        {copier.creating ? 'Making a code…' : current && !copied ? 'Copy a new prompt' : 'Copy prompt'}
+                    </span>
+                )}
+            </button>
+            {/* A ring that leaves the button as it copies, once. */}
+            {justCopied && (
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 animate-ring-out rounded-full shadow-[0_0_0_2px_hsl(var(--foreground)/0.35)] motion-reduce:hidden"
+                />
+            )}
+        </div>
+    );
+    const again = copier.prompt ? (
+        <div className="-ml-3 flex flex-wrap items-center">
+            <button type="button" className={PILL_QUIET} onClick={() => setShown((open) => !open)} aria-expanded={shown}>
+                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-300', shown && 'rotate-180')} aria-hidden="true" />
+                {shown ? 'Hide prompt' : 'Show prompt'}
+            </button>
+            <button type="button" className={PILL_QUIET} onClick={() => void copier.again().then(() => setRecopied(true))} data-testid="local-setup-copy-again">
+                {recopied && copier.state === 'copied' ? <Check className={cn('h-3.5 w-3.5', POP)} strokeWidth={3} aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                {recopied && copier.state === 'copied' ? 'Copied' : 'Copy again'}
+            </button>
+        </div>
+    ) : (
         <button type="button" className={cn(PILL_QUIET, '-ml-3')} onClick={() => void copier.copy()} disabled={copier.creating} data-testid="local-setup-copy">
             <Copy className="h-3.5 w-3.5" />
             {copier.creating ? 'Making a code…' : 'Copy a new prompt'}
-        </button>
-    ) : (
-        <button type="button" className={cn(PILL_PRIMARY, BIG)} onClick={() => void copier.copy()} disabled={copier.creating} data-testid="local-setup-copy">
-            <Copy className="h-[18px] w-[18px]" aria-hidden="true" />
-            {copier.creating ? 'Making a code…' : current ? 'Copy a new prompt' : 'Copy prompt'}
         </button>
     );
 
@@ -131,8 +181,21 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
                                     {copied ? 'Prompt copied' : 'Copy this prompt'}
                                     {copied && !redeemed && until && <span className="font-normal text-muted-foreground"> · its code works once, until {until}</span>}
                                 </h2>
-                                {prompt && <Prompt text={prompt} used={redeemed} />}
-                                {copy && <div className={cn(prompt && 'mt-3')}>{copy}</div>}
+                                {prompt && (
+                                    <Fold open={!folded || shown}>
+                                        <Prompt text={prompt} used={redeemed} />
+                                    </Fold>
+                                )}
+                                {big && (
+                                    <Fold open={!folded}>
+                                        <div className="pt-3">{big}</div>
+                                    </Fold>
+                                )}
+                                {copied && !redeemed && (
+                                    <Fold open={folded}>
+                                        <div className={cn(shown ? 'pt-2' : '-mt-1.5')}>{again}</div>
+                                    </Fold>
+                                )}
                                 {copier.state === 'copy-failed' && (
                                     <p className="mb-0 mt-2.5 text-[13px] text-muted-foreground">Your browser blocked the copy. Select the prompt above and copy it by hand.</p>
                                 )}
@@ -143,8 +206,13 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
                                 )}
                             </div>
                         </li>
-                        <li className="grid grid-cols-[26px_minmax(0,1fr)] items-start gap-3">
-                            <Numbered n={2} done={redeemed} />
+                        <li
+                            className={cn(
+                                'grid grid-cols-[26px_minmax(0,1fr)] items-start gap-3 transition-opacity duration-500 motion-reduce:transition-none',
+                                !copied && !redeemed && 'opacity-[0.55]'
+                            )}
+                        >
+                            <Numbered n={2} done={redeemed} calling={copied && !redeemed} />
                             <div className="min-w-0">
                                 <h2 className={STEP_TITLE}>
                                     Paste it into{' '}
@@ -181,6 +249,24 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
     );
 }
 
+/** Opens and closes its content by its own height (the app's grid-rows fold); closed, it's out of the tab order. */
+function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+    return (
+        <div
+            aria-hidden={!open}
+            inert={!open}
+            className={cn(
+                'grid motion-reduce:transition-none',
+                open
+                    ? 'visible grid-rows-[1fr] opacity-100 [transition:grid-template-rows_.45s_cubic-bezier(.3,.8,.3,1),opacity_.3s_ease]'
+                    : 'invisible grid-rows-[0fr] opacity-0 [transition:grid-template-rows_.45s_cubic-bezier(.3,.8,.3,1),opacity_.2s_ease,visibility_0s_.45s]'
+            )}
+        >
+            <div className="min-h-0 overflow-hidden">{children}</div>
+        </div>
+    );
+}
+
 /** The coding agent's own mark, `size` pixels square: a harness's art (lib/harnessBrand), else its client's own mark,
  *  else the protocol's, where the page names no agent. */
 function AgentMark({ guide, size }: { guide?: ClientGuide; size: number }) {
@@ -202,16 +288,30 @@ function AgentMark({ guide, size }: { guide?: ClientGuide; size: number }) {
 }
 
 /** A step's number in its ring, a tick once it's done. */
-function Numbered({ n, done }: { n: number; done: boolean }) {
+function Numbered({ n, done, calling = false }: { n: number; done: boolean; calling?: boolean }) {
     return (
-        <span
-            className={cn(
-                'mt-px grid h-6 w-6 place-items-center rounded-full text-[12.5px] font-semibold',
-                done ? DONE : 'text-foreground/85 shadow-[inset_0_0_0_1.5px_hsl(var(--foreground)/0.25)]'
+        <span className="relative mt-px grid h-6 w-6 place-items-center" aria-hidden="true">
+            {done ? (
+                <span key="done" className={cn('grid h-6 w-6 place-items-center rounded-full bg-foreground text-background', POP)}>
+                    <Check className="h-3.5 w-3.5" strokeWidth={3.25} />
+                </span>
+            ) : (
+                <span
+                    key="n"
+                    className={cn(
+                        'grid h-6 w-6 place-items-center rounded-full text-[12.5px] font-semibold text-foreground/85 transition-shadow duration-500',
+                        calling ? 'shadow-[inset_0_0_0_1.5px_hsl(var(--foreground)/0.7)]' : 'shadow-[inset_0_0_0_1.5px_hsl(var(--foreground)/0.25)]'
+                    )}
+                >
+                    {n}
+                </span>
             )}
-            aria-hidden="true"
-        >
-            {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
+            {/* Once step 1 is done, step 2's number calls twice, as the prompt folds away. */}
+            {calling && (
+                <span
+                    className="pointer-events-none absolute inset-0 animate-halo rounded-full shadow-[0_0_0_1.5px_hsl(var(--foreground)/0.5)] motion-reduce:hidden"
+                />
+            )}
         </span>
     );
 }
@@ -221,11 +321,11 @@ function Prompt({ text, used }: { text: string; used: boolean }) {
     const parts = text.split(NOT_YET);
     return (
         <div className={cn(SOFT_CARD, 'pb-3.5 transition-opacity', used && 'opacity-[0.55]')}>
-            <p data-testid="local-setup-prompt" className="m-0 whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-foreground/[0.88]">
+            <p data-testid="local-setup-prompt" className="m-0 whitespace-pre-wrap break-words text-[14.5px] leading-[1.65] text-foreground/80">
                 {parts.map((part, i) => (
                     <span key={i}>
                         {part}
-                        {i < parts.length - 1 && <span className="text-muted-foreground">made when you copy</span>}
+                        {i < parts.length - 1 && <span className="rounded-md bg-foreground/[0.07] px-1.5 py-px text-muted-foreground">made when you copy</span>}
                     </span>
                 ))}
             </p>
