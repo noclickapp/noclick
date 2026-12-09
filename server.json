@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.noclickapp/noclick",
+  "title": "NoClick",
+  "description": "Build, buy and deploy infrastructure for agent products: agents, apps, phone numbers, domains.",
+  "repository": {
+    "url": "https://github.com/noclickapp/noclick",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "websiteUrl": "https://www.noclick.com/docs/guide/mcp",
+  "icons": [
+    {
+      "src": "https://www.noclick.com/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.noclick.com"
+    }
+  ]
+}

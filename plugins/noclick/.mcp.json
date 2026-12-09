@@ -2,7 +2,7 @@
   "mcpServers": {
     "noclick": {
       "type": "http",
-      "url": "https://api.noclick.io/mcp"
+      "url": "https://mcp.noclick.com"
     }
   }
 }

@@ -10,14 +10,15 @@
     {
       "name": "noclick",
       "source": "./plugins/noclick",
-      "description": "Build, edit, run, and inspect NoClick workflows from Claude Code through NoClick's hosted OAuth MCP server.",
+      "description": "Build, buy and deploy infrastructure for agent products from Claude Code: agents, apps, workflows, connected accounts, phone numbers and domains.",
       "category": "integrations",
       "keywords": [
         "noclick",
         "mcp",
-        "automation",
+        "agents",
+        "infrastructure",
+        "deploy",
         "workflows",
-        "ai-agents",
         "integrations"
       ]
     }

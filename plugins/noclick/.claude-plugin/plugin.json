@@ -2,21 +2,22 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "noclick",
   "displayName": "NoClick",
-  "description": "Build, edit, run, and inspect NoClick workflows from Claude Code through NoClick's hosted OAuth MCP server.",
-  "version": "1.0.0",
+  "description": "Build, buy and deploy infrastructure for agent products from Claude Code: agents, apps, workflows, connected accounts, phone numbers and domains.",
+  "version": "2.0.0",
   "author": {
     "name": "NoClick",
     "url": "https://noclick.com"
   },
-  "homepage": "https://docs.noclick.com/mcp/setup",
+  "homepage": "https://www.noclick.com/docs/guide/mcp",
   "repository": "https://github.com/noclickapp/noclick",
   "license": "Apache-2.0",
   "keywords": [
     "noclick",
     "mcp",
-    "automation",
+    "agents",
+    "infrastructure",
+    "deploy",
     "workflows",
-    "ai-agents",
     "integrations"
   ]
 }
