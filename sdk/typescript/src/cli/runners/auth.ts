@@ -160,7 +160,7 @@ export async function signup(values: Values, io: Io): Promise<number> {
   const limits = (made.limits ?? {}) as { until_claimed?: string[] };
   answer(io, values, shown, () => {
     io.err(words.works);
-    io.err("Waits for a person to claim it:");
+    io.err("Waits for a person to claim it, or to pay funds into it:");
     for (const held of limits.until_claimed ?? []) io.err(`  - ${held}`);
     io.err("Give your person this link to claim the account:");
     return [String(made.claim_url)];

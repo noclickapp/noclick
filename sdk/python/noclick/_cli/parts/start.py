@@ -95,7 +95,7 @@ def cmd_signup(args: argparse.Namespace) -> int:
         out.print_json({k: v for k, v in made.items() if k != "key"})
     else:
         out.note(screens.WORKS)
-        out.note("Waits for a person to claim it:")
+        out.note("Waits for a person to claim it, or to pay funds into it:")
         for held in (made.get("limits") or {}).get("until_claimed", []):
             out.note(f"  - {held}")
         out.note("Give your person this link to claim the account:")

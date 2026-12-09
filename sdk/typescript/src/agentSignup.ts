@@ -38,8 +38,9 @@ export class AgentSignup {
 
   /**
    * The sign-up that made this key: its `status` (`unclaimed`, `claimed`, `declined`, or `expired` for one that
-   * expired before unclaimed accounts stopped expiring) and, while unclaimed, `limits`. A `NotFound` for a key no
-   * agent's sign-up made.
+   * expired before unclaimed accounts stopped expiring) and, while unclaimed, `limits`: `funded`, whether a person paid
+   * funds in, which lifts everything a claim would but spending past them; `funds_usd`, what's left of them; and what
+   * still waits. A `NotFound` for a key no agent's sign-up made.
    */
   static async current(options: { client?: NoClick } = {}): Promise<JsonObject> {
     return asObject(await resolveClient(options.client).request("GET", "/v1/agent_signups/current", { user: null }));

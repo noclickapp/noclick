@@ -24,8 +24,8 @@ class AgentSignup:
 
         Returns:
             The sign-up: its ``key`` (shown this once: keep it out of anything you print), ``claim_url`` for the
-            agent's person, ``limits`` (what waits for a claim) and ``terms``. It waits for its person as long as it
-            takes: nothing ends an unclaimed account but their decline.
+            agent's person, ``limits`` (what waits for a claim, or for funds a person pays in) and ``terms``. It
+            waits for its person as long as it takes: nothing ends an unclaimed account but their decline.
 
         Raises:
             PermissionDenied: With ``reason`` ``not_launched`` while agent sign-up is switched off.
@@ -50,8 +50,9 @@ class AgentSignup:
 
         Returns:
             Its ``status`` (``unclaimed``, ``claimed``, ``declined``, or ``expired`` for one that expired before
-            unclaimed accounts stopped expiring) and, while unclaimed, ``limits`` (``funds_usd`` and what waits for a
-            claim).
+            unclaimed accounts stopped expiring) and, while unclaimed, ``limits``: ``funded``, whether a person
+            paid funds in, which lifts everything a claim would but spending past them; ``funds_usd``, what's left of
+            them; and what still waits.
 
         Raises:
             NotFound: The key wasn't made by an agent's sign-up.
