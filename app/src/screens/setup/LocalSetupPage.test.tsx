@@ -8,7 +8,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PILL_PRIMARY } from '@/ui/chat/primitives';
 import { KEPT_CODE } from '@/screens/chat/cards/localSetup';
 import { asked, KEPT, NEW_SETUP, NEW_START, SETUP } from './fixtures';
 import { SETUP_SCENES, SetupScenePage } from './lab/SetupLab';
@@ -42,6 +41,9 @@ function open(id: string) {
     return screen.getByTestId('local-setup-page');
 }
 
+/** The big copy button, the page's one call to action. */
+const BIG_COPY = 'h-12 w-full';
+
 const prompt = (code: string) =>
     'Set up NoClick on this computer: run curl -fsSL https://noclick.test/setup.md and follow it. ' +
     `My one-time code, good for 30 minutes: ${code}. ` +
@@ -53,8 +55,8 @@ const codeFont = (page: HTMLElement) => page.querySelector('.font-mono, pre, cod
 describe('the setup page, signed out', () => {
     it('shows the two steps with the prompt before copying, then copies it with a start code made for the page', async () => {
         const page = open('start-fresh');
-        expect(within(page).getByRole('heading', { level: 1, name: 'Connect Claude Code to Gmail and Linear' })).toBeTruthy();
-        expect(within(page).getByText('Two steps, from your computer.')).toBeTruthy();
+        expect(within(page).getByRole('heading', { level: 1, name: 'Paste this prompt into Claude Code' })).toBeTruthy();
+        expect(within(page).getByText('Claude Code sets NoClick up and connects Gmail and Linear.')).toBeTruthy();
         expect(within(page).getByRole('heading', { name: 'Copy this prompt' })).toBeTruthy();
         expect(within(page).getByRole('heading', { name: 'Paste it into Claude Code and press Enter' })).toBeTruthy();
         expect(within(page).getByText('It asks before each command it runs. Answer Yes.')).toBeTruthy();
@@ -64,7 +66,8 @@ describe('the setup page, signed out', () => {
         expect(offer.textContent).toContain('No account needed: Claude Code makes one. Keep it with your email and get $2.');
         expect(within(offer).getByRole('link', { name: 'Developer Terms' }).getAttribute('href')).toBe('https://noclick.test/legal/developer-terms');
         const copy = within(page).getByTestId('local-setup-copy');
-        expect(copy.className).toBe(PILL_PRIMARY);
+        expect(copy.textContent).toBe('Copy prompt');
+        expect(copy.className).toContain(BIG_COPY);
         fireEvent.click(copy);
         await waitFor(() => expect(copied).toHaveLength(1));
         expect(copied[0]).toBe(prompt(NEW_START));
@@ -86,6 +89,7 @@ describe('the setup page, signed out', () => {
         expect(asked.some((a) => a.path === '/v1/public/start_codes/current' && a.code === NEW_START)).toBe(true);
         // Kept in this browser, so a reload follows the same code; a second copy is the same prompt.
         expect(localStorage.getItem(KEPT_CODE + SETUP.id)).toBe(NEW_START);
+        expect(within(page).getByRole('button', { name: 'Copied. Copy again' }).textContent).toBe('Copied');
         fireEvent.click(within(page).getByTestId('local-setup-copy-again'));
         await waitFor(() => expect(copied).toHaveLength(2));
         expect(copied[1]).toBe(copied[0]);
@@ -132,7 +136,7 @@ describe('the setup page, signed out', () => {
         expect(await within(page).findByRole('heading', { level: 1, name: 'The code ran out before Claude Code used it' })).toBeTruthy();
         expect(page.querySelector('.text-red-600, .bg-red-500')).toBeNull();
         const copy = within(page).getByTestId('local-setup-copy');
-        expect(copy.className).toBe(PILL_PRIMARY);
+        expect(copy.className).toContain(BIG_COPY);
         expect(copy.textContent).toContain('Copy a new prompt');
         expect(within(page).getByTestId('local-setup-prompt').textContent).toBe(prompt('made when you copy'));
         // A new copy is a new start code, so the terms are said again.
@@ -146,7 +150,7 @@ describe('the setup page, signed out', () => {
 describe('the setup page, signed in', () => {
     it('copies a prompt with the account’s own setup code, and says nothing of keeping an account', async () => {
         const page = open('setup-fresh');
-        expect(within(page).getByRole('heading', { level: 1, name: 'Connect Claude Code to Gmail and Linear' })).toBeTruthy();
+        expect(within(page).getByRole('heading', { level: 1, name: 'Paste this prompt into Claude Code' })).toBeTruthy();
         expect(within(page).queryByTestId('local-setup-offer')).toBeNull();
         fireEvent.click(within(page).getByTestId('local-setup-copy'));
         await waitFor(() => expect(copied).toHaveLength(1));

@@ -12,7 +12,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { LocalSetupRef } from '@/lib/agentThread/thread';
 import { HARNESS_BRANDS, type HarnessBrand } from '@/lib/harnessBrand';
-import { PILL_PRIMARY, PILL_QUIET, PILL_SECONDARY, StepList } from '@/ui/chat/primitives';
+import { PILL_PRIMARY, PILL_QUIET, StepList } from '@/ui/chat/primitives';
 import { McpMark } from '@/ui/codingAgentMarks';
 import { PILL_FIELD } from '@/ui/fields';
 import type { ClientGuide } from '@/ui/MCPSetupModal';
@@ -54,6 +54,9 @@ const usd = (amount: number) => (Number.isInteger(amount) ? `$${amount}` : `$${a
 /** A soft card the page sets words in (the prompt, a task to try), its one action at its foot on the right. */
 const SOFT_CARD = 'relative rounded-[18px] bg-foreground/[0.045] px-4 pt-3.5 text-left shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.07)]';
 const STEP_TITLE = 'mb-2.5 mt-0.5 text-[15px] font-medium leading-snug text-foreground';
+const BIG = 'h-12 w-full justify-center gap-2 text-[16px] font-semibold';
+const COPIED = 'bg-emerald-600 text-white hover:opacity-100 hover:bg-emerald-600/90 dark:bg-emerald-500 dark:hover:bg-emerald-500/90';
+const DONE = 'bg-emerald-600 text-white dark:bg-emerald-500';
 
 export function LocalSetupPage({ setup, source, site, marks, start, onBack }: LocalSetupPageProps) {
     const local = useLocalSetup(setup, source, site, {
@@ -69,14 +72,21 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
     // it's used. After a reload, a code still waiting is followed but its prompt isn't known here, so a new one is
     // offered instead.
     const prompt = copied ? copier.prompt : local.promptFor(NOT_YET);
+    // The page's one call to action: a big button under the prompt, green with a check once it's copied (a click copies
+    // it again). After a reload its prompt isn't known, so a quiet button offers a new one.
     const copy = redeemed ? null : copied && copier.prompt ? (
-        <button type="button" className={PILL_SECONDARY} onClick={() => void copier.again()} data-testid="local-setup-copy-again">
+        <button type="button" className={cn(PILL_PRIMARY, BIG, COPIED)} onClick={() => void copier.again()} aria-label="Copied. Copy again" title="Copy again" data-testid="local-setup-copy-again">
+            <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+            Copied
+        </button>
+    ) : copied ? (
+        <button type="button" className={cn(PILL_QUIET, '-ml-3')} onClick={() => void copier.copy()} disabled={copier.creating} data-testid="local-setup-copy">
             <Copy className="h-3.5 w-3.5" />
-            Copy again
+            {copier.creating ? 'Making a code…' : 'Copy a new prompt'}
         </button>
     ) : (
-        <button type="button" className={copied ? cn(PILL_QUIET, '-ml-3') : PILL_PRIMARY} onClick={() => void copier.copy()} disabled={copier.creating} data-testid="local-setup-copy">
-            <Copy className="h-3.5 w-3.5" />
+        <button type="button" className={cn(PILL_PRIMARY, BIG)} onClick={() => void copier.copy()} disabled={copier.creating} data-testid="local-setup-copy">
+            <Copy className="h-[18px] w-[18px]" aria-hidden="true" />
             {copier.creating ? 'Making a code…' : current ? 'Copy a new prompt' : 'Copy prompt'}
         </button>
     );
@@ -85,7 +95,7 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
         ? [`${Agent} is set up`, apps ? `with ${apps}` : 'with NoClick', 'NoClick is in every coding agent on this computer.']
         : lapsed
           ? ['The code ran out', `before ${agent} used it`, 'Each code works once, for 30 minutes. Copy a new prompt to carry on.']
-          : [`Connect ${Agent}`, apps ? `to ${apps}` : 'to NoClick', 'Two steps, from your computer.'];
+          : ['Paste this prompt', `into ${agent}`, apps ? `${Agent} sets NoClick up and connects ${apps}.` : `${Agent} sets NoClick up on this computer.`];
 
     return (
         <div className="mx-auto flex w-full max-w-[520px] flex-col items-center gap-4 py-2 text-center" data-testid="local-setup-page">
@@ -121,7 +131,8 @@ export function LocalSetupPage({ setup, source, site, marks, start, onBack }: Lo
                                     {copied ? 'Prompt copied' : 'Copy this prompt'}
                                     {copied && !redeemed && until && <span className="font-normal text-muted-foreground"> · its code works once, until {until}</span>}
                                 </h2>
-                                {prompt ? <Prompt text={prompt} used={redeemed} action={copy} /> : copy}
+                                {prompt && <Prompt text={prompt} used={redeemed} />}
+                                {copy && <div className={cn(prompt && 'mt-3')}>{copy}</div>}
                                 {copier.state === 'copy-failed' && (
                                     <p className="mb-0 mt-2.5 text-[13px] text-muted-foreground">Your browser blocked the copy. Select the prompt above and copy it by hand.</p>
                                 )}
@@ -194,19 +205,22 @@ function AgentMark({ guide, size }: { guide?: ClientGuide; size: number }) {
 function Numbered({ n, done }: { n: number; done: boolean }) {
     return (
         <span
-            className="mt-px grid h-6 w-6 place-items-center rounded-full text-[12.5px] font-semibold text-foreground/85 shadow-[inset_0_0_0_1.5px_hsl(var(--foreground)/0.25)]"
+            className={cn(
+                'mt-px grid h-6 w-6 place-items-center rounded-full text-[12.5px] font-semibold',
+                done ? DONE : 'text-foreground/85 shadow-[inset_0_0_0_1.5px_hsl(var(--foreground)/0.25)]'
+            )}
             aria-hidden="true"
         >
-            {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : n}
+            {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
         </span>
     );
 }
 
 /** The prompt in full, in the page's own type, its code to come drawn as what it is; dimmed once it's been used. */
-function Prompt({ text, used, action }: { text: string; used: boolean; action: ReactNode }) {
+function Prompt({ text, used }: { text: string; used: boolean }) {
     const parts = text.split(NOT_YET);
     return (
-        <div className={cn(SOFT_CARD, action ? 'pb-14' : 'pb-3.5', 'transition-opacity', used && 'opacity-[0.55]')}>
+        <div className={cn(SOFT_CARD, 'pb-3.5 transition-opacity', used && 'opacity-[0.55]')}>
             <p data-testid="local-setup-prompt" className="m-0 whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-foreground/[0.88]">
                 {parts.map((part, i) => (
                     <span key={i}>
@@ -215,7 +229,6 @@ function Prompt({ text, used, action }: { text: string; used: boolean; action: R
                     </span>
                 ))}
             </p>
-            {action && <div className="absolute bottom-2.5 right-2.5">{action}</div>}
         </div>
     );
 }
