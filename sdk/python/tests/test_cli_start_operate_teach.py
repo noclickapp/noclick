@@ -264,23 +264,3 @@ def test_help_json_lists_these_commands_from_the_manifest(capsys):
     for name in ("setup", "init", "live start", "live end", "live push", "wait", "docs", "skill", "mcp"):
         assert name in commands and commands[name].get("examples"), name
     assert {"--grep", "--since", "--timeout", "--json"} <= {f["flag"] for f in commands["logs"]["flags"]}
-
-
-def test_mcp_prints_or_installs_the_server_never_the_key(home, here, monkeypatch, capsys):
-    monkeypatch.setenv("CODEX_HOME", str(here / "codex"))
-    assert run("mcp", "claude") == 0
-    shown = json.loads(capsys.readouterr().out)
-    assert shown["mcpServers"]["noclick"] == {"type": "http", "url": "https://mcp.noclick.com",
-                                              "headers": {"Authorization": "Bearer ${NOCLICK_API_KEY}"}}
-    assert not (here / ".mcp.json").exists()
-    for harness, path in (("claude", here / ".mcp.json"), ("cursor", here / ".cursor" / "mcp.json"),
-                          ("codex", here / "codex" / "config.toml")):
-        assert run("mcp", harness, "--install") == 0
-        written = path.read_text()
-        assert "nk_live_test" not in written and "mcp.noclick.com" in written
-        assert run("mcp", harness, "--install") == 0  # twice changes nothing
-        assert path.read_text() == written
-    assert 'bearer_token_env_var = "NOCLICK_API_KEY"' in (here / "codex" / "config.toml").read_text()
-    assert "${env:NOCLICK_API_KEY}" in (here / ".cursor" / "mcp.json").read_text()
-    assert run("mcp", "cursor", "--oauth", "--dir", str(here / "other")) == 0
-    assert "headers" not in capsys.readouterr().out.split("mcpServers")[1]

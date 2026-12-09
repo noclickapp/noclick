@@ -8,7 +8,7 @@ import subprocess
 import pytest
 
 from noclick import cli
-from noclick._cli import completion, updates
+from noclick._cli import browser, completion, updates
 from noclick._cli.parts import account
 from noclick._cli.spec import load
 from platform_helpers import BASE, listing
@@ -175,18 +175,17 @@ def test_powershell_completion_goes_where_each_powershell_says_and_says_when_it_
     assert "No PowerShell here says where its profile is" in capsys.readouterr().err
 
 
-def test_dashboard_opens_the_console_at_a_terminal_and_prints_its_url_otherwise(home, api, capsys, monkeypatch):
+def test_dashboard_opens_the_console_in_the_browser_and_prints_its_url(home, api, capsys, monkeypatch):
     monkeypatch.setenv("NOCLICK_CONSOLE_URL", "https://console.test/developers")
     opened = []
-    monkeypatch.setattr(account, "_open", lambda url: opened.append(url) or True)
-    assert cli.main(["dashboard"]) == 0  # piped: printed, not opened
-    assert capsys.readouterr().out == "https://console.test/developers\n" and opened == []
-    monkeypatch.setattr(account, "_can_open", lambda: True)
+    monkeypatch.setattr(browser, "open_url", lambda url: opened.append(url) or True)
     api.get("/v1/projects").respond(json=listing(PROJECT))
     assert cli.main(["dashboard", "booking"]) == 0
     said = capsys.readouterr()
     page = f"https://console.test/developers/resources/apps/{PROJECT['id']}"
     assert said.out == f"{page}\n" and opened == [page] and "Opened it in your browser." in said.err
+    assert cli.main(["dashboard", "--json"]) == 0 and opened == [page]  # JSON is for a program: nothing opens
+    assert json.loads(capsys.readouterr().out) == {"url": "https://console.test/developers", "opened": False}
     monkeypatch.delenv("NOCLICK_CONSOLE_URL")
     assert cli.main(["dashboard"]) == 1  # the fake API's console isn't known
     assert "NOCLICK_CONSOLE_URL" in capsys.readouterr().err

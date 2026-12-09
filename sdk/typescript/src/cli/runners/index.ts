@@ -5,6 +5,7 @@ import * as account from "./account.ts";
 import * as agents from "./agents.ts";
 import * as auth from "./auth.ts";
 import * as configure from "./configure.ts";
+import * as connect from "./connect.ts";
 import * as data from "./data.ts";
 import { init } from "./init.ts";
 import type { Run } from "./kit.ts";
@@ -54,6 +55,8 @@ export const RUNNERS: Record<string, Run> = {
   docs: teach.docs,
   skill: teach.skill,
   mcp: teach.mcp,
+  connect: connect.connect,
+  run: connect.runOperation,
   signup: auth.signup,
   setup: auth.setup,
   login: auth.login,
@@ -64,6 +67,7 @@ export const RUNNERS: Record<string, Run> = {
   "profile show": account.profileShow,
   completion: account.completionCmd,
   dashboard: account.dashboard,
+  funds: account.funds,
   changelog: account.changelogCmd,
   deploy: ship.deploy,
   link: ship.link,

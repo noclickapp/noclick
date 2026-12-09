@@ -1621,6 +1621,62 @@
   },
   {
    "path": [
+    "funds"
+   ],
+   "summary": "Show the balance and add funds in your browser.",
+   "description": "Show the balance, then open a checkout in your browser (an amount: a one-tap link for it; none: NoClick's Add funds page, signed in) and wait until the money lands.",
+   "auth": true,
+   "args": [
+    {
+     "name": "amount",
+     "metavar": "usd",
+     "optional": true,
+     "help": "Whole dollars to add: a checkout link for exactly that, the plan's fee on top."
+    }
+   ],
+   "flags": [
+    {
+     "flag": "--json",
+     "dest": "json",
+     "type": "bool",
+     "help": "Print JSON instead of a table."
+    },
+    {
+     "flag": "--no-open",
+     "dest": "no_open",
+     "type": "bool",
+     "help": "Only show the balance."
+    },
+    {
+     "flag": "--no-browser",
+     "dest": "no_browser",
+     "type": "bool",
+     "help": "Print the link without opening a browser."
+    },
+    {
+     "flag": "--no-wait",
+     "dest": "no_wait",
+     "type": "bool",
+     "help": "Open the checkout and don't wait for the money."
+    },
+    {
+     "flag": "--timeout",
+     "dest": "timeout",
+     "type": "number",
+     "metavar": "SECONDS",
+     "help": "How long to wait for the money (default 300); then exit 3.",
+     "default": 300.0
+    }
+   ],
+   "examples": [
+    "noclick funds",
+    "noclick funds 25",
+    "noclick funds 25 --no-wait --json",
+    "noclick funds --no-open"
+   ]
+  },
+  {
+   "path": [
     "changelog"
    ],
    "summary": "What changed in NoClick lately, newest first.",
@@ -1647,6 +1703,138 @@
      "help": "At most this many (default 10).",
      "default": 10
     }
+   ]
+  },
+  {
+   "path": [
+    "connect"
+   ],
+   "summary": "Connect an app's account: a link, opened here.",
+   "description": "Connect an account on an app (gmail, slack, github, ...): prints the link where its owner connects it, opens it in this machine's browser where there is one, and waits until it's connected.",
+   "auth": true,
+   "args": [
+    {
+     "name": "app",
+     "help": "The app: its name as noclick run lists it (gmail, slack, github, ...)."
+    }
+   ],
+   "flags": [
+    {
+     "flag": "--json",
+     "dest": "json",
+     "type": "bool",
+     "help": "Print JSON instead of a table."
+    },
+    {
+     "flag": "--name",
+     "dest": "name",
+     "type": "string",
+     "metavar": "NAME",
+     "help": "The connection's name, for a second account of the app (default: the app's name)."
+    },
+    {
+     "flag": "--reason",
+     "dest": "reason",
+     "type": "string",
+     "metavar": "TEXT",
+     "help": "Why, shown on the page where you connect it."
+    },
+    {
+     "flag": "--no-browser",
+     "dest": "no_browser",
+     "type": "bool",
+     "help": "Print the link without opening a browser."
+    },
+    {
+     "flag": "--no-wait",
+     "dest": "no_wait",
+     "type": "bool",
+     "help": "Print the link and return at once; --check says later whether it's connected."
+    },
+    {
+     "flag": "--check",
+     "dest": "check",
+     "type": "bool",
+     "help": "Say whether it's connected yet, opening and waiting on nothing: exit 0 once it is, else 3 with its link."
+    },
+    {
+     "flag": "--timeout",
+     "dest": "timeout",
+     "type": "number",
+     "metavar": "SECONDS",
+     "help": "How long to wait for the account (default 300); then exit 3.",
+     "default": 300.0
+    }
+   ],
+   "examples": [
+    "noclick connect gmail",
+    "noclick connect slack --no-wait --json",
+    "noclick connect gmail --check",
+    "noclick connect gmail --name work-gmail"
+   ]
+  },
+  {
+   "path": [
+    "run"
+   ],
+   "summary": "Run an app's operation, or list them.",
+   "description": "Run one operation of a connected app, its arguments as flags (--to ana@example.com), or list what an app can do: noclick run gmail.",
+   "auth": true,
+   "args": [
+    {
+     "name": "ref",
+     "metavar": "app[.operation]",
+     "help": "An app (gmail) or a connection's name, then the operation: gmail.send_email_message. An app alone lists its operations; words after it search them."
+    },
+    {
+     "name": "rest",
+     "metavar": "--argument value",
+     "optional": true,
+     "many": true,
+     "rest": true,
+     "help": "The operation's arguments: --name value (or name=value), a flag alone for yes."
+    }
+   ],
+   "flags": [
+    {
+     "flag": "--json",
+     "dest": "json",
+     "type": "bool",
+     "help": "Print JSON instead of a table."
+    },
+    {
+     "flag": "--user",
+     "dest": "user",
+     "type": "string",
+     "help": "Act for this user: your id for them."
+    },
+    {
+     "flag": "--describe",
+     "dest": "describe",
+     "type": "bool",
+     "help": "Print the operation's arguments instead of running it."
+    },
+    {
+     "flag": "--data",
+     "dest": "data",
+     "type": "string",
+     "metavar": "JSON|@FILE|-",
+     "help": "Its arguments as a JSON object (JSON, @file or - for stdin); flags add to them."
+    },
+    {
+     "flag": "--connection",
+     "dest": "connection",
+     "type": "string",
+     "metavar": "NAME",
+     "help": "The connection to run it through, where the app has several connected accounts."
+    }
+   ],
+   "examples": [
+    "noclick run gmail",
+    "noclick run gmail send email",
+    "noclick run gmail.send_email_message --describe",
+    "noclick run gmail.send_email_message --to me@acme.test --subject Hi --body Ok",
+    "noclick run slack.send_message_to_channel --data @message.json"
    ]
   },
   {
@@ -2264,7 +2452,7 @@
    "path": [
     "open"
    ],
-   "summary": "Print the app's URL, and open it at a terminal.",
+   "summary": "Print the app's URL, and open it in your browser.",
    "auth": true,
    "args": [],
    "flags": [
@@ -3091,54 +3279,73 @@
    "path": [
     "mcp"
    ],
-   "summary": "Add NoClick's MCP server to a coding agent.",
-   "description": "Print, or --install, NoClick's MCP server for a coding agent's harness.",
+   "summary": "Add NoClick to every coding agent on this machine.",
+   "description": "Add NoClick's MCP server to every MCP client on this machine (Claude Code, Codex, Cursor, Claude, VS Code, Antigravity and more), user-wide, signed in with this CLI's key: no browser sign-in, and the key is never printed. Running it again changes only what isn't right yet.",
    "auth": false,
    "args": [
     {
-     "name": "harness",
+     "name": "target",
+     "metavar": "client",
      "optional": true,
      "choices": [
+      "claude-code",
       "claude",
+      "chatgpt",
       "codex",
-      "cursor"
+      "opencode",
+      "openclaw",
+      "hermes",
+      "cursor",
+      "vscode",
+      "copilot",
+      "windsurf",
+      "zed",
+      "antigravity",
+      "gemini",
+      "kiro",
+      "amp",
+      "factory",
+      "goose",
+      "qwen",
+      "kilo",
+      "warp",
+      "junie",
+      "cline",
+      "serve"
      ],
-     "help": "Claude Code (.mcp.json here), Codex (~/.codex/config.toml) or Cursor (.cursor/mcp.json here); none prints the server's URL and how it signs in."
+     "help": "Only this client (claude-code, claude, chatgpt, codex, opencode, openclaw, hermes, cursor, vscode, copilot, windsurf, zed, antigravity, gemini, kiro, amp, factory, goose, qwen, kilo, warp, junie, cline), set up even if it isn't found here. serve: a local MCP server relaying to NoClick's with the stored key, for a client that starts only local servers (noclick mcp writes it where one needs it)."
     }
    ],
    "flags": [
     {
-     "flag": "--install",
-     "dest": "install",
+     "flag": "--json",
+     "dest": "json",
      "type": "bool",
-     "help": "Write it into the harness's config."
+     "help": "Print JSON instead of a table."
+    },
+    {
+     "flag": "--dry-run",
+     "dest": "dry_run",
+     "type": "bool",
+     "help": "Say what it would change, writing nothing."
     },
     {
      "flag": "--oauth",
      "dest": "oauth",
      "type": "bool",
-     "help": "Sign in from the harness in a browser, instead of with a key from the environment."
+     "help": "Leave the key out: each client signs in to NoClick in a browser as it connects."
     },
     {
-     "flag": "--key-env",
-     "dest": "key_env",
-     "type": "string",
-     "metavar": "VAR",
-     "help": "The environment variable holding the key (default NOCLICK_API_KEY).",
-     "default": "NOCLICK_API_KEY"
-    },
-    {
-     "flag": "--dir",
-     "dest": "dir",
-     "type": "string",
-     "help": "The project folder (default: here).",
-     "default": "."
+     "flag": "--install",
+     "dest": "install",
+     "type": "bool"
     }
    ],
    "examples": [
-    "noclick mcp claude --install",
-    "noclick mcp codex --install",
-    "noclick mcp cursor --install --oauth"
+    "noclick mcp",
+    "noclick mcp --dry-run",
+    "noclick mcp codex",
+    "noclick mcp --oauth"
    ]
   },
   {
@@ -3395,7 +3602,7 @@
      ],
      [
       "open",
-      "Print the app's URL, and open it at a terminal."
+      "Print the app's URL, and open it in your browser."
      ],
      [
       "releases",
@@ -3437,6 +3644,19 @@
      [
       "domains",
       "Search for and buy domains."
+     ]
+    ]
+   },
+   {
+    "name": "Connect",
+    "commands": [
+     [
+      "connect",
+      "Connect an app's account: a link, opened here."
+     ],
+     [
+      "run",
+      "Run an app's operation, or list them."
      ]
     ]
    },
@@ -3490,6 +3710,10 @@
      [
       "dashboard",
       "Open the console in your browser."
+     ],
+     [
+      "funds",
+      "Show the balance and add funds in your browser."
      ]
     ]
    },
@@ -3531,7 +3755,7 @@
      ],
      [
       "mcp",
-      "Add NoClick's MCP server to a coding agent."
+      "Add NoClick to every coding agent on this machine."
      ]
     ]
    }
@@ -3868,7 +4092,8 @@
   ],
   "aliases": {
    "top": {
-    "ls": "resources"
+    "ls": "resources",
+    "topup": "funds"
    },
    "group": {
     "ls": "list"

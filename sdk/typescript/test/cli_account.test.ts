@@ -201,22 +201,22 @@ test("PowerShell completion goes where each PowerShell says, and says when it ru
   assert.ok(none.stderr.join("\n").includes("No PowerShell here says where its profile is"), none.stderr.join("\n"));
 });
 
-test("dashboard opens the console at a terminal and prints its URL otherwise", async () => {
+test("dashboard opens the console in the browser, an agent running it or not, and prints its URL", async () => {
   const { api } = setup();
   host.fetch = api.fetch;
   host.env.NOCLICK_CONSOLE_URL = "https://console.test/developers";
   host.env.DISPLAY = ":0";
   const opened: string[] = [];
   host.openUrl = (url) => (opened.push(url), true);
-  let io = captured();
-  assert.equal(await main(["dashboard"], io), OK); // piped: printed, not opened
-  assert.deepEqual([io.stdout, opened], [["https://console.test/developers"], []]);
   api.on("GET", "/v1/projects", json(listing([PROJECT])));
-  io = captured(true);
+  let io = captured(); // piped, as an agent runs it
   assert.equal(await main(["dashboard", "booking"], io), OK);
   const page = `https://console.test/developers/resources/apps/${PROJECT.id}`;
   assert.deepEqual([io.stdout, opened], [[page], [page]]);
   assert.ok(io.stderr.some((l) => l.includes("Opened it in your browser.")));
+  io = captured();
+  assert.equal(await main(["dashboard", "--json"], io), OK); // JSON is for a program: nothing opens
+  assert.deepEqual([JSON.parse(io.stdout.join("\n")), opened], [{ url: "https://console.test/developers", opened: false }, [page]]);
   delete host.env.NOCLICK_CONSOLE_URL;
   io = captured();
   assert.equal(await main(["dashboard"], io), FAILED); // the fake API's console isn't known

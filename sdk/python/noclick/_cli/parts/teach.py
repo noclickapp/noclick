@@ -1,23 +1,21 @@
 """Teach: ``noclick docs`` and ``noclick skill`` print the guides and skills as Markdown for an agent's context (no
-key needed), and ``noclick mcp`` sets NoClick's MCP server up in a coding agent's harness (``noclick help --json``
-lists every command: the shared surface's)."""
+key needed), and ``noclick mcp`` sets NoClick's MCP server up in every coding agent on the machine
+(``noclick._cli.mcp_clients``; ``noclick help --json`` lists every command: the shared surface's)."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+import sys
+from typing import Any, Dict, List
 
-from ..._client import API_KEY_ENV
+from ... import cli
 from ...docs import Docs
 from ...exceptions import NotFound
-from .. import output as out
+from .. import exits, mcp_bridge, mcp_clients, output as out
 
 MCP_URL_ENV = "NOCLICK_MCP_URL"
 DEFAULT_MCP_URL = "https://mcp.noclick.com"
-SERVER = "noclick"
 
 
 # --- docs and skills ----------------------------------------------------------
@@ -76,67 +74,79 @@ def _mcp_url() -> str:
     return os.environ.get(MCP_URL_ENV) or DEFAULT_MCP_URL
 
 
-def _merge_json(path: Path, key: str, entry: Dict[str, Any]) -> bool:
-    """Add ``entry`` as ``SERVER`` under ``key`` in the JSON file at ``path``; False when it holds one already."""
-    data = json.loads(path.read_text()) if path.is_file() and path.read_text().strip() else {}
-    servers = data.setdefault(key, {})
-    if SERVER in servers:
-        return False
-    servers[SERVER] = entry
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n")
-    return True
+# What each status says in the table.
+_DONE = {"added": "added", "updated": "updated", "unchanged": "already set", "would_add": "would add",
+         "would_update": "would update", "failed": "failed"}
 
 
-def _codex(path: Path, url: str, key_env: Optional[str]) -> str:
-    lines = [f"[mcp_servers.{SERVER}]", f'url = "{url}"']
-    if key_env:
-        lines.append(f'bearer_token_env_var = "{key_env}"')
-    return "\n".join(lines) + "\n"
+def _ephemeral() -> bool:
+    """Whether this CLI runs from a copy a package runner may clear (uvx, pipx run): a client told to start it would
+    lose it."""
+    where = sys.executable.replace("\\", "/")
+    return any(part in where for part in ("/uv/archive-", "/.cache/uv/", "/pipx/.cache/"))
+
+
+def _serve(args: argparse.Namespace) -> int:
+    creds = cli._signed_in(args.profile)
+    mcp_bridge.Bridge(_mcp_url(), creds.key).serve(sys.stdin)  # type: ignore[arg-type]
+    return 0
+
+
+def _results(args: argparse.Namespace, values: Dict[str, Any]) -> List[mcp_clients.Result]:
+    """Each client's result: every one on this machine (ChatGPT's steps too), or the one named, found or not. A file
+    two clients share (VS Code and Copilot CLI) is written once and said so."""
+    results: List[mcp_clients.Result] = []
+    written: Dict[str, str] = {}
+    for client in mcp_clients.clients():
+        if args.target not in (None, client["key"]):
+            continue
+        if args.target is None and client["sign_in"] != "ui" and not mcp_clients.found(client):
+            results.append(mcp_clients.Result(client["key"], client["label"], "not_found", client["sign_in"]))
+            continue
+        result = mcp_clients.install(client, values, dry_run=args.dry_run)
+        if result.path in written and result.status in ("unchanged", "would_add", "would_update"):
+            result.status, result.note = "unchanged", f"the same file as {written[result.path]}"
+        elif result.path:
+            written.setdefault(result.path, result.label)
+        results.append(result)
+    return results
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:
+    if args.target == "serve":
+        return _serve(args)
     url = _mcp_url()
-    key_env = None if args.oauth else args.key_env
-    harness = args.harness
-    if harness == "claude":
-        entry: Dict[str, Any] = {"type": "http", "url": url,
-                                 **({"headers": {"Authorization": f"Bearer ${{{key_env}}}"}} if key_env else {})}
-        path, key, text = Path(args.dir) / ".mcp.json", "mcpServers", None
-    elif harness == "cursor":
-        entry = {"url": url, **({"headers": {"Authorization": f"Bearer ${{env:{key_env}}}"}} if key_env else {})}
-        path, key, text = Path(args.dir) / ".cursor" / "mcp.json", "mcpServers", None
-    elif harness == "codex":
-        path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
-        entry, key, text = {}, "", _codex(path, url, key_env)
-    else:
-        out.print_json({"url": url, "auth": "oauth" if not key_env else {"header": "Authorization",
-                                                                        "value": f"Bearer ${key_env}"}})
-        return 0
-    shown = text if text is not None else json.dumps({key: {SERVER: entry}}, indent=2) + "\n"
-    if not args.install:
-        out.line(shown.rstrip())
-        out.note(f"That's {path}'s entry for NoClick. Pass --install to add it there.")
-    elif text is not None:
-        held = path.read_text() if path.is_file() else ""
-        if f"[mcp_servers.{SERVER}]" in held:
-            out.note(f"{path} has a {SERVER} server already: nothing changed.")
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(held + ("\n" if held and not held.endswith("\n\n") else "") + text)
-            out.note(f"Added NoClick to {path}.")
-    elif _merge_json(path, key, entry):
-        out.note(f"Added NoClick to {path}.")
-    else:
-        out.note(f"{path} has a {SERVER} server already: nothing changed.")
-    if key_env:
-        set_here = bool(os.environ.get(key_env))
-        out.note(f"It signs in with the key in {key_env} as the harness starts (the file names the variable, never "
-                 f"the key){'' if set_here else f': set {key_env} where the harness runs (noclick setup or login keeps it for this CLI only)'}.")
-    else:
-        out.note("The harness signs in to NoClick in a browser the first time it connects.")
-    out.note("Restart the harness (or start a new session) to load it.")
-    return 0
+    creds = None if args.oauth else cli._signed_in(args.profile)
+    values = mcp_clients.entry_values(url, creds.key if creds else None, args.profile,
+                                      from_env=bool(creds and creds.source == "env"))
+    results = _results(args, values)
+    failed = any(r.status == "failed" for r in results)
+    if args.json:
+        out.print_json({"url": url, "clients": [r.view() for r in results]})
+        return exits.FAILED if failed else exits.OK
+    done = [r for r in results if r.status not in ("not_found", "by_hand")]
+    out.table(["CLIENT", "CONFIG", "RESULT"],
+              [(r.label, r.path, _DONE[r.status] + (f": {r.note}" if r.note else "")) for r in done],
+              empty="No MCP client NoClick sets up by file is on this machine.")
+    missing = [r.label for r in results if r.status == "not_found"]
+    if missing:
+        out.note(f"Not on this machine: {', '.join(missing)}.")
+    for r in results:
+        if r.status == "by_hand":
+            out.note(f"{r.label}, by hand: " + " ".join(r.steps))
+    if any(r.status != "failed" for r in done):
+        out.note("Each one signs in to NoClick with this CLI's key, written into its config (only you can read the "
+                 "file) or read from this CLI as it starts: no browser sign-in, and the key is never printed. Don't "
+                 "print those configs into a chat: they hold the key." if creds else
+                 "Each one signs in to NoClick in a browser the first time it connects.")
+    by_key = {c["key"]: c for c in mcp_clients.clients()}
+    for r in done:
+        if r.status in ("added", "updated") and by_key[r.key].get("loads"):
+            out.note(f"{r.label}: {mcp_clients.fill(by_key[r.key]['loads'], values)}")
+    if _ephemeral() and any(r.sign_in == "bridge" and r.status in ("added", "updated") for r in done):
+        out.note("This CLI runs from a temporary copy, which Claude starts to reach NoClick: install it to keep "
+                 "(uv tool install noclick, or pipx install noclick), then run noclick mcp again.")
+    return exits.FAILED if failed else exits.OK
 
 
 def register(kit: Any) -> None:
@@ -153,14 +163,15 @@ def register(kit: Any) -> None:
                         auth=False, parents=[kit.as_json], brief="Print a task's playbook, or list them.")
     skill.add_argument("name", nargs="?", help="The skill's name, like ship-an-app.")
     mcp = kit.command(kit.commands, "mcp", cmd_mcp,
-                      "Print, or --install, NoClick's MCP server for a coding agent's harness.", auth=False,
-                      brief="Add NoClick's MCP server to a coding agent.")
-    mcp.add_argument("harness", nargs="?", choices=("claude", "codex", "cursor"),
-                     help="Claude Code (.mcp.json here), Codex (~/.codex/config.toml) or Cursor (.cursor/mcp.json "
-                          "here); none prints the server's URL and how it signs in.")
-    mcp.add_argument("--install", action="store_true", help="Write it into the harness's config.")
+                      "Add NoClick's MCP server to every MCP client on this machine (Claude Code, Codex, Cursor, "
+                      "Claude, VS Code, Antigravity and more), user-wide, signed in with this CLI's key: no browser "
+                      "sign-in, and the key is never printed. Running it again changes only what isn't right yet.",
+                      auth=False, parents=[kit.as_json], brief="Add NoClick to every coding agent on this machine.")
+    mcp.add_argument("target", nargs="?", metavar="CLIENT", choices=(*mcp_clients.keys(), "serve"),
+                     help=f"Only this client ({', '.join(mcp_clients.keys())}), set up even if it isn't found here. "
+                          "serve: a local MCP server relaying to NoClick's with the stored key, for a client that "
+                          "starts only local servers (noclick mcp writes it where one needs it).")
+    mcp.add_argument("--dry-run", action="store_true", help="Say what it would change, writing nothing.")
     mcp.add_argument("--oauth", action="store_true",
-                     help="Sign in from the harness in a browser, instead of with a key from the environment.")
-    mcp.add_argument("--key-env", default=API_KEY_ENV, metavar="VAR",
-                     help=f"The environment variable holding the key (default {API_KEY_ENV}).")
-    mcp.add_argument("--dir", default=".", help="The project folder (default: here).")
+                     help="Leave the key out: each client signs in to NoClick in a browser as it connects.")
+    mcp.add_argument("--install", action="store_true", help=argparse.SUPPRESS)  # it writes them now, flag or not

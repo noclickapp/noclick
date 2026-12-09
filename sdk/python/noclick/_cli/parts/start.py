@@ -33,7 +33,8 @@ def cmd_setup(args: argparse.Namespace) -> int:
     key = Key.redeem_setup_code(args.code, base_url=api_url)
     cli.keep_key(args.profile, args.store, store, api_url, {
         "key": key.secret, "key_id": key.id, "key_name": key.name, "email": key.raw.get("email")})
-    out.note("Next: noclick init, or noclick deploy in your app's folder.")
+    out.note("Next: noclick mcp adds NoClick to the coding agents on this machine, and noclick connect <app> connects "
+             "your accounts; noclick deploy ships an app.")
     return 0
 
 

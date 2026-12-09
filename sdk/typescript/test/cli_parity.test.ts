@@ -12,11 +12,11 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -184,15 +184,25 @@ function home(files: Files): string {
   return at;
 }
 
+/** `name` as a path, found on this process's PATH (a command run with no PATH of its own is started by it). */
+function located(name: string): string {
+  if (name.includes("/")) return name;
+  const found = (process.env.PATH ?? "").split(delimiter).map((dir) => join(dir, name)).find((path) => existsSync(path));
+  if (!found) throw new Error(`${name} isn't on PATH`);
+  return found;
+}
+
 async function both(argv: string[], stdin = "", files: Files = {}): Promise<{ py: Ran; ts: Ran }> {
   const env = (at: string): Record<string, string> => ({
-    PATH: process.env.PATH ?? "", HOME: at, TZ: "UTC", LANG: "C.UTF-8", NO_COLOR: "1",
+    // noclick mcp looks for MCP clients' own commands on PATH and runs one (claude mcp): it gets none here, so it never
+    // reaches this machine's own.
+    PATH: argv[0] === "mcp" ? join(at, "no-commands") : process.env.PATH ?? "", HOME: at, TZ: "UTC", LANG: "C.UTF-8", NO_COLOR: "1",
     NOCLICK_API_KEY: "nk_live_parity", NOCLICK_API_URL: base, NOCLICK_CONFIG_DIR: join(at, "config"),
     NOCLICK_DOCS_URL: `${base}/docs`, NOCLICK_NO_UPDATE_CHECK: "1", PYTHONPATH: PYTHON_ROOT,
     // The OS keychain is per user, whatever HOME says: a login here must never reach the developer's own.
     NOCLICK_KEYCHAIN: "off", PYTHON_KEYRING_BACKEND: "keyring.backends.fail.Keyring",
   });
-  const python = process.env.PYTHON ?? "python3";
+  const python = located(process.env.PYTHON ?? "python3");
   const [pyHome, tsHome] = [home(files), home(files)];
   const [py, ts] = await Promise.all([
     run([python, "-m", "noclick.cli"], argv, stdin, pyHome, env(pyHome)),
@@ -240,7 +250,8 @@ const COMMANDS: [string[], string?, Files?][] = [
   [["users", "list"]], [["users", "create", "user_43", "--name", "Ravi"]],
   [["bucket", "ls"]], [["bucket", "ls", "uploads"]], [["bucket", "cp", "a.txt", "b.txt"]],
   [["docs"]], [["docs", "apps"]], [["docs", "nope"]], [["skill", "--json"]],
-  [["mcp"]], [["mcp", "claude"]], [["mcp", "codex", "--oauth"]],
+  // (not the Claude app: its entry starts each CLI by its own interpreter, which differs by design)
+  [["mcp"]], [["mcp", "cursor"]], [["mcp", "codex", "--oauth"]], [["mcp", "--dry-run", "--json"]], [["mcp", "opencode"]],
   [["estimate"]], [["estimate", "database"]], [["estimate", "--kinds"]], [["estimate", "database", "--usage", "gb=x"]],
   [["wait", "op_1"]], [["wait", "op_2"]],
   [["agents", "move", "status"]],

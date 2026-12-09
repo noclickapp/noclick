@@ -67,8 +67,14 @@ const hermesAdd = (url: string, name: string) =>
     `hermes mcp add ${name} --url ${url}`;
 const vscodeAdd = (url: string, name: string) =>
     `code --add-mcp '${JSON.stringify({ name, type: 'http', url })}'`;
+const copilotAdd = (url: string, name: string) =>
+    `copilot mcp add --transport http ${name} ${url}`;
+const antigravityAdd = (url: string, name: string) =>
+    `agy mcp add --type http ${name} ${url}`;
+const geminiAdd = (url: string, name: string) =>
+    `gemini mcp add --transport http --scope user ${name} ${url}`;
 const windsurfConfig = (url: string, name: string) =>
-    json({ mcpServers: { [name]: { serverUrl: url } } });
+    json({ mcpServers: { [name]: { url } } });
 const zedConfig = (url: string, name: string) =>
     json({ context_servers: { [name]: { url } } });
 const standardConfig = (url: string, name: string) =>
@@ -356,6 +362,32 @@ export const MCP_CLIENTS: McpClient[] = [
         },
     },
     {
+        key: 'copilot',
+        label: 'GitHub Copilot CLI',
+        quick: (url, name) => [terminal(copilotAdd(url, name))],
+        guide: (url, name) => [
+            { kind: 'code', title: 'Terminal', code: copilotAdd(url, name) },
+            {
+                kind: 'note',
+                text: 'It saves the server in your user config, which VS Code reads too. Inside a session, /mcp add does the same, and /mcp shows it. Or add it directly:',
+            },
+            {
+                kind: 'code',
+                title: '~/.copilot/mcp-config.json',
+                code: json({
+                    mcpServers: { [name]: { type: 'http', url, tools: ['*'] } },
+                }),
+            },
+        ],
+        hint: {
+            trigger:
+                'Copilot CLI connects when a session starts — run copilot, or restart a running one.',
+            check: {
+                text: 'Inside Copilot CLI, type /mcp to see the server and its tools',
+            },
+        },
+    },
+    {
         key: 'windsurf',
         label: 'Windsurf',
         quick: (url, name) => [
@@ -376,8 +408,12 @@ export const MCP_CLIENTS: McpClient[] = [
             },
             {
                 kind: 'code',
-                title: '~/.codeium/windsurf/mcp_config.json',
+                title: '~/.config/devin/mcp_config.json',
                 code: windsurfConfig(url, name),
+            },
+            {
+                kind: 'note',
+                text: 'Windsurf is now Devin Desktop, and the Devin CLI reads the same file (on Windows, %APPDATA%\\devin\\mcp_config.json).',
             },
         ],
         hint: {
@@ -430,6 +466,56 @@ export const MCP_CLIENTS: McpClient[] = [
             trigger: 'Zed connects when you save settings.json.',
             check: {
                 text: 'Settings → AI → MCP Servers shows a green dot ("Server is active") once it is live',
+            },
+        },
+    },
+    {
+        key: 'antigravity',
+        label: 'Antigravity',
+        quick: (url, name) => [terminal(antigravityAdd(url, name))],
+        guide: (url, name) => [
+            { kind: 'code', title: 'Terminal', code: antigravityAdd(url, name) },
+            {
+                kind: 'note',
+                text: 'Or in the editor: open … at the top of the agent side panel → MCP Servers → Manage MCP Servers → View raw config, and add it there:',
+            },
+            {
+                kind: 'code',
+                title: '~/.gemini/config/mcp_config.json',
+                code: json({ mcpServers: { [name]: { serverUrl: url } } }),
+            },
+        ],
+        hint: {
+            trigger:
+                'Antigravity connects when its MCP servers reload — open MCP Servers, or start a new agent session.',
+            check: {
+                text: 'Inside Antigravity, type /mcp to see the server and its tools',
+            },
+        },
+    },
+    {
+        key: 'gemini',
+        label: 'Gemini CLI',
+        quick: (url, name) => [terminal(geminiAdd(url, name))],
+        guide: (url, name) => [
+            { kind: 'code', title: 'Terminal', code: geminiAdd(url, name) },
+            {
+                kind: 'note',
+                text: 'Verify with gemini mcp list, or /mcp inside a session. Or add it to your settings directly:',
+            },
+            {
+                kind: 'code',
+                title: '~/.gemini/settings.json',
+                code: json({ mcpServers: { [name]: { httpUrl: url } } }),
+            },
+        ],
+        hint: {
+            trigger:
+                'Gemini CLI connects when a session starts — run gemini, or restart a running one.',
+            check: {
+                text: LISTS_AND_CONNECTS,
+                code: 'gemini mcp list',
+                terminal: true,
             },
         },
     },

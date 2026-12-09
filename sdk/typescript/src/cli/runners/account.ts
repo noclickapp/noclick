@@ -1,16 +1,20 @@
 /**
  * Where you work from, as the Python CLI's `parts/account.py`: `noclick profile` (the logins this machine keeps, and
- * which one commands use), `noclick completion` (Tab for your shell), `noclick dashboard` (the console in a browser)
- * and `noclick changelog` (what changed lately).
+ * which one commands use), `noclick completion` (Tab for your shell), `noclick dashboard` (the console in a browser),
+ * `noclick funds` (the balance, and adding to it in a browser) and `noclick changelog` (what changed lately).
  */
 
+import { Account, type PaymentLink } from "../../account.ts";
 import { API_KEY_ENV, CONSOLE_BASE_URL, DEFAULT_BASE_URL } from "../../client.ts";
-import { NotFound } from "../../errors.ts";
+import { NotFound, OperationExpired, OperationTimeout } from "../../errors.ts";
+import { Operation } from "../../operation.ts";
+import { Usage } from "../../usage.ts";
 import { VERSION } from "../../version.ts";
 import { UsageError, type Values } from "../args.ts";
+import { openInBrowser } from "../browser.ts";
 import * as changelog from "../changelog.ts";
 import * as completion from "../completion.ts";
-import { OK } from "../exits.ts";
+import { OK, WaitingOnPerson } from "../exits.ts";
 import { host } from "../host.ts";
 import { type Io, printJson, withRun } from "../output.ts";
 import {
@@ -18,9 +22,17 @@ import {
   setDefaultProfile, signedIn,
 } from "../store.ts";
 import { configure } from "../../client.ts";
-import { lookup, num, on, profileOf, str, table } from "./kit.ts";
+import { lookup, num, on, profileOf, str, table, usd } from "./kit.ts";
 
 export const CONSOLE_URL_ENV = "NOCLICK_CONSOLE_URL";
+/** NoClick's own site, where the signed-in owner adds funds; another one's address for another API. */
+export const SITE_URL_ENV = "NOCLICK_SITE_URL";
+const SITE_URL = "https://noclick.com";
+/** How long funds waits for the money by default: long enough to pay at checkout, short of an agent's shell timing
+ *  out. */
+const FUNDS_WAIT_S = 300;
+/** How often funds reads the balance while it waits for money added in the app, which makes no operation. */
+export const FUNDS_POLL = { ms: 2000 };
 
 // --- profiles --------------------------------------------------------------------------------------------------
 
@@ -124,10 +136,14 @@ function consoleUrl(apiUrl: string): string {
   return CONSOLE_BASE_URL;
 }
 
-/** Whether a browser can be opened here: a terminal on a machine with a display. */
-function canOpen(io: Io): boolean {
-  if (!io.terminal?.().out) return false;
-  return process.platform === "darwin" || process.platform === "win32" || Boolean(host.env.DISPLAY || host.env.WAYLAND_DISPLAY);
+function siteUrl(apiUrl: string): string {
+  const given = host.env[SITE_URL_ENV];
+  if (given) return given.replace(/\/+$/, "");
+  if (apiUrl.replace(/\/+$/, "") !== DEFAULT_BASE_URL) {
+    throw new CommandError(`This profile's API (${apiUrl}) has no site NoClick knows the address of.`,
+      { nextStep: `Set ${SITE_URL_ENV} to its address.` });
+  }
+  return SITE_URL;
 }
 
 export async function dashboard(values: Values, io: Io): Promise<number> {
@@ -143,8 +159,98 @@ export async function dashboard(values: Values, io: Io): Promise<number> {
     printJson(io, { url, opened: false });
     return OK;
   }
-  if (canOpen(io) && host.openUrl(url)) io.err("Opened it in your browser.");
+  if (openInBrowser(url)) io.err("Opened it in your browser.");
   io.out(url);
+  return OK;
+}
+
+// --- funds -----------------------------------------------------------------------------------------------------
+
+function balanceLine(balance: number | null, credit: number | null): string {
+  if (balance === null) return "The balance can't be read right now.";
+  if (credit) return `Balance ${usd(balance)}: ${usd(credit)} of NoClick's credit and ${usd(Math.max(balance - credit, 0))} of funds you added.`;
+  return `Balance ${usd(balance)}.`;
+}
+
+async function waitForPayment(operationId: string, timeout: number, url: string): Promise<void> {
+  try {
+    await Operation.fromId(operationId).wait({ timeoutS: timeout });
+  } catch (err) {
+    if (err instanceof OperationTimeout) {
+      throw withRun(new WaitingOnPerson("Still waiting for the payment at the checkout link.", {
+        link: url, nextStep: "Once it's paid, run noclick funds to see the balance.",
+      }), ["noclick funds --no-open"]);
+    }
+    if (err instanceof OperationExpired) {
+      throw withRun(new WaitingOnPerson("The checkout link lapsed unpaid.", { link: null, nextStep: "Make a new one: noclick funds <amount>" }),
+        ["noclick funds 25"]);
+    }
+    throw err;
+  }
+}
+
+/** Until the balance rises past `before`: funds added in the app make no operation to wait on. */
+async function waitForBalance(before: number | null, timeout: number, url: string): Promise<void> {
+  const ends = Date.now() + timeout * 1000;
+  for (;;) {
+    const now = (await Usage.credits()).balanceUsd;
+    if (now !== null && (before === null || now > before)) return;
+    if (Date.now() >= ends) {
+      throw withRun(new WaitingOnPerson("Still waiting for funds to land.", {
+        link: url, nextStep: "Once they're added, run noclick funds to see the balance.",
+      }), ["noclick funds --no-open"]);
+    }
+    await host.sleep(FUNDS_POLL.ms);
+  }
+}
+
+export async function funds(values: Values, io: Io): Promise<number> {
+  const json = on(values, "json");
+  let meter = await Usage.credits();
+  const before = meter.balanceUsd;
+  if (on(values, "no_open")) {
+    if (json) printJson(io, { balance_usd: before, credit_usd: meter.creditUsd });
+    else io.out(balanceLine(before, meter.creditUsd));
+    return OK;
+  }
+  const amount = values.amount === undefined ? undefined : Number(values.amount);
+  if (amount !== undefined && !Number.isInteger(amount)) throw new UsageError(`The amount is whole dollars, not ${values.amount}.`);
+  let link: PaymentLink | null = null;
+  let url: string;
+  let said: string;
+  if (amount !== undefined) {
+    link = await Account.paymentLink({ kind: "funds", amountUsd: amount });
+    url = link.url;
+    said = `Add ${usd(Number(link.raw.amount_usd ?? amount))} of funds (${usd(link.priceUsd)} with the plan's fee) at this `
+      + "checkout, no sign-in needed: open it here, or send it to whoever pays.";
+  } else {
+    url = `${siteUrl(resolveCredentials(host.env, profileOf(values)).apiUrl)}/dashboard?action=topup`;
+    said = "Add funds on NoClick, signed in as the account's owner: pick an amount there, and have it refill "
+      + "automatically if you like. For a link anyone can pay: noclick funds <amount>.";
+  }
+  // The link first, whatever happens next: whoever pays may be at another machine than this one.
+  for (const line of [balanceLine(before, meter.creditUsd), said, url]) {
+    if (json) io.err(line);
+    else io.out(line);
+  }
+  const noBrowser = on(values, "no_browser");
+  const opened = !noBrowser && openInBrowser(url);
+  io.err(opened ? "Opened it in your browser." : noBrowser ? "No browser opened here."
+    : "No browser opened: this machine has no desktop. Send the link to whoever pays.");
+  let added: number | null = null;
+  if (!on(values, "no_wait")) {
+    const timeout = num(values, "timeout") ?? FUNDS_WAIT_S;
+    if (!json) io.err(`Waiting for the money to land (up to ${timeout}s)...`);
+    if (link?.operationId) await waitForPayment(link.operationId, timeout, url);
+    else await waitForBalance(before, timeout, url);
+    meter = await Usage.credits();
+    if (meter.balanceUsd !== null && before !== null) added = Math.round((meter.balanceUsd - before) * 100) / 100;
+    if (!json) {
+      io.err(added !== null ? `Added ${usd(added)}.` : "Paid.");
+      io.out(balanceLine(meter.balanceUsd, meter.creditUsd));
+    }
+  }
+  if (json) printJson(io, { balance_usd: meter.balanceUsd, credit_usd: meter.creditUsd, url, opened, added_usd: added });
   return OK;
 }
 

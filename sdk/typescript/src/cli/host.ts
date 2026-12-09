@@ -1,7 +1,7 @@
 /** What the curated commands take from the process they run in: tests hand in their own. */
 
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { hostname } from "node:os";
 import { createInterface } from "node:readline";
 
@@ -27,15 +27,19 @@ export interface Host {
   /** Ctrl-C, caught while `catching` (a release being followed stops following rather than exiting): its promise
    *  settles on the next Ctrl-C until `release()`. */
   interrupted(): { promise: Promise<void>; release(): void };
-  /** Open a URL in the browser; whether it was handed to one. */
+  /** Open a URL in the browser; whether it was handed to one (`browser.ts` says whether there's one to open). */
   openUrl(url: string): boolean;
+  /** Whether this is Linux under Windows (WSL), whose browser is Windows'. */
+  wsl(): boolean;
   /** Start `node <args>` on its own, never waited on (the update check, a completion cache's read). */
   detached(args: string[]): void;
-  /** Run a program to its end with `input` on its stdin (the OS keychain's own tools): null when there's no such
-   *  program. */
+  /** Run a program to its end with `input` on its stdin (the OS keychain's own tools, an MCP client's own command),
+   *  in this CLI's environment (`env`, whatever a test made it): null when there's no such program. */
   run(command: string, args: string[], input?: string): { status: number; stdout: string; stderr: string } | null;
   /** The OS, which decides how the keychain is reached. */
   platform: NodeJS.Platform;
+  /** How another program starts this CLI: node and the CLI's own script, links followed (an MCP client's entry). */
+  self(): string[];
 }
 
 
@@ -114,15 +118,25 @@ export const host: Host = {
     return { promise, release };
   },
   openUrl: (url) => {
+    if (process.platform === "linux" && host.wsl()) return spawned("explorer.exe", [url]);
     const [command, args] = OPENER[process.platform] ?? ["xdg-open", []];
     return spawned(command, [...args, url]);
+  },
+  wsl: () => {
+    if (process.env.WSL_DISTRO_NAME) return true;
+    try {
+      return readFileSync("/proc/sys/kernel/osrelease", "utf8").toLowerCase().includes("microsoft");
+    } catch {
+      return false;
+    }
   },
   detached: (args) => {
     spawned(process.execPath, args);
   },
   platform: process.platform,
+  self: () => [process.execPath, realpathSync(process.argv[1]!)],
   run: (command, args, input) => {
-    const ran = spawnSync(command, args, { input: input ?? "", encoding: "utf8", windowsHide: true, timeout: 60_000 });
+    const ran = spawnSync(command, args, { input: input ?? "", encoding: "utf8", windowsHide: true, timeout: 60_000, env: host.env });
     if ((ran.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") return null;
     if (ran.error) return { status: -1, stdout: "", stderr: ran.error.message };
     return { status: ran.status ?? -1, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "" };

@@ -21,7 +21,9 @@ import { policyChange } from "./approval.ts";
 import type { PolicyChange } from "./approval.ts";
 import { resolveClient } from "./client.ts";
 import type { NoClick, RequestOptions } from "./client.ts";
-import { Conflict, InvalidRequest, NoClickError, NotFound, OperationCanceled, OperationExpired, OperationTimeout } from "./errors.ts";
+import {
+  Conflict, InvalidRequest, NeedsConnection, NoClickError, NotFound, OperationCanceled, OperationExpired, OperationTimeout,
+} from "./errors.ts";
 import { Database } from "./database.ts";
 import type { DatabaseOperations } from "./database.ts";
 import { RepoCheckout } from "./repo.ts";
@@ -738,6 +740,40 @@ export class Connection extends ApiObject {
   /** The connection with this id or name; in `organizationId`, a team workspace you're in, one shared with that team. */
   static async get(ref: string, options: CallOptions & InWorkspace = {}): Promise<Connection> {
     return await new Connection({ hints: compact({ ref, organization_id: options.organizationId }), client: options.client, user: options.user }).hydrate();
+  }
+
+  /**
+   * The connection an app's operations run through in the current (or given) user's scope, found by the app alone:
+   * the one named after the app (`gmail`) once it's connected, else the one account of that app the scope has
+   * connected, named or connected in the NoClick app. `app` is an integration's name, as `Connection.integrations()`
+   * lists them, or the `IntegrationInfo`. It throws `NeedsConnection` when no account of the app is connected (its
+   * `connectUrl` is a pending connection's open link, when there is one), and `InvalidRequest` naming each when
+   * several are, so you pick one by name (`Connection.get`).
+   *
+   *     const gmail = await Connection.forApp("gmail");
+   *     await gmail.run("send_email_message", { to: ["ana@example.com"], subject: "Your weekly summary", body: "Three invoices were paid." });
+   */
+  static async forApp(app: string | { name: string }, options: CallOptions & InWorkspace = {}): Promise<Connection> {
+    const name = integrationName(app);
+    if (!name) throw new TypeError("Connection.forApp() takes an app's name, like 'gmail'");
+    const found = await Connection.list({ integration: name, organizationId: options.organizationId, user: options.user, client: options.client });
+    const connected = found.filter((c) => c.connected);
+    const named = connected.find((c) => c.name === name && c.origin === "api");
+    if (named) return named;
+    if (connected.length === 1) return connected[0]!;
+    if (connected.length) {
+      const refs = connected.map((c) => (c.origin === "api" ? c.name : c.id));
+      const said = refs.map((ref, i) => `'${ref}'${connected[i]!.account ? ` (${connected[i]!.account})` : ""}`).join(", ");
+      throw new InvalidRequest(`There are ${connected.length} connected ${name} accounts: ${said}.`, {
+        nextStep: "Pick one by its name or id: Connection.get(<it>).", details: { integration: name, connections: refs },
+      });
+    }
+    const pending = found.find((c) => c.connectUrl && c.name === name) ?? found.find((c) => c.connectUrl);
+    throw new NeedsConnection(`No ${name} account is connected here.`, {
+      nextStep: pending ? `Open ${pending.connectUrl} to connect it.`
+        : `Connect one: Connection.create("${name}", { integration: "${name}" }) and open its connectUrl, or run noclick connect ${name}.`,
+      details: compact({ integration: name, connection: pending?.name, connect_url: pending?.connectUrl ?? undefined }),
+    });
   }
 
   /**

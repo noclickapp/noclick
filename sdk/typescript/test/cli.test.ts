@@ -359,7 +359,7 @@ test("--help lists the commands by section and the API as one line; --all lists 
   assert.equal(await main(["--help"], io), OK);
   const lines = io.stdout.join("\n").split("\n");
   const sections = lines.filter((l) => l.endsWith(":") && !l.startsWith(" ")).map((l) => l.slice(0, -1));
-  assert.deepEqual(sections.slice(0, 6), ["Start", "Ship", "Configure", "Operate", "Everything else", "Teach"]);
+  assert.deepEqual(sections.slice(0, 7), ["Start", "Ship", "Configure", "Connect", "Operate", "Everything else", "Teach"]);
   assert.ok(lines.some((l) => l.includes("<area> <operation>")) && !lines.some((l) => l.includes("agent-conversations")));
   io = captured();
   assert.equal(await main(["--help", "--all"], io), OK);

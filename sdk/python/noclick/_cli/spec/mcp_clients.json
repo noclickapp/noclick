@@ -1,0 +1,326 @@
+{
+ "format": 1,
+ "about": "Every MCP client noclick mcp sets NoClick up in, read by both CLIs. Each one's user-wide config (file: per OS where it differs; a list: the first that exists, else the first), its format (json takes comments and trailing commas), where the servers live in it (at), the entry NoClick's server takes there and how it signs in: header (the key as a static Authorization header, {key}; via: written through that client's own command, which edits the file under its own lock), bridge (noclick mcp serve, {command} {args}: a client that starts only local servers; oauth_steps, what a person does instead with --oauth) or ui (no file: steps a person takes). found and binaries say it's installed. alt: the entry where the file already holds alt.at (a newer config shape). catalog false: the app's connect steps (open/app/src/lib/mcpQuickSteps.ts, held equal by a test) leave it to Others. Paths take ~, ${VAR} and ${VAR:-default}. Checked against each client's own docs on 2026-12-09.",
+ "clients": [
+  {
+   "key": "claude-code",
+   "label": "Claude Code",
+   "sign_in": "header",
+   "found": ["${CLAUDE_CONFIG_DIR:-~}/.claude.json", "~/.claude"],
+   "binaries": ["claude"],
+   "file": "${CLAUDE_CONFIG_DIR:-~}/.claude.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"type": "http", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "via": "claude",
+   "loads": "Start a new Claude Code session to load it (or reconnect it from /mcp)."
+  },
+  {
+   "key": "claude",
+   "label": "Claude",
+   "sign_in": "bridge",
+   "found": {
+    "darwin": ["~/Library/Application Support/Claude"],
+    "win32": ["${APPDATA}/Claude"],
+    "linux": ["${XDG_CONFIG_HOME:-~/.config}/Claude"]
+   },
+   "binaries": ["claude-desktop"],
+   "file": {
+    "darwin": "~/Library/Application Support/Claude/claude_desktop_config.json",
+    "win32": "${APPDATA}/Claude/claude_desktop_config.json",
+    "linux": "${XDG_CONFIG_HOME:-~/.config}/Claude/claude_desktop_config.json"
+   },
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"command": "{command}", "args": "{args}"},
+   "loads": "Quit Claude completely and open it again. On claude.ai and Claude's phone app, add it as a custom connector instead (noclick mcp --oauth says how).",
+   "oauth_steps": [
+    "In Claude (the app, claude.ai or the phone app), open Customize → Connectors, click + and choose Add custom connector.",
+    "Paste {url}, click Add, and sign in to NoClick when it asks."
+   ]
+  },
+  {
+   "key": "chatgpt",
+   "label": "ChatGPT",
+   "sign_in": "ui",
+   "steps": [
+    "In ChatGPT on the web, open Settings → Apps & Connectors and, under Advanced settings, turn on Developer mode.",
+    "Back in Apps & Connectors, click Create, name it NoClick, paste {url} as the MCP Server URL, choose OAuth, and sign in to NoClick when it asks."
+   ]
+  },
+  {
+   "key": "codex",
+   "label": "Codex",
+   "sign_in": "header",
+   "found": ["${CODEX_HOME:-~/.codex}"],
+   "binaries": ["codex"],
+   "file": "${CODEX_HOME:-~/.codex}/config.toml",
+   "format": "toml",
+   "at": ["mcp_servers"],
+   "entry": {"url": "{url}", "http_headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Codex session to load it; the ChatGPT desktop app shares the file (Restart it there)."
+  },
+  {
+   "key": "opencode",
+   "label": "OpenCode",
+   "sign_in": "header",
+   "found": ["${XDG_CONFIG_HOME:-~/.config}/opencode"],
+   "binaries": ["opencode"],
+   "file": ["${XDG_CONFIG_HOME:-~/.config}/opencode/opencode.json", "${XDG_CONFIG_HOME:-~/.config}/opencode/opencode.jsonc"],
+   "format": "json",
+   "at": ["mcp"],
+   "entry": {"type": "remote", "url": "{url}", "enabled": true, "headers": {"Authorization": "Bearer {key}"}},
+   "alt": {"at": ["mcp", "servers"], "entry": {"type": "remote", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}, "oauth": false}},
+   "loads": "Restart OpenCode to load it."
+  },
+  {
+   "key": "openclaw",
+   "label": "OpenClaw",
+   "sign_in": "header",
+   "found": ["~/.openclaw"],
+   "binaries": ["openclaw"],
+   "file": "${OPENCLAW_CONFIG_PATH:-~/.openclaw/openclaw.json}",
+   "format": "json",
+   "at": ["mcp", "servers"],
+   "entry": {"url": "{url}", "transport": "streamable-http", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "OpenClaw's gateway picks it up as the file changes."
+  },
+  {
+   "key": "hermes",
+   "label": "Hermes",
+   "sign_in": "header",
+   "found": ["${HERMES_HOME:-~/.hermes}"],
+   "binaries": ["hermes"],
+   "file": "${HERMES_HOME:-~/.hermes}/config.yaml",
+   "format": "yaml",
+   "at": ["mcp_servers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Hermes session (or run /reload mcp) to load it."
+  },
+  {
+   "key": "cursor",
+   "label": "Cursor",
+   "sign_in": "header",
+   "found": ["~/.cursor"],
+   "binaries": ["cursor"],
+   "file": "~/.cursor/mcp.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Restart Cursor (now Grok Build) to load it."
+  },
+  {
+   "key": "vscode",
+   "label": "VS Code",
+   "sign_in": "header",
+   "found": {
+    "darwin": ["~/Library/Application Support/Code/User"],
+    "win32": ["${APPDATA}/Code/User"],
+    "linux": ["${XDG_CONFIG_HOME:-~/.config}/Code/User"]
+   },
+   "binaries": ["code"],
+   "file": "${COPILOT_HOME:-~/.copilot}/mcp-config.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"type": "http", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}, "tools": ["*"]},
+   "loads": "VS Code finds it there (its MCP discovery is on by default): reload the window to load it."
+  },
+  {
+   "key": "copilot",
+   "label": "GitHub Copilot CLI",
+   "sign_in": "header",
+   "found": ["${COPILOT_HOME:-~/.copilot}"],
+   "binaries": ["copilot"],
+   "file": "${COPILOT_HOME:-~/.copilot}/mcp-config.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"type": "http", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}, "tools": ["*"]},
+   "loads": "Start a new Copilot CLI session to load it."
+  },
+  {
+   "key": "windsurf",
+   "label": "Windsurf",
+   "sign_in": "header",
+   "found": ["~/.codeium/windsurf", "${XDG_CONFIG_HOME:-~/.config}/devin"],
+   "binaries": ["windsurf"],
+   "file": {
+    "darwin": "${XDG_CONFIG_HOME:-~/.config}/devin/mcp_config.json",
+    "win32": "${APPDATA}/devin/mcp_config.json",
+    "linux": "${XDG_CONFIG_HOME:-~/.config}/devin/mcp_config.json"
+   },
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Refresh Windsurf's MCP servers (Cascade, MCP Servers) to load it; the Devin CLI reads the same file."
+  },
+  {
+   "key": "zed",
+   "label": "Zed",
+   "sign_in": "header",
+   "found": {
+    "darwin": ["${XDG_CONFIG_HOME:-~/.config}/zed"],
+    "win32": ["${APPDATA}/Zed"],
+    "linux": ["${XDG_CONFIG_HOME:-~/.config}/zed"]
+   },
+   "binaries": ["zed"],
+   "file": {
+    "darwin": "${XDG_CONFIG_HOME:-~/.config}/zed/settings.json",
+    "win32": "${APPDATA}/Zed/settings.json",
+    "linux": "${XDG_CONFIG_HOME:-~/.config}/zed/settings.json"
+   },
+   "format": "json",
+   "at": ["context_servers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Zed loads it as the file is saved."
+  },
+  {
+   "key": "antigravity",
+   "label": "Antigravity",
+   "sign_in": "header",
+   "found": ["~/.gemini/config", "~/.gemini/antigravity"],
+   "binaries": ["agy"],
+   "file": "~/.gemini/config/mcp_config.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"serverUrl": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Open the /mcp panel in Antigravity to reload its servers; its CLI reads the same file."
+  },
+  {
+   "key": "gemini",
+   "label": "Gemini CLI",
+   "sign_in": "header",
+   "found": ["~/.gemini/settings.json"],
+   "binaries": ["gemini"],
+   "file": "~/.gemini/settings.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"httpUrl": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Gemini CLI session to load it."
+  },
+  {
+   "key": "kiro",
+   "label": "Kiro",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.kiro"],
+   "binaries": ["kiro", "kiro-cli"],
+   "file": "~/.kiro/settings/mcp.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Kiro reloads it as the file changes."
+  },
+  {
+   "key": "amp",
+   "label": "Amp",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["${XDG_CONFIG_HOME:-~/.config}/amp"],
+   "binaries": ["amp"],
+   "file": "${XDG_CONFIG_HOME:-~/.config}/amp/settings.json",
+   "format": "json",
+   "at": ["amp.mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Amp thread to load it."
+  },
+  {
+   "key": "factory",
+   "label": "Factory Droid",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.factory"],
+   "binaries": ["droid"],
+   "file": "~/.factory/mcp.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"type": "http", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Droid reloads it by itself."
+  },
+  {
+   "key": "goose",
+   "label": "Goose",
+   "sign_in": "header",
+   "catalog": false,
+   "found": {
+    "darwin": ["${XDG_CONFIG_HOME:-~/.config}/goose"],
+    "win32": ["${APPDATA}/Block/goose"],
+    "linux": ["${XDG_CONFIG_HOME:-~/.config}/goose"]
+   },
+   "binaries": ["goose"],
+   "file": {
+    "darwin": "${XDG_CONFIG_HOME:-~/.config}/goose/config.yaml",
+    "win32": "${APPDATA}/Block/goose/config/config.yaml",
+    "linux": "${XDG_CONFIG_HOME:-~/.config}/goose/config.yaml"
+   },
+   "format": "yaml",
+   "at": ["extensions"],
+   "entry": {"name": "noclick", "type": "streamable_http", "uri": "{url}", "headers": {"Authorization": "Bearer {key}"}, "enabled": true, "timeout": 300},
+   "loads": "Restart Goose to load it."
+  },
+  {
+   "key": "qwen",
+   "label": "Qwen Code",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.qwen"],
+   "binaries": ["qwen"],
+   "file": "~/.qwen/settings.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"httpUrl": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Qwen Code session to load it."
+  },
+  {
+   "key": "kilo",
+   "label": "Kilo Code",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["${XDG_CONFIG_HOME:-~/.config}/kilo"],
+   "binaries": ["kilo"],
+   "file": "${XDG_CONFIG_HOME:-~/.config}/kilo/kilo.jsonc",
+   "format": "json",
+   "at": ["mcp"],
+   "entry": {"type": "remote", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Restart Kilo Code to load it."
+  },
+  {
+   "key": "warp",
+   "label": "Warp",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.warp"],
+   "binaries": [],
+   "file": "~/.warp/.mcp.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Warp starts it with its next agent session."
+  },
+  {
+   "key": "junie",
+   "label": "Junie",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.junie"],
+   "binaries": ["junie"],
+   "file": "~/.junie/mcp/mcp.json",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Junie session to load it."
+  },
+  {
+   "key": "cline",
+   "label": "Cline",
+   "sign_in": "header",
+   "catalog": false,
+   "found": ["~/.cline"],
+   "binaries": ["cline"],
+   "file": "${CLINE_MCP_SETTINGS_PATH:-~/.cline/data/settings/cline_mcp_settings.json}",
+   "format": "json",
+   "at": ["mcpServers"],
+   "entry": {"type": "streamableHttp", "url": "{url}", "headers": {"Authorization": "Bearer {key}"}},
+   "loads": "Start a new Cline session to load it."
+  }
+ ]
+}

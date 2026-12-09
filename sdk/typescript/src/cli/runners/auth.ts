@@ -11,6 +11,7 @@ import { API_KEY_ENV, API_URL_ENV, DEFAULT_BASE_URL, NoClick } from "../../clien
 import { Expired, PermissionDenied, Unauthenticated } from "../../errors.ts";
 import { Key } from "../../key.ts";
 import type { Values } from "../args.ts";
+import { openInBrowser } from "../browser.ts";
 import { host } from "../host.ts";
 import { OK } from "../exits.ts";
 import { UsageError } from "../args.ts";
@@ -81,7 +82,8 @@ export async function setup(values: Values, io: Io): Promise<number> {
   keepKey(io, values, name, store, apiUrl, {
     key: key.secret!, key_id: key.id, key_name: key.name, email: (key.raw.email as string | undefined) ?? null,
   });
-  io.err("Next: noclick init, or noclick deploy in your app's folder.");
+  io.err("Next: noclick mcp adds NoClick to the coding agents on this machine, and noclick connect <app> connects "
+    + "your accounts; noclick deploy ships an app.");
   return OK;
 }
 
@@ -153,7 +155,7 @@ export async function login(values: Values, io: Io): Promise<number> {
   }
   io.out(`Open ${pending.verification_url} and enter the code ${pending.user_code}`);
   if (pending.scopes?.length) io.out(`It also asks for ${pending.scopes.join(", ")}: approve it only if you meant to.`);
-  if (!on(values, "no_browser") && host.stdinIsTty()) host.openUrl(pending.open_url ?? pending.verification_url);
+  if (!on(values, "no_browser")) openInBrowser(pending.open_url ?? pending.verification_url);
   let interval = pending.interval_s;
   for (;;) {
     await host.sleep(interval * 1000);

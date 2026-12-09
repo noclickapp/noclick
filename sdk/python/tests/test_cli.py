@@ -98,11 +98,11 @@ def test_help_lists_the_commands_by_section_and_the_api_as_one_line(capsys):
                     "wait Wait", "env Set", "webhooks Receive", "db Query", "deploy Ship", "link Tie", "status Everything", "logs Print", "domains Search"):
         assert command in text, command
     sections = [line[:-1] for line in out.splitlines() if line.endswith(":") and not line.startswith(" ")]
-    assert sections[:6] == ["Start", "Ship", "Configure", "Operate", "Everything else", "Teach"]
+    assert sections[:7] == ["Start", "Ship", "Configure", "Connect", "Operate", "Everything else", "Teach"]
     assert out.split("Start:\n")[1].startswith("  signup ")
     assert "<area> <operation>" in out and "agent-conversations" not in out
     assert "\n  settings " not in out and "\n  ops " not in out  # old spellings, which work and are listed nowhere
-    assert len(out.splitlines()) < 72
+    assert len(out.splitlines()) < 76
     with pytest.raises(SystemExit):
         run("--help", "--all")
     assert "agent-conversations" in capsys.readouterr().out

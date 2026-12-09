@@ -19,7 +19,6 @@ import socket
 import sys
 import tempfile
 import time
-import webbrowser
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -35,7 +34,7 @@ from ...exceptions import Conflict, Error, NotFound, OperationFailed, OperationT
 from ...project import Deployment, Project
 from ...queues import Queue
 from ...repo import Repo, _blob_sha
-from .. import appconfig, exits, link as links, output, progress, style
+from .. import appconfig, browser, exits, link as links, output, progress, style
 
 CommandError = _cli.CommandError
 _note = output.note
@@ -935,8 +934,8 @@ def cmd_open(args: argparse.Namespace) -> int:
             raise output.run(NotFound(f"{project.name} has no preview{' of ' + branch if branch else ''} ready.",
                                       next_step="noclick deploy --preview makes one."), ["noclick deploy --preview"])
         url = ready[0].url
-    if sys.stdout.isatty() and not args.no_browser:
-        webbrowser.open(url)
+    if not args.no_browser and not args.json:
+        browser.open_url(url)
     _out(args, {"url": url}, url)
     return 0
 
@@ -1398,7 +1397,7 @@ def register(kit: Any) -> None:
             "Everything about the app on one screen: URLs, the live release and its health, errors, bindings, "
             "secrets, settings and spend.", parents=[as_json, user, app],
             brief="Everything about the app: URLs, health, errors, spend.")
-    opened = command(commands, "open", cmd_open, "Print the app's URL, and open it at a terminal.",
+    opened = command(commands, "open", cmd_open, "Print the app's URL, and open it in your browser.",
                      parents=[as_json, user, app])
     opened.add_argument("--preview", nargs="?", const="", metavar="BRANCH", help="A preview's URL instead.")
     opened.add_argument("--no-browser", action="store_true", help="Print it only.")

@@ -1,24 +1,22 @@
 /**
  * Teach, as the Python CLI's `noclick/_cli/parts/teach.py` is: `noclick docs` and `noclick skill` print the guides
- * and skills as Markdown for an agent's context (no key needed), and `noclick mcp` sets NoClick's MCP server up in a
- * coding agent's harness.
+ * and skills as Markdown for an agent's context (no key needed), and `noclick mcp` sets NoClick's MCP server up in
+ * every coding agent on the machine (`../mcpClients.ts`).
  */
-
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
 
 import { type DocHit, Docs } from "../../docs.ts";
 import { NotFound } from "../../errors.ts";
 import type { Values } from "../args.ts";
-import { OK } from "../exits.ts";
+import { FAILED, OK } from "../exits.ts";
 import { host } from "../host.ts";
+import { Bridge } from "../mcpBridge.ts";
+import { type EntryValues, type Result, clients, entryValues, fill, found, install } from "../mcpClients.ts";
 import { type Io, printJson } from "../output.ts";
-import { num, on, str, table } from "./kit.ts";
+import { signedIn } from "../store.ts";
+import { num, on, profileOf, str, table } from "./kit.ts";
 
 const MCP_URL_ENV = "NOCLICK_MCP_URL";
 const DEFAULT_MCP_URL = "https://mcp.noclick.com";
-const SERVER = "noclick";
 
 async function printDoc(io: Io, id: string): Promise<number> {
   let doc;
@@ -71,59 +69,84 @@ export async function skill(values: Values, io: Io): Promise<number> {
     "Read one with: noclick skill <name> (its id without skill:).");
 }
 
-/** Add `entry` as `SERVER` under `key` in the JSON file at `path`; false when it holds one already. */
-function mergeJson(path: string, key: string, entry: Record<string, unknown>): boolean {
-  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
-  const data = (text.trim() ? JSON.parse(text) : {}) as Record<string, Record<string, unknown>>;
-  const servers = (data[key] ??= {});
-  if (SERVER in servers) return false;
-  servers[SERVER] = entry;
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
-  return true;
+
+// What each status says in the table.
+const DONE: Record<string, string> = {
+  added: "added", updated: "updated", unchanged: "already set", would_add: "would add", would_update: "would update",
+  failed: "failed",
+};
+
+function mcpUrl(): string {
+  return host.env[MCP_URL_ENV] || DEFAULT_MCP_URL;
+}
+
+/** Whether this CLI runs from a copy a package runner may clear (npx): a client told to start it would lose it. */
+function ephemeral(self: string[]): boolean {
+  return self.some((part) => part.replaceAll("\\", "/").includes("/_npx/"));
+}
+
+async function serve(values: Values): Promise<number> {
+  const creds = signedIn(host.env, profileOf(values));
+  const bridge = new Bridge(mcpUrl(), creds.key!, (line) => host.writeOut(new TextEncoder().encode(`${line}\n`)),
+    host.fetch ?? fetch);
+  await bridge.serve(host.lines(() => ""));
+  return OK;
+}
+
+/** Each client's result: every one on this machine (ChatGPT's steps too), or the one named, found or not. A file two
+ *  clients share (VS Code and Copilot CLI) is written once and said so. */
+function results(target: string | undefined, values: EntryValues, dryRun: boolean): Result[] {
+  const done: Result[] = [];
+  const written = new Map<string, string>();
+  for (const client of clients()) {
+    if (target !== undefined && target !== client.key) continue;
+    if (target === undefined && client.sign_in !== "ui" && !found(client)) {
+      done.push({ key: client.key, label: client.label, status: "not_found", sign_in: client.sign_in });
+      continue;
+    }
+    const result = install(client, values, dryRun);
+    if (result.path && written.has(result.path) && ["unchanged", "would_add", "would_update"].includes(result.status)) {
+      Object.assign(result, { status: "unchanged", note: `the same file as ${written.get(result.path)}` });
+    } else if (result.path && !written.has(result.path)) written.set(result.path, result.label);
+    done.push(result);
+  }
+  return done;
 }
 
 export async function mcp(values: Values, io: Io): Promise<number> {
-  const url = host.env[MCP_URL_ENV] || DEFAULT_MCP_URL;
-  const keyEnv = on(values, "oauth") ? null : (str(values, "key_env") ?? "NOCLICK_API_KEY");
-  const harness = str(values, "harness");
-  const dir = str(values, "dir") ?? ".";
-  let path: string;
-  let key = "";
-  let entry: Record<string, unknown> = {};
-  let text: string | null = null;
-  if (harness === "claude") {
-    entry = { type: "http", url, ...(keyEnv ? { headers: { Authorization: `Bearer \${${keyEnv}}` } } : {}) };
-    [path, key] = [join(dir, ".mcp.json"), "mcpServers"];
-  } else if (harness === "cursor") {
-    entry = { url, ...(keyEnv ? { headers: { Authorization: `Bearer \${env:${keyEnv}}` } } : {}) };
-    [path, key] = [join(dir, ".cursor", "mcp.json"), "mcpServers"];
-  } else if (harness === "codex") {
-    path = join(host.env.CODEX_HOME || join(host.env.HOME || homedir(), ".codex"), "config.toml");
-    text = [`[mcp_servers.${SERVER}]`, `url = "${url}"`, ...(keyEnv ? [`bearer_token_env_var = "${keyEnv}"`] : [])].join("\n") + "\n";
-  } else {
-    printJson(io, { url, auth: keyEnv ? { header: "Authorization", value: `Bearer $${keyEnv}` } : "oauth" });
-    return OK;
+  const target = str(values, "target");
+  if (target === "serve") return await serve(values);
+  const url = mcpUrl();
+  const creds = on(values, "oauth") ? null : signedIn(host.env, profileOf(values));
+  const self = host.self();
+  const filled = entryValues(url, creds?.key ?? null, profileOf(values), self, creds?.source === "env");
+  const all = results(target, filled, on(values, "dry_run"));
+  const failed = all.some((r) => r.status === "failed");
+  if (on(values, "json")) {
+    printJson(io, { url, clients: all });
+    return failed ? FAILED : OK;
   }
-  const shown = text ?? `${JSON.stringify({ [key]: { [SERVER]: entry } }, null, 2)}\n`;
-  if (!on(values, "install")) {
-    io.out(shown.trimEnd());
-    io.err(`That's ${path}'s entry for NoClick. Pass --install to add it there.`);
-  } else if (text !== null) {
-    const held = existsSync(path) ? readFileSync(path, "utf8") : "";
-    if (held.includes(`[mcp_servers.${SERVER}]`)) io.err(`${path} has a ${SERVER} server already: nothing changed.`);
-    else {
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, held + (held && !held.endsWith("\n\n") ? "\n" : "") + text);
-      io.err(`Added NoClick to ${path}.`);
-    }
-  } else if (mergeJson(path, key, entry)) io.err(`Added NoClick to ${path}.`);
-  else io.err(`${path} has a ${SERVER} server already: nothing changed.`);
-  if (keyEnv) {
-    const setHere = Boolean(host.env[keyEnv]);
-    io.err(`It signs in with the key in ${keyEnv} as the harness starts (the file names the variable, never the key)`
-      + `${setHere ? "" : `: set ${keyEnv} where the harness runs (noclick setup or login keeps it for this CLI only)`}.`);
-  } else io.err("The harness signs in to NoClick in a browser the first time it connects.");
-  io.err("Restart the harness (or start a new session) to load it.");
-  return OK;
+  const done = all.filter((r) => r.status !== "not_found" && r.status !== "by_hand");
+  table(io, ["CLIENT", "CONFIG", "RESULT"], done.map((r) => [r.label, r.path ?? "", DONE[r.status]! + (r.note ? `: ${r.note}` : "")]),
+    "No MCP client NoClick sets up by file is on this machine.");
+  const missing = all.filter((r) => r.status === "not_found").map((r) => r.label);
+  if (missing.length) io.err(`Not on this machine: ${missing.join(", ")}.`);
+  for (const r of all) if (r.status === "by_hand") io.err(`${r.label}, by hand: ${r.steps!.join(" ")}`);
+  if (done.some((r) => r.status !== "failed")) {
+    io.err(creds
+      ? "Each one signs in to NoClick with this CLI's key, written into its config (only you can read the file) or read "
+        + "from this CLI as it starts: no browser sign-in, and the key is never printed. Don't print those configs into a "
+        + "chat: they hold the key."
+      : "Each one signs in to NoClick in a browser the first time it connects.");
+  }
+  const byKey = new Map(clients().map((c) => [c.key, c]));
+  for (const r of done) {
+    const loads = byKey.get(r.key)?.loads;
+    if ((r.status === "added" || r.status === "updated") && loads) io.err(`${r.label}: ${fill(loads, filled) as string}`);
+  }
+  if (ephemeral(self) && done.some((r) => r.sign_in === "bridge" && (r.status === "added" || r.status === "updated"))) {
+    io.err("This CLI runs from a temporary copy, which Claude starts to reach NoClick: install it to keep "
+      + "(npm install -g noclick), then run noclick mcp again.");
+  }
+  return failed ? FAILED : OK;
 }

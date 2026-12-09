@@ -1,25 +1,32 @@
 """Where you work from: ``noclick profile`` (the logins this machine keeps, and which one commands use),
-``noclick completion`` (Tab for your shell), ``noclick dashboard`` (the console in a browser) and ``noclick changelog``
-(what changed lately)."""
+``noclick completion`` (Tab for your shell), ``noclick dashboard`` (the console in a browser), ``noclick funds`` (the
+balance, and adding to it in a browser) and ``noclick changelog`` (what changed lately)."""
 
 from __future__ import annotations
 
 import argparse
 import os
 import sys
-import webbrowser
 from typing import Any, Dict, List, Optional
 
 import httpx
 
 from ... import cli
 from ..._client import API_KEY_ENV, CONSOLE_BASE_URL, DEFAULT_BASE_URL
-
-from ...exceptions import NotFound
-from .. import changelog, completion, output as out
+from ..._usage import Usage
+from ...account import Account
+from ...exceptions import NotFound, OperationExpired, OperationTimeout
+from ...operation import Operation
+from .. import browser, changelog, completion, output as out
 from ..commands import UsageError
+from ..exits import WaitingOnPerson
 
 CONSOLE_URL_ENV = "NOCLICK_CONSOLE_URL"
+# NoClick's own site, where the signed-in owner adds funds; another one's address for another API.
+SITE_URL_ENV = "NOCLICK_SITE_URL"
+SITE_URL = "https://noclick.com"
+# How long funds waits for the money by default: long enough to pay at checkout, short of an agent's shell timing out.
+FUNDS_WAIT_S = 300.0
 
 
 # --- profiles ----------------------------------------------------------------------------------------------------
@@ -125,15 +132,14 @@ def _console(api_url: str) -> str:
     return CONSOLE_BASE_URL
 
 
-def _can_open() -> bool:
-    """Whether a browser can be opened here: a terminal on a machine with a display."""
-    if not sys.stdout.isatty():
-        return False
-    return sys.platform in ("darwin", "win32") or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
-
-
-def _open(url: str) -> bool:
-    return webbrowser.open(url)
+def _site(api_url: str) -> str:
+    given = os.environ.get(SITE_URL_ENV)
+    if given:
+        return given.rstrip("/")
+    if api_url.rstrip("/") != DEFAULT_BASE_URL:
+        raise cli.CommandError(f"This profile's API ({api_url}) has no site NoClick knows the address of.",
+                               next_step=f"Set {SITE_URL_ENV} to its address.")
+    return SITE_URL
 
 
 def cmd_dashboard(args: argparse.Namespace) -> int:
@@ -143,13 +149,100 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
         signed = cli._signed_in(args.profile)
         cli.configure(api_key=signed.key, base_url=signed.api_url)
         url = f"{url}/resources/apps/{cli._app(args.app).id}"
-    opened = not args.json and _can_open() and _open(url)
+    opened = not args.json and browser.open_url(url)
     if args.json:
         out.print_json({"url": url, "opened": False})
         return 0
     if opened:
         out.note("Opened it in your browser.")
     out.line(url)
+    return 0
+
+
+# --- funds ---------------------------------------------------------------------------------------------------------
+
+
+def _balance_line(balance: Optional[float], credit: Optional[float]) -> str:
+    if balance is None:
+        return "The balance can't be read right now."
+    if credit:
+        return (f"Balance {out.usd(balance)}: {out.usd(credit)} of NoClick's credit and "
+                f"{out.usd(max(balance - credit, 0.0))} of funds you added.")
+    return f"Balance {out.usd(balance)}."
+
+
+def _wait_for_payment(operation_id: str, timeout: float, url: str) -> None:
+    try:
+        Operation.from_id(operation_id).wait(timeout=timeout)
+    except OperationTimeout:
+        raise WaitingOnPerson("Still waiting for the payment at the checkout link.", link=url,
+                              next_step="Once it's paid, run noclick funds to see the balance.",
+                              run=["noclick funds --no-open"]) from None
+    except OperationExpired:
+        raise WaitingOnPerson("The checkout link lapsed unpaid.", link=None,
+                              next_step="Make a new one: noclick funds <amount>", run=["noclick funds 25"]) from None
+
+
+def _wait_for_balance(before: Optional[float], timeout: float, url: str) -> None:
+    """Until the balance rises past ``before``: funds added in the app make no operation to wait on."""
+    ends = cli._clock() + timeout
+    while True:
+        now = Usage.credits().balance_usd
+        if now is not None and (before is None or now > before):
+            return
+        if cli._clock() >= ends:
+            raise WaitingOnPerson("Still waiting for funds to land.", link=url,
+                                  next_step="Once they're added, run noclick funds to see the balance.",
+                                  run=["noclick funds --no-open"])
+        cli._sleep(cli.POLL_S)
+
+
+def cmd_funds(args: argparse.Namespace) -> int:
+    meter = Usage.credits()
+    before = meter.balance_usd
+    if args.no_open:
+        if args.json:
+            out.print_json({"balance_usd": before, "credit_usd": meter.credit_usd})
+        else:
+            out.line(_balance_line(before, meter.credit_usd))
+        return 0
+    if args.amount is not None:
+        link = Account.payment_link(amount_usd=args.amount)
+        url = link.url
+        said = (f"Add {out.usd(float(link.raw.get('amount_usd') or args.amount))} of funds "
+                f"({out.usd(link.price_usd)} with the plan's fee) at this checkout, no sign-in needed: open it here, "
+                "or send it to whoever pays.")
+    else:
+        link = None
+        url = f"{_site(cli.resolve_credentials(args.profile).api_url)}/dashboard?action=topup"
+        said = ("Add funds on NoClick, signed in as the account's owner: pick an amount there, and have it refill "
+                "automatically if you like. For a link anyone can pay: noclick funds <amount>.")
+    # The link first, whatever happens next: whoever pays may be at another machine than this one.
+    for each in (_balance_line(before, meter.credit_usd), said, url):
+        if args.json:
+            out.note(each)
+        else:
+            out.line(each)
+    opened = not args.no_browser and browser.open_url(url)
+    out.note("Opened it in your browser." if opened else "No browser opened here." if args.no_browser else
+             "No browser opened: this machine has no desktop. Send the link to whoever pays.")
+    added = None
+    if not args.no_wait:
+        if not args.json:
+            out.note(f"Waiting for the money to land (up to {args.timeout:g}s)...")
+        if link is not None and link.operation_id:
+            _wait_for_payment(link.operation_id, args.timeout, url)
+        else:
+            _wait_for_balance(before, args.timeout, url)
+        meter = Usage.credits()
+        if meter.balance_usd is not None and before is not None:
+            added = round(meter.balance_usd - before, 2)
+        if not args.json:
+            out.note(f"Added {out.usd(added)}." if added is not None else "Paid.")
+            out.line(_balance_line(meter.balance_usd, meter.credit_usd))
+    if args.json:
+        out.print_json({"balance_usd": meter.balance_usd, "credit_usd": meter.credit_usd, "url": url,
+                        "opened": opened, "added_usd": added})
     return 0
 
 
@@ -223,6 +316,18 @@ def register(kit: Any) -> None:
                           "Open the console in your browser (an app's page when named); prints the URL.",
                           auth=False, parents=[kit.as_json], brief="Open the console in your browser.")
     console.add_argument("app", nargs="?", help="The app's name.")
+
+    funds = kit.command(kit.commands, "funds", cmd_funds,
+                        "Show the balance, then open a checkout in your browser (an amount: a one-tap link for it; "
+                        "none: NoClick's Add funds page, signed in) and wait until the money lands.",
+                        parents=[kit.as_json], brief="Show the balance and add funds in your browser.")
+    funds.add_argument("amount", nargs="?", type=int, metavar="USD",
+                       help="Whole dollars to add: a checkout link for exactly that, the plan's fee on top.")
+    funds.add_argument("--no-open", action="store_true", help="Only show the balance.")
+    funds.add_argument("--no-browser", action="store_true", help="Print the link without opening a browser.")
+    funds.add_argument("--no-wait", action="store_true", help="Open the checkout and don't wait for the money.")
+    funds.add_argument("--timeout", type=float, default=FUNDS_WAIT_S, metavar="SECONDS",
+                       help=f"How long to wait for the money (default {FUNDS_WAIT_S:.0f}); then exit 3.")
 
     changes = kit.command(kit.commands, "changelog", cmd_changelog,
                           "What changed in NoClick lately, newest first, or one change whole (no key needed).",

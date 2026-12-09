@@ -962,3 +962,19 @@ def test_a_connections_api_access_is_checked(api, client):
 
     assert number.check_access() == {"valid": False, "error": "No quota for the API.", "help_url": "https://example.com/q"}
     assert route.called
+
+
+def test_for_app_finds_the_apps_connected_account_or_says_what_to_do(api, client):
+    named = {**CONN, "origin": "api"}
+    other = {**CONN, "id": "cred_2", "name": "Work Gmail", "origin": "app", "account": "ana@acme.test"}
+    listed = api.get("/v1/connections").respond(json=listing(other, named))
+    assert nc.Connection.for_app("gmail").id == "con_1"  # of the two connected, the one named after the app
+    assert listed.calls.last.request.url.params["integration"] == "gmail"
+    api.get("/v1/connections").respond(json=listing(other, {**named, "name": "gmail-2"}))
+    with pytest.raises(nc.InvalidRequest) as several:
+        nc.Connection.for_app("gmail")
+    assert several.value.details["connections"] == ["cred_2", "gmail-2"]
+    api.get("/v1/connections").respond(json=listing({**PENDING, "origin": "api"}))
+    with pytest.raises(nc.NeedsConnection) as none:
+        nc.Connection.for_app("gmail")
+    assert none.value.connect_url == "https://noclick.com/c/xyz"

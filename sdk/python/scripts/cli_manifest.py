@@ -66,10 +66,12 @@ def _argument(action: argparse.Action) -> Dict[str, Any]:
     found: Dict[str, Any] = {"name": action.dest}
     if action.metavar and not isinstance(action.metavar, tuple) and action.metavar != action.dest:
         found["metavar"] = action.metavar.lower()  # what its help calls it (APP for app_ref)
-    if action.nargs in ("?", "*"):
+    if action.nargs in ("?", "*", argparse.REMAINDER):
         found["optional"] = True
     if action.nargs in ("+", "*", argparse.REMAINDER):
         found["many"] = True
+    if action.nargs == argparse.REMAINDER:  # every word from here on, flags too, as given
+        found["rest"] = True
     if action.choices:
         found["choices"] = list(action.choices)
     if action.help and action.help != argparse.SUPPRESS:

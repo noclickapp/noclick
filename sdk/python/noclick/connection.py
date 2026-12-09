@@ -33,7 +33,9 @@ from ._object import (
 from ._scope import AMBIENT, resolve_scope, user_ref
 from ._sync import synced
 from .approval import PolicyChange
-from .exceptions import Conflict, Error, InvalidRequest, NotFound, OperationCanceled, OperationExpired, OperationTimeout
+from .exceptions import (
+    Conflict, Error, InvalidRequest, NeedsConnection, NotFound, OperationCanceled, OperationExpired, OperationTimeout,
+)
 from .database import Database
 from .operation import _LONG_POLL_S, Operation, OperationSummary, _with_kinds, register_result
 from .repo import RepoCheckout, _folder, _pushable
@@ -896,6 +898,64 @@ class Connection(_Object):
         connection = cls._new(hints=compact(ref=ref, organization_id=organization_id), client=client, user=user)
         await connection._ensure()
         return connection
+
+    @synced
+    @classmethod
+    async def for_app(
+        cls, app: Any, *, organization_id: Optional[str] = None, user: Any = AMBIENT, client: Optional[Client] = None,
+    ) -> "Connection":
+        """The connection an app's operations run through in the current (or given) user's scope, found by the app
+        alone: the one named after the app (``gmail``) once it's connected, else the one account of that app the scope
+        has connected, named or connected in the NoClick app. ``app`` is an integration's name, as
+        ``Connection.integrations()`` lists them, or the ``IntegrationInfo``.
+
+        It raises ``noclick.NeedsConnection`` when no account of the app is connected (its ``connect_url`` is a
+        pending connection's open link, when there is one), and ``noclick.InvalidRequest`` naming each when several
+        are, so you pick one by name (``Connection.get``).
+
+        Returns:
+            The connection, loaded.
+
+        Usage:
+            Run an operation in whichever Gmail account the account connected::
+
+                gmail = noclick.Connection.for_app("gmail")
+                gmail.run("send_email_message", {
+                    "to": ["ana@example.com"], "subject": "Your weekly summary", "body": "Three invoices were paid.",
+                })
+
+            Or send the person to connect one first::
+
+                try:
+                    slack = noclick.Connection.for_app("slack")
+                except noclick.NeedsConnection as missing:
+                    print(missing.connect_url or "Connect Slack first: noclick connect slack")
+        """
+        name = _integration_name(app)
+        if not name:
+            raise ValueError("Connection.for_app() takes an app's name, like 'gmail'")
+        found = await cls.list.aio(integration=name, organization_id=organization_id, user=user, client=client)
+        connected = [c for c in found if c.connected]
+        named = next((c for c in connected if c.name == name and c.origin == "api"), None)
+        if named is not None:
+            return named
+        if len(connected) == 1:
+            return connected[0]
+        if connected:
+            refs = [c.name if c.origin == "api" else c.id for c in connected]
+            said = ", ".join(f"'{ref}'" + (f" ({c.account})" if c.account else "") for ref, c in zip(refs, connected))
+            raise InvalidRequest(f"There are {len(connected)} connected {name} accounts: {said}.",
+                                 next_step="Pick one by its name or id: noclick.Connection.get(<it>).",
+                                 details={"integration": name, "connections": refs})
+        pending = next((c for c in found if c.connect_url and c.name == name), None) or next(
+            (c for c in found if c.connect_url), None)
+        raise NeedsConnection(
+            f"No {name} account is connected here.",
+            next_step=(f"Open {pending.connect_url} to connect it." if pending else
+                       f"Connect one: noclick.Connection.create('{name}', integration='{name}') and open its "
+                       f"connect_url, or run noclick connect {name}."),
+            details=compact(integration=name, connection=pending.name if pending else None,
+                            connect_url=pending.connect_url if pending else None))
 
     @synced
     @classmethod

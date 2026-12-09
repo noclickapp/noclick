@@ -22,6 +22,8 @@ export interface ArgSpec {
   name: string;
   optional?: boolean;
   many?: boolean;
+  /** Every word from its place on, flags too, as it was given (argparse's `REMAINDER`): `noclick run gmail.x --to a`. */
+  rest?: boolean;
   choices?: unknown[];
 }
 
@@ -82,8 +84,13 @@ function read(argv: string[], flags: FlagSpec[], args: ArgSpec[], usage: string,
     if (spec.short) byFlag.set(spec.short, spec);
   }
   const positionals: string[] = [];
+  const restAt = args.findIndex((a) => a.rest);
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
+    if (restAt >= 0 && positionals.length === restAt) { // the words from here on are the rest's, as given
+      values[args[restAt]!.name] = argv.slice(i);
+      break;
+    }
     if (token === "-h" || token === "--help") {
       values.help = true;
       continue;
@@ -126,6 +133,10 @@ function read(argv: string[], flags: FlagSpec[], args: ArgSpec[], usage: string,
   }
   if (values.help) return values;
   for (const spec of args) {
+    if (spec.rest) {
+      values[spec.name] ??= [];
+      continue;
+    }
     if (spec.many) {
       if (!positionals.length && !spec.optional) throw new UsageError(`${usage} needs ${spec.name}.`);
       values[spec.name] = positionals.splice(0);

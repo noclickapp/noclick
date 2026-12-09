@@ -1,0 +1,424 @@
+{
+ "about": "How each CLI edits an MCP client's config (noclick._cli.config_edit, cli/configEdit.ts): the text, what's set, and the text after (or refused: the file left as it was).",
+ "cases": [
+  {
+   "name": "json: an empty file becomes the entry alone",
+   "format": "json",
+   "text": "",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: added beside other servers, two-space indent kept",
+   "format": "json",
+   "text": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"url\": \"https://g.example\"\n    }\n  }\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"github\": {\n      \"url\": \"https://g.example\"\n    },\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: tabs kept, a missing parent object made",
+   "format": "json",
+   "text": "{\n\t\"theme\": \"dark\"\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n\t\"theme\": \"dark\",\n\t\"mcpServers\": {\n\t\t\"noclick\": {\n\t\t\t\"url\": \"https://mcp.noclick.com\",\n\t\t\t\"headers\": {\n\t\t\t\t\"Authorization\": \"Bearer nk_live_FAKE\"\n\t\t\t}\n\t\t}\n\t}\n}\n",
+   "changed": true
+  },
+  {
+   "name": "jsonc: comments and a trailing comma kept, the new member after a line's comment",
+   "format": "json",
+   "text": "// Zed settings\n{\n  \"theme\": \"One\", // mine\n  /* fonts */\n  \"buffer_font_size\": 15,\n}\n",
+   "path": [
+    "context_servers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "// Zed settings\n{\n  \"theme\": \"One\", // mine\n  /* fonts */\n  \"buffer_font_size\": 15,\n  \"context_servers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "jsonc: no comma after the last member, a comment after it",
+   "format": "json",
+   "text": "{\n  \"a\": 1 // one\n}\n",
+   "path": [
+    "mcp"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"a\": 1, // one\n  \"mcp\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: an empty object filled",
+   "format": "json",
+   "text": "{\n  \"mcpServers\": {}\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: a one-line object stays one line",
+   "format": "json",
+   "text": "{\"mcp\": {\"a\": 1}}\n",
+   "path": [
+    "mcp",
+    "servers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\"mcp\": {\"a\": 1, \"servers\": {\"noclick\": {\"url\": \"https://mcp.noclick.com\", \"headers\": {\"Authorization\": \"Bearer nk_live_FAKE\"}}}}}\n",
+   "changed": true
+  },
+  {
+   "name": "json: an entry that differs is replaced in place",
+   "format": "json",
+   "text": "{\n  \"mcpServers\": {\n    \"noclick\": {\"url\": \"https://old.example\"},\n    \"z\": {}\n  }\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    },\n    \"z\": {}\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: the same entry changes nothing",
+   "format": "json",
+   "text": "{\n  \"mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": false
+  },
+  {
+   "name": "json: a key with a dot in it is one key",
+   "format": "json",
+   "text": "{\n  \"amp.mcpServers\": {}\n}\n",
+   "path": [
+    "amp.mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\n  \"amp.mcpServers\": {\n    \"noclick\": {\n      \"url\": \"https://mcp.noclick.com\",\n      \"headers\": {\n        \"Authorization\": \"Bearer nk_live_FAKE\"\n      }\n    }\n  }\n}\n",
+   "changed": true
+  },
+  {
+   "name": "json: a parent that isn't an object is refused",
+   "format": "json",
+   "text": "{\"mcpServers\": []}",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "refused": true
+  },
+  {
+   "name": "json: a file that isn't JSON is refused",
+   "format": "json",
+   "text": "{\"mcpServers\": {",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "refused": true
+  },
+  {
+   "name": "toml: appended after the rest",
+   "format": "toml",
+   "text": "model = \"gpt-5\"\n\n[mcp_servers.github]\nurl = \"https://g.example\"\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "http_headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "model = \"gpt-5\"\n\n[mcp_servers.github]\nurl = \"https://g.example\"\n\n[mcp_servers.noclick]\nurl = \"https://mcp.noclick.com\"\nhttp_headers = { Authorization = \"Bearer nk_live_FAKE\" }\n",
+   "changed": true
+  },
+  {
+   "name": "toml: its table and sub-tables replaced, the tables after kept",
+   "format": "toml",
+   "text": "[mcp_servers.noclick]\nurl = \"https://old.example\"\nbearer_token_env_var = \"NOCLICK_API_KEY\"\n\n[mcp_servers.noclick.env]\nA = \"1\"\n\n[profiles.fast]\nmodel = \"x\"\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "http_headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "[mcp_servers.noclick]\nurl = \"https://mcp.noclick.com\"\nhttp_headers = { Authorization = \"Bearer nk_live_FAKE\" }\n\n[profiles.fast]\nmodel = \"x\"\n",
+   "changed": true
+  },
+  {
+   "name": "toml: the same table changes nothing",
+   "format": "toml",
+   "text": "[mcp_servers.noclick]\nurl = \"https://mcp.noclick.com\"\nhttp_headers = { Authorization = \"Bearer nk_live_FAKE\" }\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "http_headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "[mcp_servers.noclick]\nurl = \"https://mcp.noclick.com\"\nhttp_headers = { Authorization = \"Bearer nk_live_FAKE\" }\n",
+   "changed": false
+  },
+  {
+   "name": "toml: servers written inline are refused",
+   "format": "toml",
+   "text": "mcp_servers = { github = { url = \"https://g.example\" } }\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com"
+   },
+   "refused": true
+  },
+  {
+   "name": "toml: its own table written as dotted keys is refused",
+   "format": "toml",
+   "text": "[mcp_servers]\nnoclick.url = \"https://old.example\"\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com"
+   },
+   "refused": true
+  },
+  {
+   "name": "yaml: added under a block mapping, its indent kept",
+   "format": "yaml",
+   "text": "model: x\nmcp_servers:\n    github:\n        url: \"https://g.example\"\nagent:\n    max_turns: 3\n",
+   "mapping": "mcp_servers",
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "model: x\nmcp_servers:\n    github:\n        url: \"https://g.example\"\n    noclick:\n        url: \"https://mcp.noclick.com\"\n        headers:\n            Authorization: \"Bearer nk_live_FAKE\"\nagent:\n    max_turns: 3\n",
+   "changed": true
+  },
+  {
+   "name": "yaml: the mapping made where it's missing",
+   "format": "yaml",
+   "text": "model: x\n",
+   "mapping": "mcp_servers",
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "model: x\n\nmcp_servers:\n  noclick:\n    url: \"https://mcp.noclick.com\"\n    headers:\n      Authorization: \"Bearer nk_live_FAKE\"\n",
+   "changed": true
+  },
+  {
+   "name": "yaml: an entry replaced, comments around it kept",
+   "format": "yaml",
+   "text": "# mine\nmcp_servers:\n  # NoClick\n  noclick:\n    url: \"https://old.example\"\n  other:\n    url: \"o\"\n",
+   "mapping": "mcp_servers",
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "# mine\nmcp_servers:\n  # NoClick\n  noclick:\n    url: \"https://mcp.noclick.com\"\n    headers:\n      Authorization: \"Bearer nk_live_FAKE\"\n  other:\n    url: \"o\"\n",
+   "changed": true
+  },
+  {
+   "name": "yaml: an empty inline mapping becomes a block",
+   "format": "yaml",
+   "text": "mcp_servers: {}  # mine\nmodel: x\n",
+   "mapping": "mcp_servers",
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "mcp_servers:   # mine\n  noclick:\n    url: \"https://mcp.noclick.com\"\n    headers:\n      Authorization: \"Bearer nk_live_FAKE\"\nmodel: x\n",
+   "changed": true
+  },
+  {
+   "name": "json: a file with CRLF line endings keeps them",
+   "format": "json",
+   "text": "{\r\n  \"mcpServers\": {\r\n    \"github\": {}\r\n  }\r\n}\r\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "expected": "{\r\n  \"mcpServers\": {\r\n    \"github\": {},\r\n    \"noclick\": {\r\n      \"url\": \"https://mcp.noclick.com\",\r\n      \"headers\": {\r\n        \"Authorization\": \"Bearer nk_live_FAKE\"\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+   "changed": true
+  },
+  {
+   "name": "jsonc: a value holding a comma and a brace is read as it is",
+   "format": "json",
+   "text": "{\n  \"mcpServers\": {\n    \"noclick\": {\"url\": \"https://x.example/a, }\"},\n  },\n}\n",
+   "path": [
+    "mcpServers"
+   ],
+   "key": "noclick",
+   "value": {
+    "url": "https://x.example/a, }"
+   },
+   "expected": "{\n  \"mcpServers\": {\n    \"noclick\": {\"url\": \"https://x.example/a, }\"},\n  },\n}\n",
+   "changed": false
+  },
+  {
+   "name": "toml: a file with CRLF line endings keeps them",
+   "format": "toml",
+   "text": "model = \"x\"\r\n",
+   "table": [
+    "mcp_servers",
+    "noclick"
+   ],
+   "value": {
+    "url": "https://mcp.noclick.com"
+   },
+   "expected": "model = \"x\"\r\n\r\n[mcp_servers.noclick]\r\nurl = \"https://mcp.noclick.com\"\r\n",
+   "changed": true
+  },
+  {
+   "name": "yaml: lists, numbers and booleans in block style",
+   "format": "yaml",
+   "text": "extensions:\n  developer:\n    enabled: true\n",
+   "mapping": "extensions",
+   "key": "noclick",
+   "value": {
+    "name": "noclick",
+    "type": "streamable_http",
+    "uri": "https://mcp.noclick.com",
+    "enabled": true,
+    "timeout": 300,
+    "tags": [
+     "a",
+     "b"
+    ]
+   },
+   "expected": "extensions:\n  developer:\n    enabled: true\n  noclick:\n    name: \"noclick\"\n    type: \"streamable_http\"\n    uri: \"https://mcp.noclick.com\"\n    enabled: true\n    timeout: 300\n    tags:\n      - \"a\"\n      - \"b\"\n",
+   "changed": true
+  },
+  {
+   "name": "yaml: a mapping written inline is refused",
+   "format": "yaml",
+   "text": "mcp_servers: {github: {url: g}}\n",
+   "mapping": "mcp_servers",
+   "key": "noclick",
+   "value": {
+    "url": "https://mcp.noclick.com",
+    "headers": {
+     "Authorization": "Bearer nk_live_FAKE"
+    }
+   },
+   "refused": true
+  }
+ ]
+}

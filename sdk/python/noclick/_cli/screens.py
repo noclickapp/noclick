@@ -19,8 +19,9 @@ SECTIONS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("Start", ("signup", "setup", "login", "whoami", "logout", "profile", "init", "link", "unlink")),
     ("Ship", ("deploy", "status", "open", "releases", "rollback", "promote", "delete", "live")),
     ("Configure", ("secret", "env", "bind", "domains")),
+    ("Connect", ("connect", "run")),
     ("Operate", ("resources", "logs", "db", "bucket", "wait", "estimate", "agents", "users", "machines", "shell", "webhooks",
-                 "dashboard")),
+                 "dashboard", "funds")),
     ("Everything else", ("api", "describe", "help", "completion", "changelog")),
     ("Teach", ("docs", "skill", "mcp")),
 )
@@ -127,7 +128,7 @@ def unreachable(api_url: str, cause: str) -> Tuple[str, str]:
 
 # A word that means another, wherever the command line has it: ``noclick ls`` is ``noclick resources``, and ``ls``
 # under a group with ``list`` and no ``ls`` of its own is ``list``.
-TOP_ALIASES = {"ls": "resources"}
+TOP_ALIASES = {"ls": "resources", "topup": "funds"}
 GROUP_ALIASES = {"ls": "list"}
 # Older spellings of a command, which keep working and are listed nowhere: the words, the command they now are, and
 # what the old one's leading arguments become (``--app``: the next argument is the app; ``=``: the next two are one

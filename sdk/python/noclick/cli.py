@@ -30,7 +30,6 @@ import subprocess
 import sys
 import time
 import uuid
-import webbrowser
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -57,7 +56,7 @@ from .project import Deployment, Project
 from .user import User
 from .webhook import SIGNATURE_HEADER, Event
 from ._cli import commands as generated, exits, helpscreen, kit as cli_kit, link as cli_link, output, screens
-from ._cli import completion, spend as cli_spend, style, updates
+from ._cli import browser, completion, spend as cli_spend, style, updates
 from ._cli.output import cell as _cell, note as _note, plain as _plain, plural as _plural, print_json as _print_json
 from ._cli.output import size as _size, table as _table, usd as _usd
 from ._cli.spec import load as load_spec
@@ -384,8 +383,8 @@ def cmd_login(args: argparse.Namespace) -> int:
         print(f"Open {start['verification_url']} and enter the code {start['user_code']}", flush=True)
         if start.get("requested_scopes"):
             print(f"It also asks for {', '.join(start['requested_scopes'])}: approve it only if you meant to.", flush=True)
-        if not args.no_browser and sys.stdin.isatty():
-            webbrowser.open(link)
+        if not args.no_browser:
+            browser.open_url(link)
         interval = start.get("interval_s") or 5
         while True:
             _sleep(interval)

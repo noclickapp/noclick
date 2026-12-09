@@ -19,6 +19,7 @@ import type { Operation } from "../../operation.ts";
 import { type Binding, Deployment, Project } from "../../project.ts";
 import { Repo } from "../../repo.ts";
 import { UsageError, type Values } from "../args.ts";
+import { openInBrowser } from "../browser.ts";
 import { host } from "../host.ts";
 import { FAILED, INTERRUPTED, OK, USAGE } from "../exits.ts";
 import * as links from "../link.ts";
@@ -609,6 +610,7 @@ export async function open(values: Values, io: Io): Promise<number> {
     if (!ready.length) throw withRun(new NotFound(`${project.name} has no preview${preview ? ` of ${preview}` : ""} ready.`, { nextStep: "noclick deploy --preview makes one." }), ["noclick deploy --preview"]);
     url = String(ready[0]!.url);
   }
+  if (!on(values, "no_browser") && !on(values, "json")) openInBrowser(url);
   answer(io, values, { url }, () => [url]);
   return OK;
 }
