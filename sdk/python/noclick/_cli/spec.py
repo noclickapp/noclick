@@ -1,8 +1,9 @@
 """The ``noclick`` command surface as data, which both CLIs (Python's and TypeScript's) run from.
 
-- ``spec/manifest.json``: the curated commands (``deploy``, ``logs``, ``db query`` ...), written by hand: each one's
-  summary, arguments, flags and examples. Every curated command a CLI has is in it, and nothing else
-  (``tests/test_cli_spec.py`` holds Python's parser to it).
+- ``spec/manifest.json``: the curated commands (``deploy``, ``logs``, ``db query`` ...), written from Python's parser
+  (``scripts/cli_manifest.py --write``): each one's summary, arguments, flags, examples and the API calls it says it
+  makes. Every curated command a CLI has is in it, and nothing else (``tests/test_cli_spec.py`` holds Python's parser
+  to it).
 - ``spec/operations.json``: every ``/v1`` operation, generated from the API's own description (the operations
   ``api_describe`` serves, under the same names, plus the ones only a key reaches), each ``noclick <area> <command>``,
   with the names it had before as hidden ``aliases`` and, on a path parameter naming something that has a name, where
@@ -31,6 +32,8 @@ class Spec:
                 self._by_command.setdefault((op["area"], alias), op)
         self._by_name = {op["name"]: op for op in self.operations}
         self._templates = [(op["method"], op["path"].strip("/").split("/"), op) for op in self.operations]
+        self._declared = {(call["method"], call["path"]): call["usage"]
+                          for command in self.commands for call in command.get("calls", ())}
 
     @property
     def commands(self) -> List[Dict[str, Any]]:
@@ -53,6 +56,11 @@ class Spec:
 
     def named(self, name: str) -> Optional[Dict[str, Any]]:
         return self._by_name.get(name)
+
+    def declared(self, op: Dict[str, Any]) -> Optional[str]:
+        """The curated command line that makes ``op``, where a curated command says it makes it (``noclick claim
+        <email>`` makes ``POST /v1/humans/owner/email``)."""
+        return self._declared.get((op["method"], op["path"]))
 
     def for_call(self, method: str, path: str) -> Optional[Dict[str, Any]]:
         """The operation a ``METHOD /v1/...`` call makes: its template, or a concrete path it matches."""

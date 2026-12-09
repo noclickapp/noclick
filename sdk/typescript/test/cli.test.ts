@@ -125,6 +125,27 @@ test("a route a next step names is the command that makes it, and nothing is rea
   assert.equal(commands.translate("Ask again with GET /v1/nothing/here."), "Ask again with noclick api GET /v1/nothing/here.");
 });
 
+test("a route a curated command says it makes is said as that command", async () => {
+  // An account no person has claimed yet is refused, its next step naming the claim's calls: each is said as
+  // noclick claim, which makes them, and a route no curated command makes as its own command.
+  const { api } = setup();
+  api.on("GET", `/v1/agents/${AGENT}`, apiError(402, "spend_cap_exceeded", "No person has claimed this account yet.", {
+    next_step: "Ask for their email and send it to POST /v1/humans/owner/email, then the code they get to "
+      + "POST /v1/humans/owner/email/confirm. Or POST /v1/agent_signups/current/claim_link makes a new claim link to give them.",
+  }));
+  const io = captured();
+  assert.equal(await main(["agents", "get", AGENT, "--json"], io, signedIn), REFUSED);
+  const { error } = JSON.parse(io.stdout.join("\n"));
+  assert.equal(error.next_step, "Ask for their email and send it to noclick claim <email>, then the code they get to "
+    + "noclick claim --code <code>. Or noclick agent-signups current-claim-link makes a new claim link to give them.");
+  assert.deepEqual(error.commands, ["noclick claim <email>", "noclick claim --code <code>", "noclick agent-signups current-claim-link"]);
+  const said = captured();
+  assert.equal(await main(["agents", "get", AGENT], said, signedIn), REFUSED);
+  assert.ok(said.stderr.join("\n").includes("  run: noclick claim <email>\n  run: noclick claim --code <code>\n"), said.stderr.join("\n"));
+  // An operation named for one of them is said so too.
+  assert.deepEqual(commandsFor(load()).routes("Call humans_owner_email_confirm with it."), ["noclick claim --code <code>"]);
+});
+
 test("a command is named for what it does, and its old name still runs it", async () => {
   const spec = load();
   const named = new Map(spec.operations.map((op) => [op.name, `${op.area} ${op.command}`]));

@@ -161,6 +161,31 @@ def test_an_api_route_a_next_step_names_is_the_command_that_makes_it_and_nothing
     assert "run" not in output.error_body(served, commands).get("details", {})
 
 
+def test_a_route_a_curated_command_says_it_makes_is_said_as_that_command(home, api, capsys):
+    """An account no person has claimed yet is refused, its next step naming the claim's calls: each is said as
+    noclick claim, which makes them, and a route no curated command makes as its own command."""
+    api.get(f"/v1/agents/{AGENT}").mock(return_value=httpx.Response(402, json={"error": {
+        "type": "spend_cap_exceeded", "message": "No person has claimed this account yet.",
+        "next_step": "Ask for their email and send it to POST /v1/humans/owner/email, then the code they get to "
+                     "POST /v1/humans/owner/email/confirm. Or POST /v1/agent_signups/current/claim_link makes a new "
+                     "claim link to give them."}}))
+    assert cli.main(["agents", "get", AGENT, "--json"]) == output.REFUSED
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert error["next_step"] == (
+        "Ask for their email and send it to noclick claim <email>, then the code they get to noclick claim --code "
+        "<code>. Or noclick agent-signups current-claim-link makes a new claim link to give them.")
+    assert error["commands"] == ["noclick claim <email>", "noclick claim --code <code>",
+                                 "noclick agent-signups current-claim-link"]
+    assert cli.main(["agents", "get", AGENT]) == output.REFUSED
+    said = capsys.readouterr().err
+    assert "  run: noclick claim <email>\n  run: noclick claim --code <code>\n" in said
+    # An operation named for one of them is said so too.
+    assert commands_for(load()).routes("Call humans_owner_email_confirm with it.") == ["noclick claim --code <code>"]
+    # Every call a curated command says it makes is an operation the spec has, as its route names it.
+    for call in (call for command in load().commands for call in command.get("calls", ())):
+        assert (load().for_call(call["method"], call["path"]) or {}).get("path") == call["path"], call
+
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = [*(ROOT / "noclick").glob("cli.py"), *(ROOT / "noclick" / "_cli").rglob("*.py"),
            *(ROOT.parent / "typescript" / "src" / "cli").rglob("*.ts")]

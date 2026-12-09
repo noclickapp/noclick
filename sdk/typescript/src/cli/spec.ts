@@ -1,8 +1,8 @@
 /**
  * The `noclick` command surface as data, the same files the Python CLI runs from (`noclick/_cli/spec/` in the
- * Python package; this CLI's build bundles them): the curated commands (`manifest.json`, written by hand, each one's
- * arguments, flags and examples) and one command per `/v1` operation (`operations.json`, generated from the API's own
- * description).
+ * Python package; this CLI's build bundles them): the curated commands (`manifest.json`, written from the Python CLI's
+ * parser, each one's arguments, flags, examples and the API calls it says it makes) and one command per `/v1` operation
+ * (`operations.json`, generated from the API's own description).
  */
 
 import manifestJson from "../../../python/noclick/_cli/spec/manifest.json" with { type: "json" };
@@ -76,6 +76,8 @@ export interface Command {
   one_of?: { dests: string[]; required: boolean }[];
   notes?: string;
   examples?: string[];
+  /** The API calls it says it makes, each with the command line making it (`noclick claim <email>`). */
+  calls?: { method: string; path: string; usage: string }[];
 }
 
 /** What the CLI shows before a command runs (`screens.ts`): its words, by section and row. */
@@ -135,6 +137,7 @@ export class Spec {
   readonly operations: Op[];
   readonly #byCommand = new Map<string, Op>();
   readonly #byName = new Map<string, Op>();
+  readonly #declared = new Map<string, string>();
 
   constructor(manifest: Manifest, operations: { operations: Op[] }) {
     this.manifest = manifest;
@@ -147,6 +150,7 @@ export class Spec {
       // A name a command had still runs it, never a command's own name.
       for (const alias of op.aliases ?? []) if (!this.#byCommand.has(`${op.area} ${alias}`)) this.#byCommand.set(`${op.area} ${alias}`, op);
     }
+    for (const command of this.commands) for (const call of command.calls ?? []) this.#declared.set(`${call.method} ${call.path}`, call.usage);
   }
 
   get commands(): Command[] {
@@ -170,6 +174,12 @@ export class Spec {
 
   named(name: string): Op | null {
     return this.#byName.get(name) ?? null;
+  }
+
+  /** The curated command line that makes `op`, where a curated command says it makes it (`noclick claim <email>`
+   *  makes `POST /v1/humans/owner/email`). */
+  declared(op: Op): string | null {
+    return this.#declared.get(`${op.method} ${op.path}`) ?? null;
   }
 
   curated(path: string[]): Command | null {

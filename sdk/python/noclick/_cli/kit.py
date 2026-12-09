@@ -9,11 +9,13 @@ from typing import Any, Callable, Dict, Sequence
 
 @dataclass
 class Kit:
-    """``command(group, name, run, summary, auth=, parents=, brief=)`` adds a command whose ``run(args)`` returns its
-    exit status; ``group(name, summary, brief=)`` a group of subcommands (``groups`` holds every one by name, so a part
-    adds to another's). ``brief`` is the line a list shows (the top screen, a group's screen, Tab completion), short
-    enough for an 80-column terminal; the summary is the command's own help. ``as_json`` and ``user`` are the parents
-    for ``--json`` and ``--user``; ``commands`` is the top level."""
+    """``command(group, name, run, summary, auth=, parents=, brief=, calls=)`` adds a command whose ``run(args)``
+    returns its exit status; ``group(name, summary, brief=)`` a group of subcommands (``groups`` holds every one by
+    name, so a part adds to another's). ``brief`` is the line a list shows (the top screen, a group's screen, Tab
+    completion), short enough for an 80-column terminal; the summary is the command's own help. ``calls`` are the API
+    calls the command makes, each route with what it's made with (an argument by its name, a flag as itself:
+    ``{"POST /v1/humans/owner/email": ["email"]}``): an error's next step naming one of them says this command.
+    ``as_json`` and ``user`` are the parents for ``--json`` and ``--user``; ``commands`` is the top level."""
 
     commands: Any
     command: Callable[..., argparse.ArgumentParser]

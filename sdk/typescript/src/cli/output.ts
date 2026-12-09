@@ -10,7 +10,8 @@
  * - An error's `next_step` is printed, then each command it suggests after `run:` and a link only a person opens after
  *   `open:`; an error waiting on a person is said as `waiting on a person:`, not `error:`. The commands come from
  *   fields, never out of its words: the CLI's own (`run`, set where it's raised: `withRun(err, [...])`), the API's
- *   (`details.run`), and the command that makes each API route its next step names (`GET /v1/agents`).
+ *   (`details.run`), and the command that makes each API route its next step names (`GET /v1/agents`): a curated
+ *   command that says it makes the route (`noclick claim <email>`) before the route's own.
  *   The next step's own words say each API call and operation it names as the `noclick` command that makes it.
  */
 
@@ -150,27 +151,31 @@ function quoted(value: string): string {
 }
 
 /** The `noclick` command that makes an API route (`METHOD /v1/...`) or an operation (by its name), from the generated
- *  spec; `flag` names a query parameter's flag. */
+ *  spec: a curated command that says it makes it (`declared`) first; `flag` names a query parameter's flag. */
 export class Commands {
   private readonly byCall: (method: string, path: string) => Op | null;
   private readonly byName: (name: string) => Op | null;
   private readonly flag?: (name: string) => string;
   private readonly curated: (path: string[]) => Command | null | undefined;
   private readonly shadowed: (op: Op) => boolean;
+  private readonly declared: (op: Op) => string | null;
 
   constructor(byCall: (method: string, path: string) => Op | null, byName: (name: string) => Op | null = () => null,
     flag?: (name: string) => string, curated: (path: string[]) => Command | null | undefined = () => null,
-    shadowed: (op: Op) => boolean = () => false) {
+    shadowed: (op: Op) => boolean = () => false, declared: (op: Op) => string | null = () => null) {
     this.byCall = byCall;
     this.byName = byName;
     this.flag = flag;
     this.curated = curated;
     this.shadowed = shadowed;
+    this.declared = declared;
   }
 
   forCall(method: string, path: string): string {
     const op = this.byCall(method, path);
     if (!op) return `noclick api ${method} ${path}`;
+    const declared = this.declared(op);
+    if (declared) return declared;
     if (!this.shadowed(op)) return commandLine(op, path, this.flag);
     // A curated command has its name (`domains search`): that one, with the arguments it needs, else the call.
     const command = this.curated([op.area, op.command]);
@@ -187,7 +192,7 @@ export class Commands {
     const called = text.replace(CALL, (_, method: string, path: string) => this.forCall(method, path));
     return called.replace(NAME, (whole: string, name: string) => {
       const op = this.byName(name);
-      return op ? whole.replace(name, commandLine(op, op.path)) : whole;
+      return op ? whole.replace(name, this.forName(op)) : whole;
     });
   }
 
@@ -196,9 +201,13 @@ export class Commands {
     const found = [...(text ?? "").matchAll(CALL)].map((m) => this.forCall(m[1]!, m[2]!));
     for (const m of (text ?? "").matchAll(NAME)) {
       const op = this.byName(m[1]!);
-      if (op) found.push(commandLine(op, op.path));
+      if (op) found.push(this.forName(op));
     }
     return [...new Set(found)];
+  }
+
+  private forName(op: Op): string {
+    return this.declared(op) ?? commandLine(op, op.path);
   }
 }
 

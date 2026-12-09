@@ -8,7 +8,8 @@
 - **Errors say the next command.** An error's ``next_step`` is printed, then each command it suggests after ``run:``.
   Those come from fields, never out of its words: the commands the CLI's own error names (``run``, set where it's
   raised: ``CommandError(..., run=[...])`` or ``output.run(err, [...])``), the API's own (``details.run``), and the
-  command that makes each API route its next step names (``GET /v1/agents``), from the spec.
+  command that makes each API route its next step names (``GET /v1/agents``), from the spec: a curated command that
+  says it makes the route (``noclick claim <email>``) before the route's own.
   The next step's own words say each API call and operation it names as the ``noclick`` command that makes it.
   A link only a person can open is printed after ``open:``; an error that waits on a person is said as
   ``waiting on a person:``, not ``error:``.
@@ -146,23 +147,28 @@ def last_value(value: Any) -> Optional[str]:
 
 class Commands:
     """The ``noclick`` command that makes an API route (``METHOD /v1/...``) or an operation (by its name), from the
-    generated spec (``spec.Spec``); ``flag`` names a query parameter's flag."""
+    generated spec (``spec.Spec``): a curated command that says it makes it (``declared``) first; ``flag`` names a
+    query parameter's flag."""
 
     def __init__(self, by_call: Callable[[str, str], Optional[Dict[str, Any]]],
                  by_name: Callable[[str], Optional[Dict[str, Any]]] = lambda name: None,
                  flag: Optional[Callable[[str], str]] = None, *,
                  curated: Callable[[List[str]], Optional[Dict[str, Any]]] = lambda path: None,
-                 shadowed: Callable[[Dict[str, Any]], bool] = lambda op: False):
+                 shadowed: Callable[[Dict[str, Any]], bool] = lambda op: False,
+                 declared: Callable[[Dict[str, Any]], Optional[str]] = lambda op: None):
         self._by_call = by_call
         self._by_name = by_name
         self._flag = flag
         self._curated = curated
         self._shadowed = shadowed
+        self._declared = declared
 
     def for_call(self, method: str, path: str) -> str:
         op = self._by_call(method, path)
         if op is None:
             return f"noclick api {method} {path}"
+        if declared := self._declared(op):
+            return declared
         if not self._shadowed(op):
             return command_line(op, path, self._flag)
         # A curated command has its name (``domains search``): that one, with the arguments it needs, else the call.
@@ -181,7 +187,7 @@ class Commands:
 
         def named(m: "re.Match[str]") -> str:
             op = self._by_name(m.group(1))
-            return m.group(0).replace(m.group(1), command_line(op, op["path"])) if op else m.group(0)
+            return m.group(0).replace(m.group(1), self._for_name(op)) if op else m.group(0)
 
         return _NAME.sub(named, text)
 
@@ -191,8 +197,11 @@ class Commands:
         for name in _NAME.findall(text or ""):
             op = self._by_name(name)
             if op is not None:
-                found.append(command_line(op, op["path"]))
+                found.append(self._for_name(op))
         return list(dict.fromkeys(found))
+
+    def _for_name(self, op: Dict[str, Any]) -> str:
+        return self._declared(op) or command_line(op, op["path"])
 
 
 def run(error: Any, commands: Sequence[str]) -> Any:

@@ -108,7 +108,7 @@ def _taken(op: Dict[str, Any]) -> set:
 
 def commands_for(spec: Spec) -> output.Commands:
     return output.Commands(spec.for_call, spec.named, flag_of, curated=lambda path: next(
-        (c for c in spec.commands if c["path"] == path), None), shadowed=shadowed)
+        (c for c in spec.commands if c["path"] == path), None), shadowed=shadowed, declared=spec.declared)
 
 
 # --- the parser ----------------------------------------------------------------------------------------------------

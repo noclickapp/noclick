@@ -4,8 +4,9 @@
     python scripts/cli_manifest.py --write    # rewrite it from the parser, keeping each command's examples
 
 The manifest is what both CLIs run from: the TypeScript CLI builds its curated commands' arguments from it, and
-``noclick help --json`` lists them. A curated command's arguments, flags and summary are its parser's; its
-``examples`` are written in the manifest by hand.
+``noclick help --json`` lists them. A curated command's arguments, flags and summary are its parser's, and so are the
+API calls it says it makes (``calls``, each with the command line making it); its ``examples`` are written in the
+manifest by hand.
 """
 
 from __future__ import annotations
@@ -79,6 +80,27 @@ def _argument(action: argparse.Action) -> Dict[str, Any]:
     return found
 
 
+def calls_of(parser: argparse.ArgumentParser, path: List[str]) -> List[Dict[str, str]]:
+    """The API calls a command says it makes (``kit.command(..., calls=)``), each with the command line making it: an
+    argument it's made with as ``<email>``, a flag as ``--code <code>``."""
+    found = []
+    for route, given in parser.calls.items():
+        method, _, call = route.partition(" ")
+        words = ["noclick", *path]
+        for word in given:
+            action = next((a for a in parser._actions
+                           if word in a.option_strings or (not a.option_strings and a.dest == word)), None)
+            if action is None:
+                raise SystemExit(f"noclick {' '.join(path)} says {route} is made with {word}, which it doesn't take")
+            value = f"<{(action.metavar or action.dest).lower()}>"
+            if not action.option_strings:
+                words.append(value)
+            else:
+                words += [word] if action.nargs == 0 else [word, value]
+        found.append({"method": method, "path": call, "usage": " ".join(words)})
+    return found
+
+
 def _description(parser: argparse.ArgumentParser, summary: str) -> Dict[str, str]:
     """A command's own help where it says more than the line lists show (``summary``, its ``brief``)."""
     return {"description": parser.description} if parser.description and parser.description != summary else {}
@@ -124,6 +146,8 @@ def commands_of(parser: argparse.ArgumentParser, path: List[str], summary: str) 
         command["one_of"] = [{"dests": g, "required": r} for g, r in zip(groups, required)]
     if parser.epilog:
         command["notes"] = parser.epilog
+    if getattr(parser, "calls", None):
+        command["calls"] = calls_of(parser, path)
     return [command]
 
 

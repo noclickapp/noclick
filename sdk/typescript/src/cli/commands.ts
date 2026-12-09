@@ -84,7 +84,8 @@ export const GLOBALS: FlagSpec[] = [
 const taken = (op: Op) => new Set(op.params.filter((p) => p.in !== "path").map((p) => flagOf(p.name)));
 
 export function commandsFor(spec: Spec): output.Commands {
-  return new output.Commands((m, p) => spec.forCall(m, p), (n) => spec.named(n), flagOf, (path) => spec.curated(path), (op) => spec.shadowed(op));
+  return new output.Commands((m, p) => spec.forCall(m, p), (n) => spec.named(n), flagOf, (path) => spec.curated(path),
+    (op) => spec.shadowed(op), (op) => spec.declared(op));
 }
 
 /** A path argument's help: what the API says of it, and that it takes a name where what it names has one. */

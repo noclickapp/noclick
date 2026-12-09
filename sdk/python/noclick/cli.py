@@ -1714,9 +1714,11 @@ def build_parser(argv: Sequence[str] = (), *, areas: bool = True) -> argparse.Ar
     def command(
         group: Any, name: str, run: Callable[[argparse.Namespace], int], summary: str, *,
         auth: bool = True, parents: Sequence[argparse.ArgumentParser] = (), brief: Optional[str] = None,
+        calls: Optional[Dict[str, Sequence[str]]] = None,
     ) -> argparse.ArgumentParser:
         sub = group.add_parser(name, help=brief or summary, description=summary, parents=[*parents, anywhere])
         sub.set_defaults(run=run, auth=auth)
+        sub.calls = dict(calls or {})  # read by scripts/cli_manifest.py
         return sub
 
     groups: Dict[str, Any] = {}

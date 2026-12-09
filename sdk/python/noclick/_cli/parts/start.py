@@ -223,7 +223,9 @@ def register(kit: Any) -> None:
                         "Keep the account an agent made for you (noclick signup, or a page's start code): a code goes "
                         "to your email, which --code types back. An account with that email already takes in what was "
                         "made here.",
-                        parents=[kit.as_json], brief="Keep the account an agent made for you, with your email.")
+                        parents=[kit.as_json], brief="Keep the account an agent made for you, with your email.",
+                        calls={"POST /v1/humans/owner/email": ["email"],
+                               "POST /v1/humans/owner/email/confirm": ["--code"]})
     claim.add_argument("email", nargs="?", help="Your email: a code goes there.")
     claim.add_argument("--code", metavar="CODE", help="The code the email carried.")
     init = kit.command(kit.commands, "init", cmd_init,

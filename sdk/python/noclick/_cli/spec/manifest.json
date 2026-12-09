@@ -3160,6 +3160,18 @@
      "help": "The code the email carried."
     }
    ],
+   "calls": [
+    {
+     "method": "POST",
+     "path": "/v1/humans/owner/email",
+     "usage": "noclick claim <email>"
+    },
+    {
+     "method": "POST",
+     "path": "/v1/humans/owner/email/confirm",
+     "usage": "noclick claim --code <code>"
+    }
+   ],
    "examples": [
     "noclick claim maya@morrowbakery.com",
     "noclick claim --code 482913"
