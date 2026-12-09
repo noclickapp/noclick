@@ -38,6 +38,11 @@ describe('the scanner', () => {
             'server data: imports pg',
             "server data: '/v1/account'",
         ]);
+        // A pool opened for the request, or the one the process shares, is reading data all the same.
+        expect(hitsIn('src/routes/page.tsx', 'const a = createPool();\nconst b = sharedPool();')).toEqual([
+            'server data: createPool',
+            'server data: sharedPool',
+        ]);
         // Outside server code a path is only a string.
         expect(hitsIn('src/screens/page.tsx', "const url = '/v1/account';")).toEqual([]);
     });

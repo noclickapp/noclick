@@ -1,7 +1,7 @@
 /**
  * Your account: its plan, balance, month's spend, counts, limits and defaults (`Account.get`), changing its defaults
  * (`update`), the account at a glance with what waits and what failed (`status`), the public endpoints a publishable
- * key may call, what an id or key prefix names (`resolve`), and a one-tap payment link for its owner.
+ * key may call, what an id or key prefix names (`resolve`), and a one-tap payment link that pays for it.
  */
 
 import { resolveClient } from "./client.ts";
@@ -151,10 +151,11 @@ export class Account {
   }
 
   /**
-   * A one-tap link that pays for the account, made for its owner to open: funds for its balance (`amountUsd`, whole
-   * dollars; the plan's fee is paid with them), or a `plan` to move to. Opening it needs no sign-in, so only the
-   * signed-in owner and the account's assistant make one. Its operation (`operationId`) succeeds once they've paid;
-   * the same purchase asked for again while its link is open answers that link.
+   * A one-tap link that pays for the account: funds for its balance (`amountUsd`, whole dollars; the plan's fee is
+   * paid with them), or a `plan` to move to. Opening it needs no sign-in, and paying it adds to this account alone, so
+   * any of the account's keys makes one (one acting for one of its users too), as its owner and its assistant do. Its
+   * operation (`operationId`) succeeds once someone has paid; the same purchase asked for again while its link is open
+   * answers that link.
    *
    *     const link = await Account.paymentLink({ kind: "funds", amountUsd: 20 });
    *     console.log(link.priceUsd, link.url);

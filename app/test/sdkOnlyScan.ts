@@ -52,6 +52,8 @@ const SOCKET_MODULE = /(?:^|\/)(?:socket-sender|socket-receiver|socketCall|useSo
 const SOCKET_CALLS = new Set(['sendEvent', 'sendEventAsync', 'sendEventWithCallback', 'socketCall', 'onSocketEvent', 'useSocketEvent', 'injectWireEvent']);
 const HTTP_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 const SERVER_PACKAGES = /^(?:pg|@supabase\/.+)$/;
+// A database pool a server module opens, or the one its process shares: either way it reads data itself.
+const POOL_CALLS = new Set(['createPool', 'sharedPool']);
 
 const isServerModule = (file: string) => /\.server\.[cm]?[jt]sx?$/.test(file) || /(?:^|\/)routes\//.test(file);
 
@@ -90,7 +92,7 @@ export function hitsIn(file: string, text: string): string[] {
                 found.push('network: fetch');
             }
             if (name === 'sendBeacon') found.push('network: sendBeacon');
-            if (server && name === 'createPool') found.push('server data: createPool');
+            if (server && name && POOL_CALLS.has(name)) found.push(`server data: ${name}`);
         }
         if (ts.isNewExpression(node)) {
             const name = calleeName(node.expression);
