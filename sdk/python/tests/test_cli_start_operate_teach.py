@@ -43,10 +43,37 @@ def test_setup_redeems_a_code_and_keeps_the_key_like_login(home, api, monkeypatc
     assert run("setup", "nc_setup_abc") == exits.FAILED
 
 
+def test_a_start_code_makes_an_account_which_claim_makes_the_persons(home, api, monkeypatch, capsys):
+    monkeypatch.delenv("NOCLICK_API_KEY")
+    api.post("/v1/setup").respond(201, json={
+        "object": "setup_key", "key": "nk_live_FAKESTART0001", "key_id": "key_8", "key_name": "Claude Code on your "
+        "computer", "key_prefix": "nk_live_FAKE", "email": None, "claim_url": "https://noclick.test/claim/tok_2"})
+    assert run("setup", "nc_start_abc", "--store", "file") == 0
+    out = capsys.readouterr()
+    assert "Signed in to a NoClick account made for you" in out.out + out.err
+    assert "noclick claim <your email> makes it yours." in out.err and "stops after" not in out.err
+    assert cli._read_config()["profiles"]["default"]["claim_url"] == "https://noclick.test/claim/tok_2"
+    sent = api.post("/v1/humans/owner/email").respond(json={"object": "owner_email", "status": "code_sent",
+                                                            "email": "maya@morrowbakery.test"})
+    assert run("claim", "maya@morrowbakery.test") == 0
+    assert body(sent.calls.last.request) == {"email": "maya@morrowbakery.test"}
+    assert "Sent a code to maya@morrowbakery.test." in capsys.readouterr().out
+    api.post("/v1/humans/owner/email/confirm").respond(json={"object": "owner_email", "status": "added",
+                                                             "email": "maya@morrowbakery.test", "merged": False,
+                                                             "credit_usd": 2})
+    assert run("claim", "--code", "482913") == 0
+    said = capsys.readouterr().out
+    assert "you sign in to NoClick with maya@morrowbakery.test from now on" in said and "It has $2 to start." in said
+    # The kept login names the email now, and asks for no claim.
+    login = cli._read_config()["profiles"]["default"]
+    assert login["email"] == "maya@morrowbakery.test" and "claim_url" not in login
+    assert run("claim") == exits.USAGE
+
+
 SIGNED_UP = {"object": "agent_signup", "id": "su_1", "status": "unclaimed", "agent": "claude-code",
              "key": "nk_live_FAKESIGNUP0001", "key_id": "key_9", "key_prefix": "nk_live_FAKE",
-             "claim_url": "https://noclick.test/claim/tok_1", "expires_at": "2026-12-04T00:00:00Z",
-             "limits": {"unclaimed_days": 7, "until_claimed": ["buying anything (numbers, domains, cards, machines)"]}}
+             "claim_url": "https://noclick.test/claim/tok_1", "expires_at": None,
+             "limits": {"unclaimed_days": None, "until_claimed": ["buying anything (numbers, domains, cards, machines)"]}}
 
 
 def test_signup_needs_the_terms_then_keeps_the_key_and_prints_the_claim_link_last(home, api, monkeypatch, capsys):

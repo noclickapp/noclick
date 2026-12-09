@@ -25,8 +25,9 @@ export class AgentSignup {
    * Make a NoClick account for the agent calling, sent with no key. `acceptTerms` must be `true`: it accepts
    * NoClick's Developer Terms and Acceptable Use Policy for whoever runs the agent. `purpose` is what the account is
    * for, which the person sees as they claim it; `email`, the only person who may claim it. Answers the sign-up: its
-   * `key` (shown this once: keep it out of anything you print), `claim_url`, `expires_at`, `limits` and `terms`. A
-   * `PermissionDenied` with `reason` `not_launched` while agent sign-up is switched off.
+   * `key` (shown this once: keep it out of anything you print), `claim_url`, `limits` and `terms`. It waits for its
+   * person as long as it takes: nothing ends an unclaimed account but their decline. A `PermissionDenied` with `reason`
+   * `not_launched` while agent sign-up is switched off.
    */
   static async signUp(agent: string, options: { acceptTerms: boolean; purpose?: string; email?: string; client?: NoClick }): Promise<JsonObject> {
     const json: JsonObject = { agent, accept_terms: options.acceptTerms };
@@ -36,8 +37,9 @@ export class AgentSignup {
   }
 
   /**
-   * The sign-up that made this key: its `status` (`unclaimed`, `claimed`, `declined` or `expired`), `expires_at`
-   * and, while unclaimed, `limits`. A `NotFound` for a key no agent's sign-up made.
+   * The sign-up that made this key: its `status` (`unclaimed`, `claimed`, `declined`, or `expired` for one that
+   * expired before unclaimed accounts stopped expiring) and, while unclaimed, `limits`. A `NotFound` for a key no
+   * agent's sign-up made.
    */
   static async current(options: { client?: NoClick } = {}): Promise<JsonObject> {
     return asObject(await resolveClient(options.client).request("GET", "/v1/agent_signups/current", { user: null }));

@@ -3105,12 +3105,12 @@
     "setup"
    ],
    "summary": "Trade a setup code from the console for a key.",
-   "description": "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser.",
+   "description": "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser; a start code (nc_start_..., from a NoClick page) also makes your account.",
    "auth": false,
    "args": [
     {
      "name": "code",
-     "help": "The one-time setup code."
+     "help": "The one-time setup code, or start code."
     }
    ],
    "flags": [
@@ -3129,6 +3129,40 @@
    ],
    "examples": [
     "noclick setup nc_setup_..."
+   ]
+  },
+  {
+   "path": [
+    "claim"
+   ],
+   "summary": "Keep the account an agent made for you, with your email.",
+   "description": "Keep the account an agent made for you (noclick signup, or a page's start code): a code goes to your email, which --code types back. An account with that email already takes in what was made here.",
+   "auth": true,
+   "args": [
+    {
+     "name": "email",
+     "optional": true,
+     "help": "Your email: a code goes there."
+    }
+   ],
+   "flags": [
+    {
+     "flag": "--json",
+     "dest": "json",
+     "type": "bool",
+     "help": "Print JSON instead of a table."
+    },
+    {
+     "flag": "--code",
+     "dest": "code",
+     "type": "string",
+     "metavar": "CODE",
+     "help": "The code the email carried."
+    }
+   ],
+   "examples": [
+    "noclick claim maya@morrowbakery.com",
+    "noclick claim --code 482913"
    ]
   },
   {
@@ -3560,6 +3594,10 @@
       "Trade a setup code from the console for a key."
      ],
      [
+      "claim",
+      "Keep the account an agent made for you, with your email."
+     ],
+     [
       "login",
       "Sign in from a browser; the key goes in your keychain."
      ],
@@ -3829,6 +3867,14 @@
     ]
    ],
    "works": "Works now: making agents, workflows, channels, dicts, queues, memories and webhooks, and every read."
+  },
+  "claim": {
+   "started": "Signed in to a NoClick account made for you, which you claim with your email.",
+   "unclaimed": "Nobody has claimed this account yet: noclick claim <your email> makes it yours.",
+   "sent": "Sent a code to {email}. Type it back with: noclick claim --code <the code>",
+   "claimed": "Claimed: you sign in to NoClick with {email} from now on.",
+   "merged": "Claimed: what was made here moved into your NoClick account, {email}.",
+   "credit": "It has ${usd} to start."
   },
   "resources": [
    {

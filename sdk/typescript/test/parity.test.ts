@@ -53,6 +53,7 @@ const ACCEPTED: Record<string, string> = {
   "ts:Room.stop": "A page's place in a room is held by a browser: Python's server publishes, asks, reads and mints a token.",
   "ts:RoomRefused": "A page's place in a room is held by a browser: Python's server publishes, asks, reads and mints a token.",
   "ts:AgentLink.join": "A page's place in a room is held by a browser: Python's server mints the visitor's token (`room_token`).",
+  "ts:StartCode.join": "A page's place in a room is held by a browser: Python's server mints the page's token (`room_token`).",
   "py:Skill.from_dir": "Reading a folder needs a file system, which TS in a browser lacks: TS passes the files to `Skill.create`.",
 };
 

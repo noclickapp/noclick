@@ -186,7 +186,9 @@ export class Key {
   /**
    * Redeem a one-time setup code (`nc_setup_...`, which the console's quickstart hands a coding agent) for a key of
    * the account, once, with no key of your own: its `secret` shown this once, with its `id` and `name`
-   * (`raw.email` is the account's). Keep it out of anything you print.
+   * (`raw.email` is the account's). Keep it out of anything you print. A start code (`nc_start_...`, which a NoClick
+   * page makes for a visitor who hasn't signed up) makes their account now, as an agent's sign-up does: `raw.claim_url`
+   * is where its person claims it, as is `Human.owner().addEmail` (`raw.email` is null until then).
    *
    *     const key = await Key.redeemSetupCode("nc_setup_...");
    *     const client = new NoClick({ apiKey: key.secret! });

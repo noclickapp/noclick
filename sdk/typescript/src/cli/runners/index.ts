@@ -58,6 +58,7 @@ export const RUNNERS: Record<string, Run> = {
   connect: connect.connect,
   run: connect.runOperation,
   signup: auth.signup,
+  claim: auth.claim,
   setup: auth.setup,
   login: auth.login,
   whoami: auth.whoami,

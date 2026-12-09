@@ -1,6 +1,7 @@
 """Start: ``noclick signup`` (an agent with no account makes one for itself), ``noclick setup <code>`` (a setup code
-for a key, no browser) and ``noclick init`` (a folder becomes an
-app: from a template, or drafted by the app's coding agent from what you describe), linking the folder."""
+for a key, no browser; a page's start code makes the person's account too), ``noclick claim`` (an account an agent made
+becomes theirs, by a code mailed to their email) and ``noclick init`` (a folder becomes an app: from a template, or
+drafted by the app's coding agent from what you describe), linking the folder."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from ... import cli
 from ..._client import API_URL_ENV, DEFAULT_BASE_URL, Client, resolve_client
 from ...agent_signup import AgentSignup
 from ...exceptions import NotFound
+from ...human import Human
 from ...key import Key
 from ...project import Project
 from ...repo import Repo
@@ -31,10 +33,40 @@ def cmd_setup(args: argparse.Namespace) -> int:
     api_url = (os.environ.get(API_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
     store = cli.key_store(args.store)
     key = Key.redeem_setup_code(args.code, base_url=api_url)
+    # A page's start code made the person an account, which they claim with their email.
+    claim_url = key.raw.get("claim_url")
     cli.keep_key(args.profile, args.store, store, api_url, {
-        "key": key.secret, "key_id": key.id, "key_name": key.name, "email": key.raw.get("email")})
+        "key": key.secret, "key_id": key.id, "key_name": key.name, "email": key.raw.get("email"),
+        **({"claim_url": claim_url, "said": screens.CLAIM["started"]} if claim_url else {})})
+    if claim_url:
+        out.note(screens.CLAIM["unclaimed"])
     out.note("Next: noclick mcp adds NoClick to the coding agents on this machine, and noclick connect <app> connects "
              "your accounts; noclick deploy ships an app.")
+    return 0
+
+
+def cmd_claim(args: argparse.Namespace) -> int:
+    if bool(args.email) == bool(args.code):
+        raise UsageError("Give your email, or the code it was sent with --code.",
+                         next_step="noclick claim you@example.com, then noclick claim --code <the code>.",
+                         run=["noclick claim <your email>"])
+    owner = Human.owner()
+    if args.email:
+        owner.add_email(args.email)
+        if args.json:
+            out.print_json({"email": args.email, "status": "code_sent"})
+        else:
+            out.line(screens.CLAIM["sent"].format(email=args.email))
+        return 0
+    confirmed = owner.confirm_email(args.code)
+    cli.claimed(args.profile, confirmed.email)
+    if args.json:
+        out.print_json({"email": confirmed.email, "status": confirmed.status, "merged": confirmed.merged,
+                        "credit_usd": confirmed.credit_usd})
+        return 0
+    out.line(screens.CLAIM["merged" if confirmed.merged else "claimed"].format(email=confirmed.email))
+    if confirmed.credit_usd:
+        out.line(screens.CLAIM["credit"].format(usd=f"{confirmed.credit_usd:g}"))
     return 0
 
 
@@ -62,9 +94,8 @@ def cmd_signup(args: argparse.Namespace) -> int:
     if args.json:
         out.print_json({k: v for k, v in made.items() if k != "key"})
     else:
-        days = (made.get("limits") or {}).get("unclaimed_days", 7)
         out.note(screens.WORKS)
-        out.note(f"Waits for a person to claim it (within {days} days):")
+        out.note("Waits for a person to claim it:")
         for held in (made.get("limits") or {}).get("until_claimed", []):
             out.note(f"  - {held}")
         out.note("Give your person this link to claim the account:")
@@ -182,11 +213,19 @@ def register(kit: Any) -> None:
     signup.add_argument("--store", choices=("auto", "keychain", "file"), default="auto",
                         help="Where to keep the key, as noclick login does (default: the keychain, else a file).")
     setup = kit.command(kit.commands, "setup", cmd_setup,
-                        "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser.",
+                        "Redeem a setup code (nc_setup_..., from the console's quickstart) for a key, no browser; a "
+                        "start code (nc_start_..., from a NoClick page) also makes your account.",
                         auth=False, brief="Trade a setup code from the console for a key.")
-    setup.add_argument("code", help="The one-time setup code.")
+    setup.add_argument("code", help="The one-time setup code, or start code.")
     setup.add_argument("--store", choices=("auto", "keychain", "file"), default="auto",
                        help="Where to keep the key, as noclick login does (default: the keychain, else a file).")
+    claim = kit.command(kit.commands, "claim", cmd_claim,
+                        "Keep the account an agent made for you (noclick signup, or a page's start code): a code goes "
+                        "to your email, which --code types back. An account with that email already takes in what was "
+                        "made here.",
+                        parents=[kit.as_json], brief="Keep the account an agent made for you, with your email.")
+    claim.add_argument("email", nargs="?", help="Your email: a code goes there.")
+    claim.add_argument("--code", metavar="CODE", help="The code the email carried.")
     init = kit.command(kit.commands, "init", cmd_init,
                        "Make a folder an app: from a template, or drafted from what you describe. Links the folder.",
                        brief="Make this folder an app, from a template or a prompt.")

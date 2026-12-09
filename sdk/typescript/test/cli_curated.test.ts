@@ -78,8 +78,8 @@ test("setup keeps the key where the Python CLI reads it, readable only by you, a
 
 const SIGNED_UP = {
   object: "agent_signup", id: "su_1", status: "unclaimed", agent: "claude-code", key: KEY, key_id: "key_9",
-  claim_url: "https://noclick.test/claim/tok_1", expires_at: "2026-12-04T00:00:00Z",
-  limits: { unclaimed_days: 7, until_claimed: ["buying anything (numbers, domains, cards, machines)"] },
+  claim_url: "https://noclick.test/claim/tok_1", expires_at: null,
+  limits: { unclaimed_days: null, until_claimed: ["buying anything (numbers, domains, cards, machines)"] },
 };
 
 test("signup needs the terms, then keeps the key as login does and prints the claim link last", async () => {

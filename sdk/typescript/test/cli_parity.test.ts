@@ -111,6 +111,8 @@ const ROUTES: Record<string, [number, unknown]> = {
   "GET /v1/status": [200, STATUS],
   "DELETE /v1/keys/current": [200, { object: "key", id: "key_1", revoked: true }],
   "POST /v1/setup": [201, { key: "nk_live_setup000000000000", key_id: "key_7", key_name: "Setup on box", email: "ana@example.com" }],
+  "POST /v1/humans/owner/email": [200, { object: "owner_email", status: "code_sent", email: "maya@morrowbakery.test", expires_in_minutes: 15 }],
+  "POST /v1/humans/owner/email/confirm": [200, { object: "owner_email", status: "added", email: "maya@morrowbakery.test", merged: false, credit_usd: 2 }],
   "GET /v1/queues": [200, list()],
   "POST /v1/queues": [201, { object: "queue", id: "q_1", name: "jobs", created_at: AT }],
   "POST /v1/projects/p1/bindings": [201, { object: "binding", name: "NOTES", kind: "database", resource_id: "db_1", resource_name: "notes", variables: ["NOTES"], created_at: AT }],
@@ -119,6 +121,12 @@ const ROUTES: Record<string, [number, unknown]> = {
     { at: AT, level: "info", message: "GET https://booking.noclick.site/nope", deployment_id: "dep_2", status: 404 },
     { at: AT, level: "error", message: "TypeError: x is undefined", deployment_id: "dep_2", status: null },
     { at: AT, level: "info", message: "POST https://booking.noclick.site/book", deployment_id: "dep_2", status: 502 }] }],
+};
+
+/** A page's start code redeemed: the person's new account, which they claim with their email. */
+const START_REDEEMED = {
+  object: "setup_key", key: "nk_live_start000000000000", key_id: "key_8", key_name: "Claude Code on your computer",
+  key_prefix: "nk_live_star", email: null, claim_url: "https://noclick.test/claim/tok", start_code_id: "sc_1",
 };
 
 let base = "";
@@ -139,8 +147,10 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
   if (name && typeof body !== "string" && Array.isArray((body as { data?: unknown[] }).data)) { // a list's `name` filter, as the API applies it
     body = { ...(body as object), data: (body as { data: { name?: string }[] }).data.filter((row) => row.name === name) };
   }
-  req.resume();
+  let sent = "";
+  req.on("data", (chunk) => (sent += chunk));
   req.on("end", () => {
+    if (req.method === "POST" && path === "/v1/setup" && sent.includes("nc_start_")) [status, body] = [201, START_REDEEMED];
     if (status === 204) {
       res.writeHead(204);
       res.end();
@@ -289,6 +299,9 @@ const COMMANDS: [string[], string?, Files?][] = [
   [["whoami"], "", LOGINS], [["whoami", "--json"], "", LOGINS], [["whoami"]],
   // keys kept and given back
   [["setup", "nc_setup_abc", "--store", "file"]], [["setup", "nc_setup_abc"]], [["logout"], "", LOGINS], [["logout"]],
+  // a page's start code: the person's new account, then claiming it by the code mailed to them
+  [["setup", "nc_start_abc", "--store", "file"]], [["claim", "maya@morrowbakery.test"]], [["claim", "--code", "482913"]],
+  [["claim", "--code", "482913", "--json"]], [["claim"]],
   // bind: a resource of the account's, and a Durable Object class in the worker's wrangler config
   [["bind", "db", "notes"], "", LINKED], [["bind", "queue", "jobs"], "", LINKED], [["bind", "objects", "ChatRoom"], "", WORKER],
   [["bind", "objects", "ChatRoom", "--as", "ROOMS"], "", WORKER], [["bind", "objects", "ChatRoom"], "", LINKED],

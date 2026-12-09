@@ -1030,6 +1030,18 @@ export type {
   TemplateSecret,
 } from "./spaceTemplate.ts";
 export {
+  StartCode,
+} from "./startCode.ts";
+export type {
+  StartCodeApp,
+  StartCodeClaim,
+  StartCodeCreateOptions,
+  StartCodeMade,
+  StartCodeOffer,
+  StartCodeOptions,
+  StartCodeStatus,
+} from "./startCode.ts";
+export {
   checkStepSettings,
   stepOutputShape,
   stepType,

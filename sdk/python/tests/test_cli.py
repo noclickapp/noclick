@@ -102,7 +102,7 @@ def test_help_lists_the_commands_by_section_and_the_api_as_one_line(capsys):
     assert out.split("Start:\n")[1].startswith("  signup ")
     assert "<area> <operation>" in out and "agent-conversations" not in out
     assert "\n  settings " not in out and "\n  ops " not in out  # old spellings, which work and are listed nowhere
-    assert len(out.splitlines()) < 76
+    assert len(out.splitlines()) < 77
     with pytest.raises(SystemExit):
         run("--help", "--all")
     assert "agent-conversations" in capsys.readouterr().out

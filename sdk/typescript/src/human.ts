@@ -132,6 +132,8 @@ export interface OwnerEmail {
   status: string;
   /** An account that already had the email took this one in. */
   merged: boolean;
+  /** The starter credit an agent's account got as a new person claimed it with the email, where NoClick gives one. */
+  creditUsd: number;
 }
 
 /** One of NoClick's own numbers the owner texts it on (`Human.reach`): `app` is `whatsapp` or `imessage`. */
@@ -576,7 +578,10 @@ export class Human {
     const raw = asObject(
       await resolveClient(this.client).request("POST", "/v1/humans/owner/email/confirm", { json: { code }, user: null }),
     );
-    return { email: str(raw.email) ?? "", status: str(raw.status) ?? "", merged: Boolean(raw.merged) };
+    return {
+      email: str(raw.email) ?? "", status: str(raw.status) ?? "", merged: Boolean(raw.merged),
+      creditUsd: typeof raw.credit_usd === "number" ? raw.credit_usd : 0,
+    };
   }
 
   /** @internal Who this person is on the wire (`{email}`, `{phone}` or `{user: true}`), for calls that address them. */

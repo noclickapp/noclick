@@ -262,11 +262,13 @@ class Key:
     def redeem_setup_code(code: str, *, base_url: Optional[str] = None) -> "Key":
         """Redeem a one-time setup code (``nc_setup_...``, which the console's quickstart hands a coding agent) for a
         key of the account, once, with no key of your own. Keep it out of anything you print: ``noclick setup`` keeps
-        it where ``noclick login`` would.
+        it where ``noclick login`` would. A start code (``nc_start_...``, which a NoClick page makes for a visitor who
+        hasn't signed up) makes their account now, as an agent's sign-up does: ``raw["claim_url"]`` is where its
+        person claims it, as is ``Human.owner().add_email``.
 
         Returns:
             The key, its ``secret`` shown this once, with its ``id`` and ``name`` (``raw["email"]`` is the
-            account's).
+            account's, None for a start code's account until a person claims it).
 
         Usage::
 

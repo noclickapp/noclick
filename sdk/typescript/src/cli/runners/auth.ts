@@ -1,6 +1,7 @@
 /**
- * Signing in and out: a setup code, a sign-in from a browser, and what the key is. A key is never printed. The key is
- * kept in a file only you can read, where the Python CLI reads it too; this CLI keeps none in an OS keychain.
+ * Signing in and out: a setup code (a page's start code also makes the person an account, which `claim` makes theirs),
+ * a sign-in from a browser, and what the key is. A key is never printed. The key is kept in a file only you can read,
+ * where the Python CLI reads it too; this CLI keeps none in an OS keychain.
  */
 
 import { hostname } from "node:os";
@@ -9,6 +10,7 @@ import { AgentSignup } from "../../agentSignup.ts";
 import { CliLogin, accountStatus } from "../../cliLogin.ts";
 import { API_KEY_ENV, API_URL_ENV, DEFAULT_BASE_URL, NoClick } from "../../client.ts";
 import { Expired, PermissionDenied, Unauthenticated } from "../../errors.ts";
+import { Human } from "../../human.ts";
 import { Key } from "../../key.ts";
 import type { Values } from "../args.ts";
 import { openInBrowser } from "../browser.ts";
@@ -75,16 +77,61 @@ function signedInAs(account: { id?: string; name?: string; email?: string; actin
   return known ? `${known} (${account.id})` : String(account.id);
 }
 
+/** `template` with each `{name}` in `fills` put in its place, as Python's `str.format` fills the same words. */
+function filled(template: string, fills: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (all, name: string) => (name in fills ? String(fills[name]) : all));
+}
+
 export async function setup(values: Values, io: Io): Promise<number> {
   const apiUrl = apiUrlOf();
   const { name, store } = storeOf(values);
   const key = await Key.redeemSetupCode(String(values.code), { client: anonymous(apiUrl) });
+  // A page's start code made the person an account, which they claim with their email.
+  const claimUrl = typeof key.raw.claim_url === "string" ? key.raw.claim_url : undefined;
+  const words = load().manifest.screens.claim;
   keepKey(io, values, name, store, apiUrl, {
     key: key.secret!, key_id: key.id, key_name: key.name, email: (key.raw.email as string | undefined) ?? null,
+    ...(claimUrl ? { claim_url: claimUrl, said: words.started } : {}),
   });
+  if (claimUrl) io.err(words.unclaimed);
   io.err("Next: noclick mcp adds NoClick to the coding agents on this machine, and noclick connect <app> connects "
     + "your accounts; noclick deploy ships an app.");
   return OK;
+}
+
+/** The account a page's start code made becomes the person's: a code to their email, then `--code` types it back. */
+export async function claim(values: Values, io: Io): Promise<number> {
+  const words = load().manifest.screens.claim;
+  const email = str(values, "email");
+  const code = str(values, "code");
+  if (Boolean(email) === Boolean(code)) {
+    throw withRun(new UsageError("Give your email, or the code it was sent with --code.",
+      "noclick claim you@example.com, then noclick claim --code <the code>."), ["noclick claim <your email>"]);
+  }
+  const owner = Human.owner();
+  if (email) {
+    await owner.addEmail(email);
+    answer(io, values, { email, status: "code_sent" }, () => [filled(words.sent, { email })]);
+    return OK;
+  }
+  const confirmed = await owner.confirmEmail(code!);
+  claimedAs(values, confirmed.email);
+  answer(io, values, {
+    email: confirmed.email, status: confirmed.status, merged: confirmed.merged, credit_usd: confirmed.creditUsd,
+  }, () => [
+    filled(confirmed.merged ? words.merged : words.claimed, { email: confirmed.email }),
+    ...(confirmed.creditUsd ? [filled(words.credit, { usd: confirmed.creditUsd })] : []),
+  ]);
+  return OK;
+}
+
+/** The account the profile's stored key signs in to was claimed with `email`: as the Python CLI's `claimed`, a key
+ *  from NOCLICK_API_KEY leaves the stored login as it was. */
+function claimedAs(values: Values, email: string): void {
+  if (host.env[API_KEY_ENV]) return;
+  const login = readProfiles(host.env)[profileOf(values)];
+  if (!login) return;
+  writeProfile(host.env, profileOf(values), { ...login, claim_url: undefined, email });
 }
 
 /** An agent with no account makes one for itself: the key kept as `login` keeps it, the claim link printed last. */
@@ -110,10 +157,10 @@ export async function signup(values: Values, io: Io): Promise<number> {
     key: String(key), key_id: (made.key_id as string | undefined) ?? null, key_name: `Signed up by ${agent}`,
     claim_url: String(made.claim_url), said: on(values, "json") ? "" : `Signed up: a NoClick account for ${agent}, which a person claims.`,
   });
-  const limits = (made.limits ?? {}) as { unclaimed_days?: number; until_claimed?: string[] };
+  const limits = (made.limits ?? {}) as { until_claimed?: string[] };
   answer(io, values, shown, () => {
     io.err(words.works);
-    io.err(`Waits for a person to claim it (within ${limits.unclaimed_days ?? 7} days):`);
+    io.err("Waits for a person to claim it:");
     for (const held of limits.until_claimed ?? []) io.err(`  - ${held}`);
     io.err("Give your person this link to claim the account:");
     return [String(made.claim_url)];

@@ -87,6 +87,8 @@ export interface Screens {
   next: [string, string][];
   signed_out: string;
   signup: { terms: [string, string]; harnesses: [string, string][]; works: string };
+  /** `noclick setup` with a page's start code, and `noclick claim`: what each says (`{email}`, `{days}`, `{usd}`). */
+  claim: { started: string; unclaimed: string; sent: string; claimed: string; merged: string; credit: string };
   /** `noclick resources`' kinds: each one's list route and its columns (header, field, how it's shown). */
   resources: ResourceKind[];
   /** Words that mean others: `top` as the command (`ls`), `group` under a group without one of its own. */

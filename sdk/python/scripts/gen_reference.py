@@ -50,7 +50,7 @@ PAGE_OF_MODULE = {
     "saved_output": "Workflow",
     "workflow_approval": "Workflow", "workflow_example": "Workflow", "organization": "Organization",
     "share": "Workflow", "agent_link": "Workflow", "human_request_link": "Human", "account": "Account", "cli_login": "Key",
-    "deletion": "TrashItem", "referral": "Referral", "agent_signup": "AgentSignup",
+    "deletion": "TrashItem", "referral": "Referral", "agent_signup": "AgentSignup", "start_code": "AgentSignup",
 }
 # Module docstrings that describe internals rather than the page's names.
 NO_INTRO = {"_object", "_client", "_version", "_attachment", "agent_extras", "agent_conversations", "app_services", "cron", "live",

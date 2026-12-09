@@ -424,6 +424,20 @@ def keep_key(profile: str, store_name: str, store: Any, api_url: str, got: Dict[
         _note(f"{API_KEY_ENV} is set in this shell, and wins over the stored key: unset it to use this one.")
 
 
+def claimed(profile: str, email: str) -> None:
+    """The account this profile's stored key signs in to was claimed with ``email``: it says so from now on, and stops
+    asking for a claim. A key from ``NOCLICK_API_KEY`` leaves the stored login as it was."""
+    if os.environ.get(API_KEY_ENV):
+        return
+    config = _read_config()
+    login = config.get("profiles", {}).get(profile)
+    if not login:
+        return
+    login.pop("claim_url", None)
+    login["email"] = email
+    _write_config(config)
+
+
 def note_unclaimed(profile: str) -> None:
     """On an account ``noclick signup`` made that no person has claimed yet, say so (and where they claim it), once a
     command has signed in; once it's claimed, stop asking."""

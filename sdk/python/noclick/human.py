@@ -63,11 +63,13 @@ class HumanFileAsk:
 class OwnerEmail:
     """An email confirmed for the owner: ``status`` is ``added``, or ``verified`` when an
     agent's turn confirmed it (it's added once that turn ends); ``merged`` when an account
-    that already had the email takes this one in."""
+    that already had the email takes this one in. ``credit_usd``: the starter credit an
+    agent's account got as a new person claimed it with the email, where NoClick gives one."""
 
     email: str
     status: str
     merged: bool
+    credit_usd: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -695,7 +697,8 @@ class Human:
             raise ValueError("Only noclick.Human.owner() takes an email this way.")
         raw = await resolve_client(self._client).request("POST", "/v1/humans/owner/email/confirm",
                                                          json={"code": code}, user=None)
-        return OwnerEmail(email=raw["email"], status=raw["status"], merged=bool(raw.get("merged")))
+        return OwnerEmail(email=raw["email"], status=raw["status"], merged=bool(raw.get("merged")),
+                          credit_usd=float(raw.get("credit_usd") or 0))
 
     async def _address(self) -> Dict[str, Any]:
         """Who this person is in an agent's tools: an email or phone, a user by your id, or

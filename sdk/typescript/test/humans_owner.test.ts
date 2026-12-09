@@ -94,7 +94,7 @@ test("the owner adds an email by code", async () => {
     "/v1/humans/owner/email/confirm",
     json({ object: "owner_email", status: "verified", email: "maya@morrowbakery.com", merged: false }),
   );
-  assert.deepEqual(await owner.confirmEmail("482913"), { email: "maya@morrowbakery.com", status: "verified", merged: false });
+  assert.deepEqual(await owner.confirmEmail("482913"), { email: "maya@morrowbakery.com", status: "verified", merged: false, creditUsd: 0 });
   assert.deepEqual(confirm.last.body, { code: "482913" });
   await assert.rejects(new nc.Human({ email: "ana@example.com" }).addEmail("ana@example.com"), TypeError);
 });

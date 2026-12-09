@@ -16,7 +16,7 @@ INTRO = "NoClick's CLI: ship a folder as an app, configure and operate it, and r
 
 # The curated commands by what they're for, as the CLI's guide has them; every top-level command is in one.
 SECTIONS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
-    ("Start", ("signup", "setup", "login", "whoami", "logout", "profile", "init", "link", "unlink")),
+    ("Start", ("signup", "setup", "claim", "login", "whoami", "logout", "profile", "init", "link", "unlink")),
     ("Ship", ("deploy", "status", "open", "releases", "rollback", "promote", "delete", "live")),
     ("Configure", ("secret", "env", "bind", "domains")),
     ("Connect", ("connect", "run")),
@@ -50,6 +50,18 @@ HARNESSES: Tuple[Tuple[str, str], ...] = (
     ("OPENCODE", "opencode"), ("GEMINI_CLI", "gemini-cli"), ("CURSOR_AGENT", "cursor"),
 )
 WORKS = ("Works now: making agents, workflows, channels, dicts, queues, memories and webhooks, and every read.")
+
+# noclick setup with a page's start code (nc_start_...), which makes the person a NoClick account, and noclick claim,
+# which makes an account an agent made theirs by a code mailed to their email: what each says, the same in both CLIs
+# ({email}, {days} and {usd} filled in).
+CLAIM = {
+    "started": "Signed in to a NoClick account made for you, which you claim with your email.",
+    "unclaimed": "Nobody has claimed this account yet: noclick claim <your email> makes it yours.",
+    "sent": "Sent a code to {email}. Type it back with: noclick claim --code <the code>",
+    "claimed": "Claimed: you sign in to NoClick with {email} from now on.",
+    "merged": "Claimed: what was made here moved into your NoClick account, {email}.",
+    "credit": "It has ${usd} to start.",
+}
 
 
 def harness(env: Dict[str, str]) -> str:
@@ -180,6 +192,7 @@ def manifest(summaries: Dict[str, str]) -> Dict[str, Any]:
         "next": [list(row) for row in NEXT],
         "signed_out": SIGNED_OUT,
         "signup": {"terms": list(TERMS), "harnesses": [list(row) for row in HARNESSES], "works": WORKS},
+        "claim": dict(CLAIM),
         "resources": [dict(kind) for kind in RESOURCE_KINDS],
         "aliases": {"top": TOP_ALIASES, "group": GROUP_ALIASES,
                     "old": [[list(old), list(new), list(leading)] for old, new, leading in OLD_SPELLINGS],
