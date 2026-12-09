@@ -1,0 +1,42 @@
+# Publishes server.json, NoClick's listing in the official MCP Registry, when it
+# changes on main. The registry trusts this workflow's own GitHub sign-in for the
+# io.github.noclickapp/ names, so publishing needs no token. To publish a change,
+# raise "version" in server.json; a version that's already listed is left as it is.
+name: Publish the MCP Registry listing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - server.json
+      - .github/workflows/publish-mcp-registry.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check whether this version is already listed
+        id: listed
+        run: |
+          name=$(jq -r .name server.json)
+          version=$(jq -r .version server.json)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.modelcontextprotocol.io/v0/servers/${name//\//%2F}/versions/$version")
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 200 ]; then echo "$name $version is already listed."; fi
+      - name: Install mcp-publisher
+        if: steps.listed.outputs.code != '200'
+        run: |
+          curl -fsSL -o mcp-publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.23/mcp-publisher_linux_amd64.tar.gz
+          echo "d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
+      - name: Publish server.json
+        if: steps.listed.outputs.code != '200'
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
