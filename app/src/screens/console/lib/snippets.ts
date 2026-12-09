@@ -567,21 +567,20 @@ export function coderPrompt(setupCode: string, task: CoderTask, { apiBase = DEFA
 }
 
 /**
- * The prompt for a coding agent on someone's own computer (an agents page's own-computer pick, the MCP page): it reads
- * the setup guide at `guide` whole and follows it, signing in with `setupCode` (the CLI keeps the key, so the agent
- * never sees it), then connects `apps`, each by the name `noclick connect` takes (`gmail`). Short, so the guide carries
- * the steps and stays current.
+ * The prompt for a coding agent on someone's own computer (an agents page's own-computer pick, the MCP page): one
+ * paragraph that has it run the setup guide at `guide` and follow it, signing in with `code` (the CLI keeps the key, so
+ * the agent never sees it), then connect `apps`, each by the name `noclick connect` takes (`gmail`). Short, so the
+ * guide carries the steps and stays current. The code is the signed-in account's setup code, or a page's start code
+ * that makes a visitor's NoClick account as it's used; the guide tells them apart by their prefix.
  */
-export function localSetupPrompt(setupCode: string, { guide, apps }: { guide: string; apps: readonly { integration: string; label: string }[] }): string {
+export function localSetupPrompt(code: string, { guide, apps }: { guide: string; apps: readonly { integration: string; label: string }[] }): string {
     const labels = apps.map((a) => a.label);
     const named = labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
-    return lines(
-        `Set NoClick up on this computer for me. Read ${guide} whole in your shell (curl -fsSL ${guide}) and follow it.`,
-        `My setup code, which works once, for 30 minutes: ${setupCode}`,
-        ...(apps.length
-            ? [`Then connect my ${named} account${apps.length > 1 ? 's' : ''}: ${apps.map((a) => `noclick connect ${a.integration}`).join(', then ')}.`]
-            : [])
-    );
+    return [
+        `Set up NoClick on this computer: run curl -fsSL ${guide} and follow it.`,
+        `My one-time code, good for 30 minutes: ${code}.`,
+        ...(apps.length ? [`Then connect my ${named}: ${apps.map((a) => `noclick connect ${a.integration}`).join(', then ')}.`] : []),
+    ].join(' ');
 }
 
 /** The shell line that precedes a first call; the raw key only ever appears here. */

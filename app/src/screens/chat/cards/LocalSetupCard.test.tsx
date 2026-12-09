@@ -11,7 +11,7 @@ import { PILL_PRIMARY } from '@/ui/chat/primitives';
 import { SceneView } from '../lab/ChatLab';
 import { SCENES, sceneSearch } from '../lab/scenes';
 import { codesAskedFor, KEPT_CODE_ID, LOCAL_SETUP_ID, NEW_CODE, NEW_CODE_ID } from '../fixtures/localSetup';
-import { KEPT_CODE } from './LocalSetupCard';
+import { KEPT_CODE } from './localSetup';
 
 const copied: string[] = [];
 
@@ -62,11 +62,9 @@ describe('NoClick set up in a coding agent on your own computer', () => {
         await waitFor(() => expect(copied).toHaveLength(1));
         expect(codesAskedFor).toEqual([{ name: 'Claude Code on your computer', source: 'agents', page: '/agents/claude-code/gmail-linear' }]);
         expect(copied[0]).toBe(
-            [
-                'Set NoClick up on this computer for me. Read https://noclick.test/setup.md whole in your shell (curl -fsSL https://noclick.test/setup.md) and follow it.',
-                `My setup code, which works once, for 30 minutes: ${NEW_CODE}`,
-                'Then connect my Gmail and Linear accounts: noclick connect gmail, then noclick connect linear.',
-            ].join('\n')
+            'Set up NoClick on this computer: run curl -fsSL https://noclick.test/setup.md and follow it. ' +
+                `My one-time code, good for 30 minutes: ${NEW_CODE}. ` +
+                'Then connect my Gmail and Linear: noclick connect gmail, then noclick connect linear.'
         );
         expect(await within(body).findByText('Waiting for Claude Code to use the prompt')).toBeTruthy();
         expect(calls).toContain(`GET /v1/cli/setup_codes/${NEW_CODE_ID}`);

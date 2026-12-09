@@ -10,7 +10,7 @@ import { AT_WORK_SCENARIOS, atWorkRoutes, type ScenarioId } from '../fixtures/at
 import { ANTHROPIC_KEY, SWITCHING_AGENT, switcherRoutes } from '../fixtures/coordinatorSwitchers';
 import { teamRead } from '../fixtures/agentTeamThread';
 import { keepLabCode, localSetupNote, localSetupRoutes, type LocalSetupState } from '../fixtures/localSetup';
-import { KEPT_CODE } from '../cards/LocalSetupCard';
+import { KEPT_CODE } from '../cards/localSetup';
 import { forAppsNote, forAppsRoutes, type AgentForAppsState } from '@/screens/work/fixtures/agentForApps';
 import { settingsFor } from '@/screens/work/conversation/fixtures/workAgent';
 import { makeFixtureFetch } from '@/screens/console/fixtures/fixtureFetch';

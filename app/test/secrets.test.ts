@@ -13,8 +13,10 @@
 //     proxy, sign-in, the session, and the modules that hand a page the API's address, or whether NoClick gave the
 //     app its key, and nothing else;
 //     `checkConfig`: the gate), nothing imports config.server.ts whole, and nothing passes any of them on;
-//   - only the browser's client (src/sdk/proxied.ts), the server client and the console lab's client (which answers
-//     from canned data and holds no key) make an SDK client, under any name; nothing uses the SDK's default client
+//   - only the browser's client (src/sdk/proxied.ts), the server client, the console lab's client (which answers
+//     from canned data and holds no key) and a page's start code's reads (src/screens/setup/startCode.ts, whose client
+//     is made with an empty key, so it holds none and never reads the environment's) make an SDK client, under any
+//     name; nothing uses the SDK's default client
 //     (`configure`, `defaultClient`), which reads the key from the environment by itself, nothing imports the SDK
 //     whole, and nothing reads a client's `apiKey`;
 //   - no route, and no module, is a test file (which this guard doesn't read).
@@ -40,7 +42,13 @@ const SECRET_HOLDERS: Record<string, ReadonlySet<string>> = {
     ]),
     checkConfig: new Set(['src/server/gate.server.ts']),
 };
-const CLIENT_MAKERS = new Set(['src/sdk/proxied.ts', 'src/server/client.server.ts', 'src/screens/console/fixtures/client.ts', 'src/screens/work/fixtures/client.ts']);
+const CLIENT_MAKERS = new Set([
+    'src/sdk/proxied.ts',
+    'src/server/client.server.ts',
+    'src/screens/console/fixtures/client.ts',
+    'src/screens/work/fixtures/client.ts',
+    'src/screens/setup/startCode.ts',
+]);
 const BUILD_FLAGS = new Set(['DEV', 'PROD', 'SSR', 'MODE', 'BASE_URL']);
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 /** Every module that reads or is handed a secret: what no pattern of imports may take in. */
