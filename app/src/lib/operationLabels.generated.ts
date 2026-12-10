@@ -2075,6 +2075,7 @@ looker
 lookout
 loops
 loopy-loyalty
+lovable
 loyverse
 luma
 lumapps
