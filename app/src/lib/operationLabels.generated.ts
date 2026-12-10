@@ -937,6 +937,7 @@ ashdocs
 asin
 askell
 askemo
+askyourpdf
 assemblyai
 assemblycom
 asset-panda
