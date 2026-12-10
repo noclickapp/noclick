@@ -1046,6 +1046,7 @@ blackboard
 blink
 blinq
 blitz-api
+blockscout
 bloock
 blooio
 bloom-growth
