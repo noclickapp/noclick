@@ -3000,6 +3000,7 @@ taggun
 tailscale
 taleez
 talend
+talentdesk
 talenthr
 talentlms
 talkable
