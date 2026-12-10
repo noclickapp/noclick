@@ -2351,6 +2351,7 @@ oracle-hcm
 oracle-primavera-cloud
 oracleanalyticscloud
 oracleservicecloud
+orb
 orca-scan
 orderful
 orderingco
