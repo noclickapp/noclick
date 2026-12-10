@@ -1269,6 +1269,7 @@ condens
 conductor
 configcat
 confluence
+confluent
 conjur
 connecteam
 conrad
