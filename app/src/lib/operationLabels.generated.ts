@@ -3002,6 +3002,7 @@ syncro
 synthflow-ai
 systemeio
 szamlama
+szybkisms
 table
 tableau
 taggun
