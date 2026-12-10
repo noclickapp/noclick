@@ -939,6 +939,7 @@ asin
 askell
 askemo
 askyourpdf
+aspire
 assemblyai
 assemblycom
 asset-panda
