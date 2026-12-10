@@ -2097,6 +2097,7 @@ lone-wolf-boost
 lonescale
 looker
 lookout
+loopify
 loops
 loopy-loyalty
 lovable
