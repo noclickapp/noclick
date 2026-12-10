@@ -2408,6 +2408,7 @@ pavlok-wearable-device-da47193
 pax8
 payaca
 paychex
+payfit
 payhawk
 payments
 paypal
