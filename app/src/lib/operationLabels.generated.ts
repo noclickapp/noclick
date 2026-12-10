@@ -2984,6 +2984,7 @@ surrealdb
 surveylab
 surveymethods
 surveyrock
+svahnar
 svix
 swaggerhub
 swarmsyncai
