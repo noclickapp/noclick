@@ -3347,6 +3347,7 @@ youtube-transcript
 zadarma
 zanke-ai
 zap-post
+zapa
 zapcap
 zaprite
 zapsign
