@@ -1833,6 +1833,7 @@ hummingdeck
 huntapi
 hunter
 huntress
+hurma
 hydradb
 hypeauditor
 hyperbrowser
