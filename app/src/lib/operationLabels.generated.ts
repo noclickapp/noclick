@@ -968,6 +968,7 @@ aws-athena
 aws-detective
 aws-security-hub
 awsamplify
+awsmarketplace
 axonaut
 azupay
 azure-key-vault
