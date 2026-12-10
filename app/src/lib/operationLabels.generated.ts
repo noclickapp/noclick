@@ -852,6 +852,7 @@ airwallex
 airweave
 akamai-eaa
 akeneo
+akeyless-secrets-manager
 akismet
 akkio
 akta
