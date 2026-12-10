@@ -1895,6 +1895,7 @@ instagram
 instamojo
 instantly
 instapaper
+instasent
 instatus
 intelliprint
 intercom
