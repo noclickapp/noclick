@@ -1171,6 +1171,7 @@ certifier
 certs365
 certyneo
 chainaware-ai
+channable
 channeladvisor
 charla
 chart-output
