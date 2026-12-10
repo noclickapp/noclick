@@ -1977,6 +1977,7 @@ knowify
 knowledgeowl
 kobotoolbox
 kommo
+komos
 koncile
 konnektivecrm
 konnexme
