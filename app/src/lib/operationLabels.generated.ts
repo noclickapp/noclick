@@ -2809,6 +2809,7 @@ setmore
 setyl
 sevdesk
 seven-io
+severa
 sheetdb
 shinkai
 ship24-order-tracking
