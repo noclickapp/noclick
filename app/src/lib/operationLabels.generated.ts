@@ -2081,6 +2081,7 @@ luma
 lumapps
 lumen5
 lumin-pdf
+lumos
 lusha
 luxury-presence
 lytho
