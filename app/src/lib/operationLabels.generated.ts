@@ -2170,6 +2170,7 @@ microsoft-graph-api-daemon-app
 microsoft-graph-security
 microsoft-intune
 microsoft-onenote
+microsoft-people
 microsoft-power-bi
 microsoft-powerpoint
 microsoft-sharepoint
