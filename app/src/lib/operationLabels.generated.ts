@@ -3263,6 +3263,7 @@ vtiger
 vybit-notifications
 vyond
 wa-smart-business
+wabb
 wachete
 waitq
 waiverfile
