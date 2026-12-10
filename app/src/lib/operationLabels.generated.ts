@@ -2103,6 +2103,7 @@ loopify
 loops
 loopy-loyalty
 lovable
+loyjoy
 loyverse
 luma
 lumapps
