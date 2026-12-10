@@ -3113,6 +3113,7 @@ twitter
 twittershots
 tyms
 tyntec-2fa
+tyntec-sms
 typebot
 typecast
 typeform
