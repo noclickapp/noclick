@@ -1989,6 +1989,7 @@ klicktipp
 klippa-dochorizon
 knak
 knips
+knorish
 knowify
 knowledgeowl
 kobotoolbox
