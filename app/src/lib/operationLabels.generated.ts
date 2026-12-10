@@ -1315,6 +1315,7 @@ coralogix
 corbit-sms
 corrently
 couchbase
+court-rules
 coveo
 cpy
 cradl-ai
