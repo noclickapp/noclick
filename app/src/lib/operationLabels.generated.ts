@@ -1100,6 +1100,7 @@ braze
 breezy-hr
 brevo
 brex
+brick-ftp
 brightcove
 brightdata
 brilliant-directories
@@ -1444,6 +1445,7 @@ dpd-connect
 dpd2
 dporganizer
 dragn-survey
+drata
 dreamstudio
 dromo
 drop-cowboy
@@ -1483,6 +1485,7 @@ egestor
 egifter-rewards
 egnyte
 elai
+elastic-cloud
 elastic-email
 elasticsearch
 elevenlabs
