@@ -1108,6 +1108,7 @@ bsc-designer
 btcpay-server
 bubbles
 buckaroo-1
+buddy-punch
 buddypt
 bugbug
 bugfender
