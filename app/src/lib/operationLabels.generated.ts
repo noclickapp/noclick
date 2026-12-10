@@ -3203,6 +3203,7 @@ vectara
 velotime
 vendasta
 vendschat
+ventipay
 ventrata
 vercel-ai-gateway
 verificaremails
