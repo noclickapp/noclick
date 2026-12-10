@@ -876,6 +876,7 @@ amazing-marvin
 amazon-marketplace
 amazon-polly
 americommerce
+amiqus
 amperity
 amplemarket
 amplience
