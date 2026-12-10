@@ -968,6 +968,7 @@ awork
 aws-api-gateway
 aws-athena
 aws-detective
+aws-guardduty
 aws-security-hub
 awsamplify
 awsmarketplace
