@@ -2184,6 +2184,7 @@ microsoft-graph-security
 microsoft-intune
 microsoft-onenote
 microsoft-people
+microsoft-planner
 microsoft-power-bi
 microsoft-powerpoint
 microsoft-sharepoint
