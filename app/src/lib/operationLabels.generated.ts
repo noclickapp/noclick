@@ -1613,6 +1613,7 @@ firecrawl
 firestore
 firmable
 firmadev
+firstbase
 five9
 fivetran
 fixer
