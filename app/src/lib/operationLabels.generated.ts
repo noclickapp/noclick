@@ -1772,6 +1772,7 @@ gptzero-detect-ai
 grafana
 granola
 graphhopper
+gravatar
 greenhouse
 gridfox
 griptape
