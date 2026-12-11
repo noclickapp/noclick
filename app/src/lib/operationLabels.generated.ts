@@ -1833,6 +1833,7 @@ homebase
 honeybadger
 honeycomb
 hookdeck
+hoplix
 hospitable
 hostedsms
 hostfully
