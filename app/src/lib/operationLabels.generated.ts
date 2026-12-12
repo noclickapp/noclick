@@ -1645,6 +1645,7 @@ five9
 fivetran
 fixer
 fixer-io
+fiz
 flashquotes
 flat
 flatfile
