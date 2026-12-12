@@ -1403,6 +1403,7 @@ digisign-list
 digistore24
 digitalnz
 digitalocean
+digitalsamba
 digitink
 digits
 dilisense
