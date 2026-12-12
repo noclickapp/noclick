@@ -2459,6 +2459,7 @@ pdfops
 pdq-connect
 peach
 peaka
+peec
 peekalink
 peerdom
 peliqan
