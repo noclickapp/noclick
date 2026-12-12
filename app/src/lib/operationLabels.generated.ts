@@ -1513,6 +1513,7 @@ elasticsearch
 elevenlabs
 ellipsend
 elmah
+elmo
 eloqua
 email-on-acid
 email-spam-tester
