@@ -1549,6 +1549,7 @@ ethena
 etsy
 eurecia
 eurovalidate
+evaboot
 event-tickets
 eventbrite
 eventify
