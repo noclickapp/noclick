@@ -1883,6 +1883,7 @@ hubhopper
 hubhus
 hubspot
 hubstaff
+humanforce
 humanitec
 humanitix
 humanloop
