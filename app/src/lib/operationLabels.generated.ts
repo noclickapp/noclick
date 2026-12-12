@@ -1380,6 +1380,7 @@ deepgram
 deepidv
 deepimage
 deepl
+deepsearch
 deltek-vantagepoint
 denim
 deployhq
