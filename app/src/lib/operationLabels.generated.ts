@@ -1966,6 +1966,7 @@ ip2proxy
 ip2whois
 ipbase
 ipinfo-io
+iplicit
 iplocate
 ipost
 iqm-reports
