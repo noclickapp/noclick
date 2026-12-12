@@ -1223,6 +1223,7 @@ clearblade
 clearooms
 clearout
 clearpoint-strategy
+clearpolicy
 clerk-io
 clerkfield
 clever
