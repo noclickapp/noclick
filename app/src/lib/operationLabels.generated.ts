@@ -1327,6 +1327,7 @@ corrently
 couchbase
 court-rules
 coveo
+coveto
 coviu
 cpy
 cradl-ai
