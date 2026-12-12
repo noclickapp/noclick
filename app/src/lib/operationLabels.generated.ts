@@ -1719,6 +1719,7 @@ futureagi
 fuxux
 fxapis
 fynk
+g2
 gainsight-customer-communities
 gameball
 ganttic
