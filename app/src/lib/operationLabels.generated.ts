@@ -1705,6 +1705,7 @@ frihet
 front
 fulcrum
 fullenrich
+fullpath
 fullstory
 function-point
 fundraise-up
