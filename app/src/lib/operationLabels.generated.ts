@@ -1794,6 +1794,7 @@ google-sheets
 google-slides
 google-tasks
 google-translate
+gopay
 gorgias
 gorilladesk
 gotify
