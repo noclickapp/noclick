@@ -3343,6 +3343,7 @@ wallsio
 wappalyzer
 warmy
 warp
+warp-dev
 wati
 wayfront
 wbiztool
