@@ -1878,6 +1878,7 @@ hookdeck
 hoplix
 hospitable
 hostedsms
+hostex
 hostfully
 housecall-pro
 houzz-pro
