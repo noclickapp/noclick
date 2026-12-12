@@ -1692,6 +1692,7 @@ foxentry
 foxmanager
 frame-io-v4
 franchiselab-recruiter
+frankieone
 fraudworks
 freecrm
 freee
@@ -1900,6 +1901,7 @@ hypeauditor
 hyperbrowser
 hyros
 i-reserve-da85973
+icebergdb
 iclosed
 iconik
 icypeas
