@@ -2015,6 +2015,7 @@ junglescout
 just-eat
 just-one-api
 justcall
+justgo
 jvzoo
 jwplayer
 kadoa
@@ -2024,11 +2025,13 @@ kapso
 karbon
 kardow
 katana-mrp
+kaufland
 keap
 keila
 kenect-text-messaging
 kenshoo
 kernel
+kevel
 keychain
 keycloak
 keypay
