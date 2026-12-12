@@ -1546,6 +1546,7 @@ epson-connect
 eroq
 escapia
 esco
+eshot
 esputnik
 etermin
 ethena
