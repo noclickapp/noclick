@@ -1596,6 +1596,7 @@ fec
 feedspace
 fellow
 felt
+fenerum
 festival-api
 fhir
 fiber
