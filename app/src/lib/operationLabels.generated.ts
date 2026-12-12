@@ -2958,6 +2958,7 @@ spider
 spike
 spiro
 splitwise
+splunk
 spoonacular
 spotify
 spotio2
