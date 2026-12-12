@@ -786,6 +786,7 @@ export const OPERATIONS: Record<string, [string, string, string]> = {
  *  tool for one is named by it, `-` as `_`: `google_drive__…`). */
 export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
     `10000ft
+100hires
 123formbuilder
 1lookup
 1msg
