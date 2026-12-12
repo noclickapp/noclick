@@ -1110,6 +1110,7 @@ brex
 brick-ftp
 brightcove
 brightdata
+brightflag
 brilliant-directories
 brivo
 broadnet-sms
