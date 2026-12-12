@@ -1336,6 +1336,7 @@ crew-ai
 crewtraka
 crezco
 crisp
+criteo
 crossmint
 crowdin
 crunchbase
