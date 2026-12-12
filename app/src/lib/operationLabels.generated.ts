@@ -1202,6 +1202,7 @@ chili-piper
 chmeetings
 chorus-by-zoominfo
 chroma
+chronary
 churchtools
 cin7
 cin7-core
