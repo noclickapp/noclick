@@ -1492,6 +1492,7 @@ easymailing
 easypromos
 ebi
 echtpost
+edays
 edmingle
 eduframe
 eduzz
