@@ -1622,6 +1622,7 @@ fillout
 final-pos
 financial-datasets-ai
 findymail
+finicity
 finmap
 finmo
 finnhub
