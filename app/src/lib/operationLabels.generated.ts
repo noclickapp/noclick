@@ -1045,6 +1045,7 @@ binsr-inspect
 bird
 birdeye
 bitbadges
+bite
 bitly
 bitrise
 bitsnap
