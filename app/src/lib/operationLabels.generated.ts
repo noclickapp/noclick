@@ -799,6 +799,7 @@ export const AGENT_TOOL_APPS: ReadonlySet<string> = new Set(
 6clicks
 7shifts
 8x8
+8x8xcaas
 abcgymsales
 ableteams
 ably
