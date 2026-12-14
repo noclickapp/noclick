@@ -731,10 +731,16 @@ export interface StepConnection {
   hint: string | null;
 }
 
-/** A trigger step's state: what keeps it from firing, and when it fires next. */
+/**
+ * A trigger step's state: what keeps it from firing, and when it fires next. Paused, it says until when
+ * (`pausedUntil`): `resumed`, or `reconnected` when NoClick switches it back on by itself once the connections of the
+ * steps it `waitsOn` work again.
+ */
 export interface StepTrigger {
   error: string | null;
   pausedReason: string | null;
+  pausedUntil: "resumed" | "reconnected" | null;
+  waitsOn: string[] | null;
   nextRun: string | null;
 }
 
@@ -928,7 +934,15 @@ function toStep(value: unknown): WorkflowStep {
     connection: connection
       ? { attached: connection.attached === true, healthy: typeof connection.healthy === "boolean" ? connection.healthy : null, hint: str(connection.hint) }
       : null,
-    trigger: trigger ? { error: str(trigger.error), pausedReason: str(trigger.paused_reason), nextRun: str(trigger.next_run) } : null,
+    trigger: trigger
+      ? {
+          error: str(trigger.error),
+          pausedReason: str(trigger.paused_reason),
+          pausedUntil: trigger.paused_until === "resumed" || trigger.paused_until === "reconnected" ? trigger.paused_until : null,
+          waitsOn: Array.isArray(trigger.waits_on) ? trigger.waits_on.map(String) : null,
+          nextRun: str(trigger.next_run),
+        }
+      : null,
   };
 }
 
@@ -3298,9 +3312,16 @@ export class Workflow extends ApiObject {
     return await this.build(undefined, { publish: { action: "unpublish" } });
   }
 
-  /** Switch off each of its triggers that's on, with `reason` beside them: nothing starts it on its own until `resume()`. Runs from code still start. */
-  async pause(reason?: string): Promise<this> {
-    return this.took(await this._request<JsonObject>("POST", `${await this.path()}/pause`, { json: compact({ reason }) }));
+  /**
+   * Switch off each of its triggers that's on, with `reason` beside them: nothing starts it on its own until `resume()`.
+   * Runs from code still start. `until: "reconnected"` pauses it only until the connections that don't work now work
+   * again, when NoClick switches its triggers back on by itself (each trigger's `waitsOn` names the steps it waits on);
+   * refused with a `Conflict` when nothing it uses is disconnected.
+   */
+  async pause(reason?: string, options: { until?: "resumed" | "reconnected" } = {}): Promise<this> {
+    return this.took(
+      await this._request<JsonObject>("POST", `${await this.path()}/pause`, { json: compact({ reason, until: options.until }) }),
+    );
   }
 
   /** Switch back on each trigger a pause switched off (never one turned off by hand). */

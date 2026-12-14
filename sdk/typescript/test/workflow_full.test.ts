@@ -39,7 +39,8 @@ test("one workflow reads in full", async () => {
   assert.equal(workflow.readiness.meaning, FULL.readiness.meaning);
   const [hook, ticket] = workflow.steps;
   assert.deepEqual([hook.enabled, hook.settings, hook.trigger, hook.connection], [
-    true, { http_method: "POST" }, { error: null, pausedReason: null, nextRun: null }, null]);
+    true, { http_method: "POST" }, { error: null, pausedReason: null, pausedUntil: null, waitsOn: null, nextRun: null },
+    null]);
   assert.deepEqual([ticket.trigger, ticket.connection], [null, { attached: false, healthy: null, hint: null }]);
   assert.deepEqual(workflow.edges, [{ from: "hook", to: "ticket", kind: "data" }]);
   assert.equal(workflow.urls[0].kind, "endpoint");
@@ -53,6 +54,17 @@ test("pause, resume and restore read the workflow again", async () => {
   const workflow = nc.Workflow.fromId("wf_1");
   assert.equal((await workflow.pause("Too noisy")).paused, true);
   assert.deepEqual(paused.last.body, { reason: "Too noisy" });
+  // Paused until what's disconnected is reconnected: each trigger says what it waits on.
+  const waiting = {
+    ...FULL, paused: true,
+    steps: [{ ...FULL.steps[0], enabled: false, trigger: {
+      error: null, paused_reason: "Reconnect Linear", paused_until: "reconnected", waits_on: ["ticket"], next_run: null } },
+    FULL.steps[1]],
+  };
+  const pausedUntil = api.on("POST", "/v1/workflows/wf_1/pause", json(waiting));
+  const [hook] = (await workflow.pause("Reconnect Linear", { until: "reconnected" })).steps;
+  assert.deepEqual(pausedUntil.last.body, { reason: "Reconnect Linear", until: "reconnected" });
+  assert.deepEqual([hook.trigger?.pausedUntil, hook.trigger?.waitsOn], ["reconnected", ["ticket"]]);
   assert.equal((await workflow.resume()).paused, false);
   assert.equal((await workflow.restore()).name, "Order intake");
 });

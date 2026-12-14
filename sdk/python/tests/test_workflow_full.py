@@ -48,6 +48,15 @@ def test_pause_resume_and_restore_read_the_workflow_again(api, client):
     workflow = nc.Workflow.from_id("wf_1")
     assert workflow.pause("Too noisy").paused is True
     assert body(paused.calls.last.request) == {"reason": "Too noisy"}
+    # Paused until what's disconnected is reconnected: each trigger says what it waits on.
+    hook = {**FULL["steps"][0], "enabled": False, "trigger": {
+        "error": None, "paused_reason": "Reconnect Linear", "paused_until": "reconnected", "waits_on": ["ticket"],
+        "next_run": None}}
+    paused.respond(json={**FULL, "paused": True, "steps": [hook, FULL["steps"][1]]})
+    waiting = workflow.pause("Reconnect Linear", until="reconnected")
+    assert body(paused.calls.last.request) == {"reason": "Reconnect Linear", "until": "reconnected"}
+    assert (waiting.steps[0].trigger["paused_until"], waiting.steps[0].trigger["waits_on"]) == ("reconnected",
+                                                                                              ["ticket"])
     assert workflow.resume().paused is False and resumed.called
     assert workflow.restore().name == "Order intake" and restored.called
 

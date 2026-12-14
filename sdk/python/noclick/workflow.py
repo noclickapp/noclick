@@ -28,7 +28,7 @@ import asyncio
 import time
 import uuid
 from dataclasses import dataclass, field as dc_field
-from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 from ._client import Client, path_segment, resolve_client
 from ._object import (
@@ -462,8 +462,11 @@ class WorkflowStep:
     ``settings`` (never a secret; long values cut short), its ``connection``
     (``None`` for a step that takes no account, else ``{attached, healthy,
     hint}``: ``healthy`` is ``None`` when NoClick can't tell) and, for a
-    trigger, its ``trigger`` state (``{error, paused_reason, next_run}``;
-    ``None`` for any other step)."""
+    trigger, its ``trigger`` state (``{error, paused_reason, paused_until,
+    waits_on, next_run}``: paused, ``paused_until`` is ``resumed``, or
+    ``reconnected`` when NoClick switches it back on by itself once the
+    connections of the steps it ``waits_on`` work again; ``None`` for any other
+    step)."""
 
     id: str
     name: str
@@ -3655,10 +3658,19 @@ class Workflow(_Object):
         return await self.build.aio(publish={"action": "unpublish"})
 
     @synced
-    async def pause(self, reason: Optional[str] = None) -> "Workflow":
+    async def pause(self, reason: Optional[str] = None, *,
+                    until: Optional[Literal["resumed", "reconnected"]] = None) -> "Workflow":
         """Switch off each of its triggers that's on, with ``reason`` beside them
         in the app: nothing starts it on its own until you ``resume()``. Runs
         from code still start.
+
+        Args:
+            reason: Why, shown beside its triggers in the app.
+            until: ``"reconnected"`` pauses it only until the connections that
+                don't work now work again, when NoClick switches its triggers
+                back on by itself (each trigger's ``waits_on`` names the steps
+                it waits on); refused with ``Conflict`` when nothing it uses is
+                disconnected. Omitted, until you ``resume()``.
 
         Returns:
             This workflow, read again (``paused`` is ``True``).
@@ -3667,8 +3679,10 @@ class Workflow(_Object):
 
             digest = noclick.Workflow.from_name("Hourly digest")
             digest.pause("Too noisy over the weekend")
+            digest.pause("Reconnect Slack on the Post step", until="reconnected")
         """
-        return self._took(await self._request("POST", f"{await self._path()}/pause", json=compact(reason=reason)))
+        return self._took(await self._request("POST", f"{await self._path()}/pause",
+                                              json=compact(reason=reason, until=until)))
 
     @synced
     async def resume(self) -> "Workflow":
