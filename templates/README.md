@@ -15,6 +15,17 @@ A template is a repository. At its root, `space.json` names what it makes and wh
 | `asks` | The accounts it needs connected, secrets by name, and a monthly budget for its agents |
 | `gallery` | How the gallery shows it: its job, its own screenshots, and an example conversation per channel |
 
+An agent reads each memory it names. To let it save to one as well, name it as `{"name": "notes", "writes": true}`
+instead of `"notes"`, so agents of one team share what they learn. A memory named plainly is read-only to that agent,
+which keeps what it learns in its own memory instead.
+
+```json
+"agents": [
+  {"name": "Researcher", "instructions": "agents/researcher.md", "memories": [{"name": "notes", "writes": true}]},
+  {"name": "Writer", "instructions": "agents/writer.md", "memories": ["notes"]}
+]
+```
+
 Where an account would name one of its connections, a template names the integration instead (`gmail`, `canva`), and
 `asks.connections` lists each, so nothing in it belongs to anyone. It never holds messages, data, people, accounts or
 secrets' values.
