@@ -29,20 +29,23 @@
         "noclick.deploy"
       ],
       "memories": [
-        "business"
+        {
+          "name": "business",
+          "writes": true
+        }
       ],
-      "budget_usd_per_month": 10
+      "budget_usd_per_month": 5
     }
   ],
   "memories": [
     {
       "name": "business",
-      "description": "The business as the site tells it, and the live site",
+      "description": "The business as the site tells it, and the live site: Web designer keeps it, and you can edit it",
       "path": "memories/business.json"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 10
+    "budget_usd_per_month": 5
   },
   "gallery": {
     "job": "marketing",
@@ -56,7 +59,7 @@
           },
           {
             "from": "Web designer",
-            "text": "It's live at harbor-street-bikes.noclick.site: your repairs and prices, your hours and a message form that comes to you, made for phones first. Want a photo of the shop at the top?"
+            "text": "It's live at harbor-street-bikes.noclick.site: your tune-up and flat-fix prices, your hours and a message form that comes to you. Want to send a photo of the shop for the top?"
           },
           {
             "from": "Lena",
@@ -72,7 +75,7 @@
           },
           {
             "from": "Web designer",
-            "text": "Done: a call button at the top, your street with a map link, and what a tune-up covers under its price."
+            "text": "Done: a call button at the top, 12 Example Street with a map link, and what a tune-up covers under its price."
           }
         ]
       }

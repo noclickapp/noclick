@@ -21,13 +21,14 @@ and `form.html`. Start from them; don't write your own booking logic or your own
 
 1. A database named after the app (`maple-barbers-bookings`), bound to the app as `DB`.
 2. The repo holds:
-   - `server/worker.ts`: `worker.ts` as it is;
+   - `server/worker.ts`: `worker.ts` exactly as it is ("Copy them exactly" below);
    - `server/business.ts`: `business.ts` with the owner's details. `timeZone` is the IANA zone of the business's
      city (Toronto is `America/Toronto`). `clock` is `12h` unless they write times as 14:00. Each service has an
-     `id`, `name`, `minutes` and `price`, as they gave them; `hours` is by weekday, 0 for Sunday; `closed` lists
-     days off as `YYYY-MM-DD`;
-   - `public/book.js`: `book.js` as it is. It fills the form from `/api/config` (every open day's free times for
-     each service, so the time list fills the moment a day and a service are picked) and posts to `/api/bookings`;
+     `id`, `name`, `minutes` and `price`, as they gave them (`price` `""` when they gave none); `hours` is by
+     weekday, 0 for Sunday; `closed` lists days off as `YYYY-MM-DD`;
+   - `public/book.js`: `book.js` exactly as it is. It fills the form from `/api/config` (every open day's free times
+     for each service, so the time list fills the moment a day and a service are picked) and posts to
+     `/api/bookings`;
    - `public/index.html`: the page, in the business's own look (`skill:design-a-site`), holding the form from
      `form.html` with its ids, names and attributes unchanged. Keep the form's three native `select`s: they're a
      phone's own pickers, and NoClick's check of the page can fill them, where it can't press buttons made to look
@@ -44,7 +45,24 @@ and `form.html`. Start from them; don't write your own booking logic or your own
    Calling it again with the same name changes it, so a new zone means calling it again.
 4. Check it live with NoClick's deployment check, forms submitted (`submit_forms: true`): it fills the form and books
    as a visitor would. Its booking carries the `NoClick-Check` header, so it's saved as a test: it holds no time,
-   never shows in the day's list, and its notice reaches nobody. Only once that passes, tell the owner it's live.
+   never shows in the day's list, and its notice reaches nobody, so leave its row. When its booking is refused, a
+   copied file is wrong: run the check below on its own, write again each file that fails, and deploy again; never
+   change the form, `book.js` or `worker.ts` to get past it. Only once the check passes, tell the owner it's live.
+
+## Copy them exactly
+
+Write `worker.ts` and `book.js` character for character as `skill__read` gave them, each with a quoted heredoc
+(`cat > server/worker.ts <<'EOF'`): never shortened, reformatted or retyped. End that same command with this check, so
+the last lines it prints are the check's:
+
+```
+sha256sum -c <<'SUMS'
+ff5dc037463d2c54a23edfc9dde3b57fcf3b0388263132442d4f8f45dfd7909d  server/worker.ts
+1282cfb39aecc732467e8ce76ada7e40d26a7824e3ca9d7bc02485b1733e70ed  public/book.js
+SUMS
+```
+
+Each line must end `OK`. A file that `FAILED` has a changed character: write it again from `skill__read`.
 
 ## The tables
 
@@ -55,20 +73,24 @@ and `form.html`. Start from them; don't write your own booking logic or your own
 
 ## Answer from the bookings
 
-Read with `POST /v1/databases/{id}/query`. Count only `status = 'booked'`:
+Read with `POST /v1/databases/{id}/query` and `"read_only": true`, which works on anyone's post in the space. Count
+only `status = 'booked'`:
 
-```sql
-select start, name, service, contact from bookings where day = ? and status = 'booked' order by start
+```json
+{"sql": "select start, name, service, contact from bookings where day = ? and status = 'booked' order by start",
+ "params": ["<the day, YYYY-MM-DD>"], "read_only": true}
 ```
 
-Say a day's bookings in time order, one per line or run together: "Saturday: 10:00 Sam Ortiz, haircut. 2:00 Ana
-Ruiz, haircut." Times as people say them, in the business's time zone. Today and tomorrow are the business's, not
-yours: work them out in its zone.
+Work out the day in the business's zone first: today and tomorrow are the business's, not yours. A weekday they name
+("Saturday") is the next one after today. Say a day's bookings in time order, one per line or run together:
+"Saturday: 10 AM Sam Ortiz, haircut. 2 PM Ana Ruiz, haircut." Times as people say them, in the business's time zone.
+With nothing booked, say so with the date: "Nothing booked yet for Saturday, Dec 26."
 
 ## Move or cancel one
 
-Always in one call with `statements`, so it all happens or none of it does. A move onto a time someone holds fails
-on the `taken` key and changes nothing: then say who has that time and offer the nearest free ones.
+Only on the owner's own post. Always in one call with `statements`, so it all happens or none of it does. A move
+onto a time someone holds fails on the `taken` key and changes nothing: then say who has that time and offer the
+nearest free ones.
 
 Move (one `insert into taken` per 15 minutes of the service):
 

@@ -3,7 +3,7 @@
     {
       "name": "business",
       "description": "The business, what people book and when: edit it to match yours",
-      "content": "These are made-up examples showing what to keep. Replace them with your own business, or just tell Bookings and it keeps its own notes.\n\nName: Maple Barbers (example)\nCity and time zone: Toronto, America/Toronto (example)\nServices: Haircut, 30 minutes, $35. Beard trim, 15 minutes, $15. (examples)\nOpen for booking: Tuesday to Saturday, 10:00 to 18:00 (example)\nDays off: none yet\nHow clients reach you: only what you give, for example a phone number for the page\nBooking page: not built yet"
+      "content": "Made-up examples showing what Bookings keeps. Tell it about your business and it fills this in; edit it any time.\n\nName: Maple Barbers (example)\nCity and time zone: Toronto, America/Toronto (example)\nServices: Haircut, 30 minutes, $35. Beard trim, 15 minutes, $15. (examples)\nOpen for booking: Tuesday to Saturday, 10:00 to 18:00 (example)\nDays off: none yet\nHow clients reach you: only what you give, for example a phone number for the page\nBooking page: maple-barbers, live at its noclick.site address, bookings in the database maple-barbers-bookings (example)"
     }
   ]
 }

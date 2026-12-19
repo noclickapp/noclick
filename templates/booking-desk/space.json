@@ -32,9 +32,12 @@
         "booking-page"
       ],
       "memories": [
-        "business"
+        {
+          "name": "business",
+          "writes": true
+        }
       ],
-      "budget_usd_per_month": 10
+      "budget_usd_per_month": 5
     }
   ],
   "skills": [
@@ -46,12 +49,12 @@
   "memories": [
     {
       "name": "business",
-      "description": "The business, what people book and when",
+      "description": "The business, what people book and when, and its booking page: Bookings keeps it, and you can edit it",
       "path": "memories/business.json"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 10
+    "budget_usd_per_month": 5
   },
   "gallery": {
     "job": "operations",
@@ -65,7 +68,7 @@
           },
           {
             "from": "Bookings",
-            "text": "It's live at maple-barbers.noclick.site. Clients pick a service, a day and a free time, and a taken time can't be booked twice. Each booking comes straight to you, and the day's list at 7 AM Toronto time."
+            "text": "It's live at maple-barbers.noclick.site. Clients book a haircut or beard trim at a free time, and a taken time can't be booked twice. Each booking comes straight to you, and the day's list at 7 AM Toronto time."
           },
           {
             "from": "Theo",
@@ -73,7 +76,7 @@
           },
           {
             "from": "Bookings",
-            "text": "Saturday: 10 AM Sam Ortiz, haircut. 11:30 AM Dev Patel, beard trim. 2 PM Ana Ruiz, haircut."
+            "text": "Saturday, Dec 26: 10 AM Sam Ortiz, haircut. 11:30 AM Dev Patel, beard trim. 2 PM Ana Ruiz, haircut."
           },
           {
             "from": "Theo",
@@ -81,7 +84,7 @@
           },
           {
             "from": "Bookings",
-            "text": "Moved Dev Patel to 2:30 PM Saturday, and 11:30 AM is free again. You'll need to let Dev know."
+            "text": "Moved Dev Patel's beard trim to 2:30 PM Saturday, Dec 26, and 11:30 AM is free again. You'll need to let Dev know."
           }
         ]
       }

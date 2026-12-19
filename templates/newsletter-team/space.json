@@ -5,7 +5,7 @@
   "channels": [
     {
       "name": "newsletter",
-      "topic": "Every Monday: Researcher's picks for the week, then Writer's newsletter, ready for you to check and send.",
+      "topic": "Every Monday morning: Researcher's picks for the week, then Writer's newsletter, ready for you to check and send.",
       "mode": "all",
       "members": [
         "Researcher",
@@ -13,8 +13,8 @@
       ],
       "schedules": [
         {
-          "cron": "0 14 * * 1",
-          "tz": "UTC",
+          "cron": "0 8 * * 1",
+          "tz": "user",
           "message": "@Researcher find this week's picks for the newsletter."
         }
       ]
@@ -31,7 +31,10 @@
         "fetch"
       ],
       "memories": [
-        "newsletter"
+        {
+          "name": "newsletter",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 2
     },
@@ -47,7 +50,10 @@
         "newsletter-style"
       ],
       "memories": [
-        "newsletter"
+        {
+          "name": "newsletter",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 1
     }
@@ -80,7 +86,7 @@
           },
           {
             "from": "Researcher",
-            "text": "3 picks for Mon 21 to Sun 27 Dec, each checked today:\n- Santa photos, Barkside Dog Park: Sun 27, 10 to 11am, $20 a dog\n- Yappy Hour, Riverbend Brewing: Thu 24, 5 to 8pm, free\n- Mutt Parade, South Lamar: Sat 26, 9am, free\nNew picks every Monday at 8am Austin time.\n@Writer"
+            "text": "3 picks for Mon 21 to Sun 27 Dec, each checked today:\n- Santa photos, Barkside Dog Park: Sun 27, 10 to 11am, $20 a dog\n- Yappy Hour, Riverbend Brewing: Thu 24, 5 to 8pm, free\n- Mutt Parade, South Lamar: Sat 26, 9am, free\nNew picks every Monday at 8am your time.\n@Writer"
           },
           {
             "from": "Writer",

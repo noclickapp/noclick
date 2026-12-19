@@ -1,3 +1,4 @@
+// Copied as it is: SKILL.md names this file's sha256, so a change here changes it there too.
 import { Human, NoClick, Project, WebhookSignatureError } from "noclick";
 import { BUSINESS } from "./business";
 
@@ -24,8 +25,8 @@ async function db() {
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const toMinute = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const toHHMM = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const isTime = (s: unknown): s is string => typeof s === "string" && /^\d{2}:\d{2}$/.test(s);
+const isDay = (s: unknown): s is string => typeof s === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
+const isTime = (s: unknown): s is string => typeof s === "string" && /^[0-9]{2}:[0-9]{2}$/.test(s);
 
 // The business's own date and minute of the day now: every check is in its time zone, never the server's.
 function now(): { day: string; minute: number } {
@@ -84,7 +85,8 @@ async function config(): Promise<Response> {
   const days = openDays(), taken = await takenOn(days);
   return json({
     name: BUSINESS.name,
-    services: BUSINESS.services.map((s) => ({ id: s.id, label: `${s.name}, ${s.minutes} min, ${s.price}` })),
+    services: BUSINESS.services.map((s) => ({
+      id: s.id, label: [s.name, `${s.minutes} min`, s.price].filter(Boolean).join(", ") })),
     days: days.map((day) => ({
       day, label: dayLabel(day),
       times: Object.fromEntries(BUSINESS.services.map((s) => [s.id,

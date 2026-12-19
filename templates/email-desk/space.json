@@ -38,7 +38,10 @@
         }
       ],
       "memories": [
-        "business"
+        {
+          "name": "business",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 5
     }
@@ -60,16 +63,20 @@
         "channel": "email",
         "messages": [
           {
-            "from": "Email desk",
-            "text": "Saltbox Bakery's address is ready: saltbox-bakery@noclick.email. Put it on your site, or forward your shop's email to it."
+            "from": "Mia",
+            "text": "We're Saltbox Bakery: open 7 to 2, Tuesday to Sunday. The sourdough is out by 8 and it's dairy-free. Cakes from $45 with 3 days' notice."
           },
           {
             "from": "Email desk",
-            "text": "Answered Jamie Lee: yes, the sourdough is dairy-free, and it's out by 8 every morning."
+            "text": "Saved. Your address is ready: saltbox-bakery@noclick.email. Put it on your site, or forward your shop's email to it."
           },
           {
             "from": "Email desk",
-            "text": "Aisha Bello wants a chocolate cake for 12 next Saturday, picked up in the morning. Cakes start at $45 with 3 days' notice, so the date works. What price, and ready at what time? I've told her I'm checking."
+            "text": "Answered Jamie Lee: yes, the sourdough is dairy-free, and it's usually out by 8 in the morning."
+          },
+          {
+            "from": "Email desk",
+            "text": "Aisha Bello wants a chocolate cake for 12 next Saturday, picked up in the morning. Cakes start at $45 with 3 days' notice, so the date works. What price, and ready at what time?"
           },
           {
             "from": "Mia",
@@ -77,11 +84,7 @@
           },
           {
             "from": "Email desk",
-            "text": "Got it. I'll write to Aisha in a minute."
-          },
-          {
-            "from": "Email desk",
-            "text": "Told Aisha Bello $60, ready Saturday at 10, as you said."
+            "text": "Told Aisha Bello the cake is $60 and ready next Saturday at 10, as you said."
           }
         ]
       }

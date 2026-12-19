@@ -18,7 +18,7 @@
   "agents": [
     {
       "name": "Front desk",
-      "role": "Answers every WhatsApp message to your business, and asks you what it can't",
+      "role": "Answers your business's WhatsApp in minutes, and asks you before it decides anything new",
       "instructions": "agents/front-desk.md",
       "harness": "sdk",
       "tools": [
@@ -48,7 +48,10 @@
         }
       ],
       "memories": [
-        "business"
+        {
+          "name": "business",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 10
     }

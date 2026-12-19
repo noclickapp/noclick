@@ -30,7 +30,10 @@
         "noclick.build"
       ],
       "memories": [
-        "automations"
+        {
+          "name": "automations",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 3
     }
@@ -57,7 +60,7 @@
           },
           {
             "from": "Builder",
-            "text": "Set: weekdays at 7:00 AM Austin time. Today: high 65°F, low 43°F tonight, 0% chance of rain. Sunny and good for outdoor walks. https://forecast.weather.gov"
+            "text": "Set: weekdays at 7:00 AM Austin time. Today: high 66°F, low 45°F, no rain expected. Good for outdoor walks: sunny and mild. https://forecast.weather.gov"
           },
           {
             "from": "Dee",
@@ -73,7 +76,7 @@
           },
           {
             "from": "Builder",
-            "text": "Updated: the weekday forecast now posts at 6:30 AM Austin time."
+            "text": "Updated: the weekday forecast will post at 6:30 AM Austin time."
           }
         ]
       }

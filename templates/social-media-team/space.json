@@ -9,7 +9,7 @@
       "mode": "all",
       "members": ["Writer"],
       "schedules": [
-        {"cron": "0 9 * * 1", "tz": "UTC", "message": "Plan this week's posts from last week's results."}
+        {"cron": "0 9 * * 1", "tz": "user", "message": "Plan this week's posts from last week's results."}
       ]
     },
     {"name": "drafts", "topic": "Each post's words and images, waiting for your yes.", "mode": "all", "members": ["Writer", "Designer"]},

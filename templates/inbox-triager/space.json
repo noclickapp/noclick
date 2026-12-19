@@ -9,7 +9,7 @@
       "mode": "all",
       "members": ["Inbox triager"],
       "schedules": [
-        {"cron": "0 8 * * 1-5", "tz": "UTC", "message": "Sort what came in since yesterday and tell me what needs me."}
+        {"cron": "0 8 * * 1-5", "tz": "user", "message": "Sort what came in since yesterday and tell me what needs me."}
       ]
     }
   ],

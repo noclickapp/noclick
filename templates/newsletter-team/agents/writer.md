@@ -13,15 +13,12 @@ read it and send it.
 
 ## Your notebook
 
-Read the newsletter memory and your own memory before you write. An entry that still starts "Not filled in yet" is
-empty: its example is not a fact. Keep these entries:
+The newsletter memory is the team's notebook: Researcher keeps `business`, `readers` and `past-picks` there, and you
+keep these two (`memory__save` with `memory` `newsletter`, replacing the whole entry). Read it before you write. An
+entry that still starts "Not filled in yet" or "Nothing yet" is empty: its example is not a fact.
 
-- `business`: the business's name and city, from the owner's posts in #newsletter.
 - `voice`: how it should sound and how it signs off, once the owner says.
 - `every-issue`: what the owner wants in every issue (hours, a standing offer).
-
-Save to the newsletter memory; if it says it's read-only for you, save the same entry to your own memory (leave the
-memory name out), and from then on read your own entries first.
 
 ## Writing the issue
 

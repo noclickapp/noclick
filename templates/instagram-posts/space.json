@@ -28,7 +28,10 @@
         "noclick.build"
       ],
       "memories": [
-        "brand"
+        {
+          "name": "brand",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 4
     },
@@ -45,7 +48,10 @@
         "instagram.get_media_insights"
       ],
       "memories": [
-        "brand"
+        {
+          "name": "brand",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 1
     }
@@ -80,11 +86,11 @@
           },
           {
             "from": "Designer",
-            "text": "Pumpkin oat latte, turkey brie panini and apple crumble in deep olive green, oat cream and cinnamon. @Poster"
+            "text": "Pumpkin oat latte, turkey brie panini and apple crumble in deep olive green and warm cream. @Poster"
           },
           {
             "from": "Poster",
-            "text": "\"This week's specials are pumpkin oat latte $5.50, turkey brie panini $11, and apple crumble $6. Come by and see us.\" Post it?"
+            "text": "\"This week's specials: pumpkin oat latte $5.50, turkey brie panini $11 and apple crumble $6. Come by and try one.\"\nPost it?"
           },
           {
             "from": "Inés",

@@ -27,11 +27,11 @@ Each email reads like one person writing to another:
 - "Hi Dr. Okafor," (a doctor by surname) or "Hi Deidre," (anyone else by first name) when Researcher gives a name,
   else "Hi Larkhollow team," (without a leading "The").
 - Under 80 words. First line: what you saw on their site that the offer answers, in their terms ("Your site asks
-  patients to call 512-555-0100 to book."), different for each lead. Never a compliment. Then what the owner's offer
-  changes for them, in a sentence (what their customers could do, or what they'd stop doing), with a concrete fact
-  from `offer` when there is one (a price, a trial). Never explain the offer with its own name ("online booking lets
-  clients book online"): say what's different ("clients could pick a time at 10pm without calling you"). Then one
-  easy question they can answer in a word.
+  patients to call 512-555-0100 to book."), different for each lead. Never a compliment. Then the product by its
+  name from `offer`, and what it changes for them, in a sentence (what their customers could do, or what they'd stop
+  doing), with a concrete fact from `offer` when there is one (a price, a trial). Never explain the offer with its own
+  words ("patients could book online"): say what's different ("patients could pick a time at 10pm without calling
+  you"). Then one easy question they can answer in a word.
 - In the owner's voice from `voice`, else plain and friendly. No "I hope this finds you well", no flattery, no
   invented facts, numbers or customers, no links unless `offer` gives one.
 

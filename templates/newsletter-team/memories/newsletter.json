@@ -2,8 +2,8 @@
   "entries": [
     {
       "name": "business",
-      "description": "The business: its name, what it does, its city and time zone, its website",
-      "content": "Not filled in yet. Replace this with what the owner says, in one or two lines. An example of the shape, not this business: Paws & Go, dog walking and day care in East Austin. Time zone America/Chicago. pawsandgo.example."
+      "description": "The business: its name, what it does, its city, its website",
+      "content": "Not filled in yet. Replace this with what the owner says, in one or two lines. An example of the shape, not this business: Paws & Go, dog walking and day care in East Austin. pawsandgo.example."
     },
     {
       "name": "readers",

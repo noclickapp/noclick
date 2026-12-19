@@ -5,7 +5,7 @@
   "channels": [
     {
       "name": "calls",
-      "topic": "What each call found out and agreed. Ask for a call here; it goes out from Caller's own chat.",
+      "topic": "Ask for a call here: who to call, and what to ask or arrange. What each call found out and agreed lands here too.",
       "mode": "all",
       "members": [
         "Caller"
@@ -25,16 +25,7 @@
         "noclick.phone",
         "noclick.channels",
         "search",
-        "fetch",
-        {
-          "human": {
-            "owner": true
-          },
-          "tools": [
-            "notify",
-            "ask"
-          ]
-        }
+        "fetch"
       ],
       "budget_usd_per_month": 10
     }
@@ -54,11 +45,19 @@
           },
           {
             "from": "Caller",
-            "text": "Luigi's Trattoria, 210 Main St, (512) 555-0142. I'll ask for 4 on Friday at 7 PM on the patio, else inside, under Sam. Open me under Agents and say go: calls go out from there."
+            "text": "Luigi's Trattoria, 210 Main St, (512) 555-0142. I'll ask for 4 on Friday at 7 PM on the patio, else inside, under Sam. First I need a number of my own to call from: a US number, $1 a month and $1 to set it up. I've asked you to approve it."
           },
           {
             "from": "Caller",
-            "text": "I need a number of my own to call from first: a US number, $1 a month. I've asked you to approve it."
+            "text": "My number is ready: (512) 555-0187. Say go and I'll call Luigi's."
+          },
+          {
+            "from": "Sam",
+            "text": "Go"
+          },
+          {
+            "from": "Caller",
+            "text": "Calling Luigi's now."
           },
           {
             "from": "Caller",

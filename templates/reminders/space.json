@@ -53,7 +53,7 @@
           },
           {
             "from": "Reminders",
-            "text": "Set: every Monday at 8:00 AM: order flour.\nSet: the 1st of every month at 9:00 AM: pay rent."
+            "text": "Set: every Monday at 8:00 AM: order flour.\nSet: the 1st of each month at 9:00 AM: pay rent."
           },
           {
             "from": "Kofi",
@@ -61,7 +61,7 @@
           },
           {
             "from": "Reminders",
-            "text": "Set: this Friday at 4:00 PM: call the plumber about the sink."
+            "text": "Set: Friday, 8 January at 4:00 PM: call the plumber about the sink."
           }
         ]
       }

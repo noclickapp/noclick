@@ -31,7 +31,10 @@
         "instagram.get_media_insights"
       ],
       "memories": [
-        "brand"
+        {
+          "name": "brand",
+          "writes": true
+        }
       ],
       "budget_usd_per_month": 10
     }
@@ -66,7 +69,7 @@
           },
           {
             "from": "Director",
-            "text": "Cold brew pours slowly over ice in soft morning light. Caption: \"Cold brew, poured over ice in the morning.\" Post it to Reels?"
+            "text": "Cold brew poured slowly over ice in soft morning light.\nCaption: \"Our new cold brew, poured over ice.\"\nPost it to Reels?"
           },
           {
             "from": "Rafa",

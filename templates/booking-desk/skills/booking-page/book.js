@@ -1,3 +1,4 @@
+// Copied as it is: SKILL.md names this file's sha256, so a change here changes it there too.
 // The booking form: native selects (a phone's own pickers, and what NoClick's form check fills), filled from
 // /api/config, which holds every open day's free times for each service, so the time list fills at once.
 const form = document.querySelector('#book');

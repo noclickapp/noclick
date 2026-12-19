@@ -3,12 +3,12 @@
     {
       "name": "business",
       "description": "What the site says about the business: edit it to match yours",
-      "content": "These are made-up examples showing what to keep. Replace them with your own business, or just tell Web designer and it keeps its own notes.\n\nName: Harbor Street Bikes (example)\nWhat it does: bike repairs and tune-ups for commuters (example)\nPrices: tune-up $65, covers brakes, gears and a wash; flat fix $15 (example)\nHours: Tuesday to Saturday 9:00 to 18:00, closed Sunday and Monday (example)\nAddress: 12 Example Street, Portland (example)\nPhone and email: only what you give, for example a phone number for a call button\nYour words: phrases you use about the business, for the site to reuse"
+      "content": "Made-up examples showing what Web designer keeps. Tell it about your business and it fills this in; edit it any time.\n\nName: Harbor Street Bikes (example)\nWhat it does: bike repairs and tune-ups for commuters (example)\nPrices: tune-up $65, covers brakes, gears and a wash; flat fix $15 (example)\nHours: Tuesday to Saturday 9:00 to 18:00, closed Sunday and Monday (example)\nAddress: 12 Example Street, Portland (example)\nPhone and email: only what you give, for example a phone number for a call button\nYour words: phrases you use about the business, for the site to reuse"
     },
     {
       "name": "site",
       "description": "The live site: its address, what's on it, the photos used and any dated notice",
-      "content": "Made-up examples of what Web designer keeps about the live site.\n\nApp: harbor-street-bikes (example), live at its noclick.site address\nOn the page: what you do and prices, hours, address with a map link, call button, message form (example)\nPhotos: your shop front at the top (example)\nNotices: closed December 24 to 26, hidden from the 27th (example)"
+      "content": "Made-up examples of what Web designer keeps about the live site, filled in once it's built.\n\nApp: harbor-street-bikes (example), live at its noclick.site address\nOn the page: what you do and prices, hours, address with a map link, call button, message form (example)\nPhotos: your shop front at the top (example)\nNotices: closed December 24 to 26, hidden from the 27th (example)"
     }
   ]
 }
