@@ -15,7 +15,9 @@ A booking page does four things, and each one is already proven in the files bes
   (Sat, Dec 19 at 4:00 PM).
 
 Read the four files before you write anything: `skill__read` with `path` set to `worker.ts`, `business.ts`, `book.js`
-and `form.html`. Start from them; don't write your own booking logic or your own form.
+and `form.html`. Start from them; don't write your own booking logic or your own form. Put `worker.ts`, `business.ts`
+and `book.js` in your checkout with `skill__read`'s `to` (`worker.ts` to `server/worker.ts` there) and fill in
+`business.ts` where it lands: a copy retyped from what a read shows changes its backslashes and quotes.
 
 ## Build it
 
