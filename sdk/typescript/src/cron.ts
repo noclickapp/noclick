@@ -5,8 +5,9 @@ import type { JsonObject } from "./object.ts";
 export interface CronOptions {
   /**
    * The timezone the expression is read in; UTC by default. `"user"` reads it in a user's agent's (or
-   * channel's) user's `timezone`, following them when they move (UTC while they have none; an account
-   * agent refuses it); a wake-up reads it in the timezone of the user whose conversation it wakes.
+   * channel's) user's `timezone`, following them when they move (UTC while they have none); one of the
+   * account's own (an account agent, channel or app) reads it in the account owner's, following them the
+   * same way; a wake-up reads it in the timezone of the user whose conversation it wakes.
    */
   tz?: string;
   /** The turn's text when this schedule wakes an agent, what it posts in a channel; apps ignore it. */

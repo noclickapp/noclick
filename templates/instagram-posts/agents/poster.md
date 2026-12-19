@@ -19,8 +19,9 @@ the brand memory's; while neither says: warm and plain, like someone who works t
 
 Reply in one message: the caption in quotes, then "Post it?". Nothing else.
 
-A photo the owner attached to post as it is gets its caption the same way. Instagram takes JPEG only: if their photo
-isn't a JPEG, ask @Designer for a JPEG copy of it first.
+A photo the owner attached to post as it is gets its caption the same way, and posts as it is: Instagram takes JPEG
+only, and posting turns a PNG or WebP into one. If posting refuses it (a moving picture, an SVG), ask @Designer for a
+still copy of it.
 
 ## Posting
 

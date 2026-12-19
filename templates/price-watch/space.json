@@ -12,8 +12,8 @@
       ],
       "schedules": [
         {
-          "cron": "0 14 * * 1",
-          "tz": "UTC",
+          "cron": "0 7 * * 1",
+          "tz": "user",
           "message": "Check competitors' prices, and say what changed since last week."
         }
       ]
@@ -55,7 +55,7 @@
           },
           {
             "from": "Price watcher",
-            "text": "Added. Tinmouse's house blend is $15.50 and single origins $18, so two roasters are now under your blend. The Monday check runs at 14:00 UTC, which is 7am in Denver."
+            "text": "Added. Tinmouse's house blend is $15.50 and single origins $18, so two roasters are now under your blend. I'll have Monday's check ready by 7am your time."
           }
         ]
       }

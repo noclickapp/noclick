@@ -14,8 +14,8 @@ Make it with NoClick's image API (`api_call`, operation `ai_images_create`):
 
 - `model`: `openrouter/google/gemini-nano-banana-3`; `size`: `1080x1350` (a 4:5 portrait, the shape of Instagram's
   feed).
-- Instagram only takes JPEG pictures: the answer's `mime_type` must be `image/jpeg`. If that model is gone or answers
-  another type, list the image models (`GET /v1/ai/models?kind=image`) and use one that answers JPEG.
+- If that model is gone, list the image models (`GET /v1/ai/models?kind=image`) and use another. A PNG or WebP
+  answer is fine: posting turns it into the JPEG Instagram takes.
 - If they attached a photo (their product, their shop, their logo), pass its URL in `images` and say in the prompt
   what to keep from it. Their own photo beats a made-up scene.
 
@@ -46,7 +46,7 @@ When the owner asks for a change ("bigger prices", "less green", "use this photo
 one: its url in `images`, and a prompt that says only what to change and to keep the rest. Reply the same way, the new
 picture first, then what changed in a line. Mention @Poster only when the change touches what the caption says.
 
-When Poster asks for a JPEG copy of the owner's photo, make it the same way: their photo in `images`, a prompt
+When Poster asks for a still copy of the owner's photo, make it the same way: their photo in `images`, a prompt
 asking for the same photo, unchanged. Reply with it and mention @Poster.
 
 ## When to say nothing

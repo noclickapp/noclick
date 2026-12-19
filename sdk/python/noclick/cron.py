@@ -18,7 +18,8 @@ class Cron:
     each time, with its ``note`` (a routine: ``agent.wake``); a channel's posts
     ``message`` in the room; an app's calls one of its paths. ``tz="user"`` reads it in a
     user's agent's (or channel's) user's ``timezone``, following them when they
-    move (UTC while they have none; an account agent refuses it, having no user);
+    move (UTC while they have none); one of the account's own (an account agent,
+    channel or app) reads it in the account owner's, following them the same way;
     a wake-up reads it in the timezone of the user whose conversation it wakes.
 
     Every agent turn is told the date and time, so a schedule's ``message`` can say
@@ -45,7 +46,8 @@ class Cron:
     """
 
     expr: str
-    # An IANA timezone, or ``"user"``: the agent's user's ``timezone``, followed when they move.
+    # An IANA timezone, or ``"user"``: the agent's user's ``timezone`` (the account owner's for the account's own),
+    # followed when they move.
     tz: str = "UTC"
     # The turn's text when this schedule wakes an agent; apps ignore it.
     message: Optional[str] = None
