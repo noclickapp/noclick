@@ -64,6 +64,8 @@ export interface FileQuestion {
 export interface OwnerQuestion {
     id: string;
     status: 'pending' | 'answered' | 'expired' | 'canceled' | string;
+    /** A withdrawn question's reason, in plain words ("Front desk got its answer in #orders."). */
+    withdrawn?: string | null;
     message: string;
     options: string[] | null;
     pick?: OwnerPick | null;

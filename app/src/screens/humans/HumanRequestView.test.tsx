@@ -88,6 +88,11 @@ describe('HumanRequestView', () => {
         cleanup();
         render(<HumanRequestView request={{ ...ASK, status: 'expired' }} brand={BRAND} />);
         expect(screen.getByText('This request has expired')).toBeTruthy();
+        cleanup();
+        // A question its agent got the answer to elsewhere says so, in plain words.
+        render(<HumanRequestView request={{ ...ASK, status: 'canceled', withdrawn: 'Front desk got its answer in #orders.' }} brand={BRAND} />);
+        expect(screen.getByText('No longer needed')).toBeTruthy();
+        expect(screen.getByText('Front desk got its answer in #orders.')).toBeTruthy();
     });
 
     it("shows an approval's arguments as a table of their own", () => {

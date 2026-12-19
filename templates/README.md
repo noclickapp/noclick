@@ -26,6 +26,17 @@ which keeps what it learns in its own memory instead.
 ]
 ```
 
+An agent's tools on one of the template's own databases or buckets name it by its name in `stores`, and adding the
+template gives the agent the store it made: `database:leads` for every operation on it, `database:leads.query` for one.
+
+```json
+"stores": [{"kind": "database", "name": "leads"}, {"kind": "bucket", "name": "photos"}],
+"agents": [
+  {"name": "Researcher", "instructions": "agents/researcher.md", "tools": ["search", "database:leads"]},
+  {"name": "Writer", "instructions": "agents/writer.md", "tools": ["database:leads.query", "bucket:photos.put"]}
+]
+```
+
 Where an account would name one of its connections, a template names the integration instead (`gmail`, `canva`), and
 `asks.connections` lists each, so nothing in it belongs to anyone. It never holds messages, data, people, accounts or
 secrets' values.

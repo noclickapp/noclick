@@ -130,6 +130,7 @@ export function OwnerQuestion({ requestId, asked: askedBefore, offered = [] }: O
     }
     if (status === 'answered') return <Receipt>You answered · {given?.choices?.join(', ') || given?.choice || given?.text || 'answered'}</Receipt>;
     if (status === 'expired') return <Receipt tone="info">Nobody answered in time · {asked}</Receipt>;
+    if (status === 'canceled' && question?.withdrawn) return <Receipt tone="info">No longer needed: {question.withdrawn.replace(/\.$/, '')} · {asked}</Receipt>;
     if (status === 'canceled') return <Receipt tone="info">Withdrawn · {asked}</Receipt>;
     if (unreadable && !question) return <Receipt tone="info">Asked · {asked}</Receipt>;
 

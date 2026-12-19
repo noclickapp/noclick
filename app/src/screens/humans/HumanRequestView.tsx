@@ -57,6 +57,9 @@ export interface HumanRequestContent {
     multiple?: boolean;
     details: Record<string, unknown>;
     status: HumanRequestStatus;
+    /** A withdrawn question's reason, in plain words: why it no longer needs an answer ("The bakery's agent got its
+     *  answer in #email."). */
+    withdrawn?: string | null;
     answer: HumanRequestAnswer | null;
     /** A `hand_off` request's conversation. */
     handoff?: HandOff | null;
@@ -188,7 +191,9 @@ function Closed({ req }: { req: HumanRequestContent }) {
     const copy = {
         answered: { title: 'Thanks, your answer was sent', body: answerSummary(req.answer) },
         expired: { title: 'This request has expired', body: 'It can no longer be answered. Ask the sender for a new link.' },
-        canceled: { title: 'This request was withdrawn', body: 'The sender no longer needs an answer.' },
+        canceled: req.withdrawn
+            ? { title: 'No longer needed', body: req.withdrawn }
+            : { title: 'This request was withdrawn', body: 'The sender no longer needs an answer.' },
     }[req.status as 'answered' | 'expired' | 'canceled'];
     return (
         <div className="text-center">
