@@ -13,7 +13,15 @@
       ]
     },
     {"name": "drafts", "topic": "Each post's words and images, waiting for your yes.", "mode": "all", "members": ["Writer", "Designer"]},
-    {"name": "scheduled", "topic": "What goes out and when, and how it did.", "mode": "mentions", "members": ["Scheduler"]}
+    {
+      "name": "scheduled",
+      "topic": "What goes out and when, and how it did.",
+      "mode": "all",
+      "members": ["Scheduler"],
+      "schedules": [
+        {"cron": "0 16 * * 5", "tz": "user", "message": "Say how this week's posts did."}
+      ]
+    }
   ],
   "agents": [
     {
