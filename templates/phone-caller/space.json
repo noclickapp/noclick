@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "name": "Phone caller",
+  "description": "Calls places for you, a restaurant, a shop or an office, asks what you need, and tells you what was said.",
+  "channels": [
+    {
+      "name": "calls",
+      "topic": "Ask for a call here or by text; what each call found out.",
+      "mode": "all",
+      "members": [
+        "Caller"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Caller",
+      "role": "Makes calls for you and tells you how they went",
+      "instructions": "agents/caller.md",
+      "harness": "sdk",
+      "tools": [
+        "noclick.phone",
+        "search",
+        "fetch",
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify",
+            "ask"
+          ]
+        }
+      ],
+      "budget_usd_per_month": 10
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 10
+  },
+  "gallery": {
+    "job": "personal",
+    "conversations": [
+      {
+        "channel": "calls",
+        "messages": [
+          {
+            "from": "Sam",
+            "text": "Call Luigi's and book a table for 4 on Friday at 7. Outside if they can."
+          },
+          {
+            "from": "Caller",
+            "text": "I need a number of my own to call from first. I've asked you to approve buying one."
+          },
+          {
+            "from": "Sam",
+            "text": "Approved."
+          },
+          {
+            "from": "Caller",
+            "text": "Called Luigi's. Booked: 4 people, Friday at 7 PM, on the patio, under Sam. They hold the table for 15 minutes."
+          }
+        ]
+      }
+    ]
+  }
+}

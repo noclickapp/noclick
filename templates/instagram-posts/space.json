@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "name": "Instagram posts",
+  "description": "Makes your Instagram posts, picture and caption, from a line about what to post, and posts each one once you approve it.",
+  "channels": [
+    {
+      "name": "posts",
+      "topic": "Each post's picture and caption, waiting for your yes.",
+      "mode": "all",
+      "members": [
+        "Designer",
+        "Poster"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Designer",
+      "role": "Makes each post's picture",
+      "instructions": "agents/designer.md",
+      "harness": "sdk",
+      "tools": [
+        "noclick.ai",
+        "noclick.read",
+        "search",
+        "fetch"
+      ],
+      "memories": [
+        "brand"
+      ],
+      "budget_usd_per_month": 10
+    },
+    {
+      "name": "Poster",
+      "role": "Writes the caption and posts once you approve",
+      "instructions": "agents/poster.md",
+      "harness": "sdk",
+      "tools": [
+        "instagram.publish_photo_post",
+        "instagram.publish_carousel_post",
+        "instagram.list_user_media",
+        "instagram.get_media_insights"
+      ],
+      "memories": [
+        "brand"
+      ],
+      "budget_usd_per_month": 5
+    }
+  ],
+  "memories": [
+    {
+      "name": "brand",
+      "description": "What the business sounds and looks like",
+      "path": "memories/brand.json"
+    }
+  ],
+  "asks": {
+    "connections": [
+      {
+        "integration": "instagram",
+        "for": [
+          "Poster"
+        ]
+      }
+    ],
+    "budget_usd_per_month": 15
+  },
+  "gallery": {
+    "job": "marketing",
+    "conversations": [
+      {
+        "channel": "posts",
+        "messages": [
+          {
+            "from": "Inés",
+            "text": "A post for this week's specials: pumpkin oat latte $5.50, turkey brie panini $11, apple crumble $6."
+          },
+          {
+            "from": "Designer",
+            "text": "Made it: a 1080 × 1350 picture of the three specials and their prices, in your green and cream. @Poster"
+          },
+          {
+            "from": "Poster",
+            "text": "Caption: \"This week at Olive Street: pumpkin oat latte, turkey brie panini and apple crumble. See you soon.\" Post it?"
+          },
+          {
+            "from": "Inés",
+            "text": "Post it."
+          },
+          {
+            "from": "Poster",
+            "text": "Posted on Instagram."
+          }
+        ]
+      }
+    ]
+  }
+}

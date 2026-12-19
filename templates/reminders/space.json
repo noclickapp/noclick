@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "name": "Reminders",
+  "description": "Tell it what to remind you of and when, once or every week, and it texts you on time.",
+  "channels": [
+    {
+      "name": "reminders",
+      "topic": "Ask for a reminder here or by text; what's set.",
+      "mode": "all",
+      "members": [
+        "Reminders"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Reminders",
+      "role": "Texts you each reminder you set, on time",
+      "instructions": "agents/reminders.md",
+      "harness": "sdk",
+      "tools": [
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify"
+          ]
+        }
+      ],
+      "budget_usd_per_month": 5
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 5
+  },
+  "gallery": {
+    "job": "personal",
+    "conversations": [
+      {
+        "channel": "reminders",
+        "messages": [
+          {
+            "from": "Kofi",
+            "text": "Remind me every Monday at 8 to order flour, and on the 1st to pay rent."
+          },
+          {
+            "from": "Reminders",
+            "text": "Set: every Monday at 8 AM, order flour. The 1st of each month at 9 AM, pay rent. I'll text you each one."
+          },
+          {
+            "from": "Kofi",
+            "text": "Also Friday at 4, call the plumber about the sink."
+          },
+          {
+            "from": "Reminders",
+            "text": "Set for this Friday at 4 PM, once. That's three reminders in all."
+          }
+        ]
+      }
+    ]
+  }
+}

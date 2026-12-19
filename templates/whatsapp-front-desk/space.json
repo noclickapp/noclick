@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "WhatsApp front desk",
+  "description": "Answers your business's WhatsApp messages from what you've told it, and hands you anything it shouldn't decide.",
+  "channels": [
+    {
+      "name": "whatsapp",
+      "topic": "A line on each chat it answered, and any it handed to you.",
+      "mode": "all",
+      "members": [
+        "Front desk"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Front desk",
+      "role": "Answers every WhatsApp message to your business",
+      "instructions": "agents/front-desk.md",
+      "harness": "sdk",
+      "tools": [
+        "whatsapp.send_text_message",
+        "whatsapp.send_image_message",
+        "whatsapp.send_reaction_emoji",
+        "whatsapp.mark_chat_read",
+        "whatsapp.get_chat_messages",
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify",
+            "ask",
+            "hand_off"
+          ]
+        }
+      ],
+      "triggers": [
+        {
+          "kind": "event",
+          "integration": "whatsapp",
+          "event": "receive_message"
+        }
+      ],
+      "memories": [
+        "business"
+      ],
+      "budget_usd_per_month": 15
+    }
+  ],
+  "memories": [
+    {
+      "name": "business",
+      "description": "What customers ask about: hours, prices, ordering",
+      "path": "memories/business.json"
+    }
+  ],
+  "asks": {
+    "connections": [
+      {
+        "integration": "whatsapp",
+        "for": [
+          "Front desk"
+        ]
+      }
+    ],
+    "budget_usd_per_month": 15
+  },
+  "gallery": {
+    "job": "support",
+    "conversations": [
+      {
+        "channel": "whatsapp",
+        "messages": [
+          {
+            "from": "Front desk",
+            "text": "Answered Lucía: whole cakes can be picked up from 7 AM, and there's a gluten-free one on Saturdays."
+          },
+          {
+            "from": "Front desk",
+            "text": "Tom wants 40 cookies for Friday with his company's logo on them. That's a custom order, so I told him you'd confirm the price. What should I say?"
+          },
+          {
+            "from": "Nina",
+            "text": "$2.50 each, ready Friday at noon."
+          },
+          {
+            "from": "Front desk",
+            "text": "Told Tom $100 for 40, ready Friday at noon. He said yes."
+          }
+        ]
+      }
+    ]
+  }
+}

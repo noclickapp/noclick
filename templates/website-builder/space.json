@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "Website builder",
+  "description": "Builds your business's website from a few lines about it, puts it live on its own address, and changes it whenever you ask.",
+  "channels": [
+    {
+      "name": "website",
+      "topic": "Ask for a change here; each one goes live with its link.",
+      "mode": "all",
+      "members": [
+        "Web designer"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Web designer",
+      "role": "Builds your site from what you tell it, and changes it when you ask",
+      "instructions": "agents/web-designer.md",
+      "harness": "sdk",
+      "tools": [
+        "search",
+        "fetch",
+        "noclick.read",
+        "noclick.build",
+        "noclick.deploy"
+      ],
+      "memories": [
+        "business"
+      ],
+      "budget_usd_per_month": 10
+    }
+  ],
+  "memories": [
+    {
+      "name": "business",
+      "description": "What the site says about the business",
+      "path": "memories/business.json"
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 10
+  },
+  "gallery": {
+    "job": "marketing",
+    "conversations": [
+      {
+        "channel": "website",
+        "messages": [
+          {
+            "from": "Lena",
+            "text": "I run Harbor Street Bikes, a repair shop in Portland. Open Tuesday to Saturday, 9 to 6. Tune-ups $65, flat fixes $15. Make us a site."
+          },
+          {
+            "from": "Web designer",
+            "text": "It's live at harbor-street-bikes.noclick.site: what you fix and for how much, your hours, a map and a call button, made for phones first. Want a photo of the shop at the top?"
+          },
+          {
+            "from": "Lena",
+            "text": "Use the one I just sent. And we're closed December 24 to 26."
+          },
+          {
+            "from": "Web designer",
+            "text": "Done. Your photo leads the page, and a holiday notice sits above the hours until the 27th."
+          }
+        ]
+      }
+    ]
+  }
+}

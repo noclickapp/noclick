@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "name": "Reel maker",
+  "description": "Makes short videos for Instagram Reels from a line about what to show, and posts each one once you approve it.",
+  "channels": [
+    {
+      "name": "reels",
+      "topic": "Each reel, waiting for your yes.",
+      "mode": "all",
+      "members": [
+        "Director"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Director",
+      "role": "Makes each reel and posts it once you approve",
+      "instructions": "agents/director.md",
+      "harness": "sdk",
+      "tools": [
+        "noclick.ai",
+        "noclick.read",
+        "instagram.publish_video_reel",
+        "instagram.get_media_insights"
+      ],
+      "memories": [
+        "brand"
+      ],
+      "budget_usd_per_month": 20
+    }
+  ],
+  "memories": [
+    {
+      "name": "brand",
+      "description": "What the business sounds and looks like",
+      "path": "memories/brand.json"
+    }
+  ],
+  "asks": {
+    "connections": [
+      {
+        "integration": "instagram",
+        "for": [
+          "Director"
+        ]
+      }
+    ],
+    "budget_usd_per_month": 20
+  },
+  "gallery": {
+    "job": "marketing",
+    "conversations": [
+      {
+        "channel": "reels",
+        "messages": [
+          {
+            "from": "Rafa",
+            "text": "A reel of our new cold brew being poured over ice. Slow, morning light."
+          },
+          {
+            "from": "Director",
+            "text": "Made an 8-second vertical reel: the pour, the ice cracking, then the glass on the counter by the window. Caption: \"New cold brew, steeped for 18 hours.\" Post it?"
+          },
+          {
+            "from": "Rafa",
+            "text": "Make it a little brighter, then post."
+          },
+          {
+            "from": "Director",
+            "text": "Made it brighter and posted it to Reels."
+          }
+        ]
+      }
+    ]
+  }
+}

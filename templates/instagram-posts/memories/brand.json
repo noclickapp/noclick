@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "name": "about",
+      "description": "Who the business is and who it's for",
+      "content": "Not written yet. Ask in #posts what the business is, who its customers are, and how its posts should sound. Then replace this with what they say."
+    },
+    {
+      "name": "look",
+      "description": "The brand's colours and style",
+      "content": "Not written yet. Ask for the brand's colours (hex codes if they have them) and a post or two they like. Then replace this with what they say."
+    }
+  ]
+}

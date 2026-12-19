@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "Lead finder",
+  "description": "Finds businesses that could buy from you, with the contacts on their own sites, and drafts a first email to each.",
+  "channels": [
+    {
+      "name": "leads",
+      "topic": "Each list of leads, and the first emails drafted for them.",
+      "mode": "all",
+      "members": [
+        "Researcher",
+        "Writer"
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Researcher",
+      "role": "Finds businesses that match your customers, with their public contacts",
+      "instructions": "agents/researcher.md",
+      "harness": "sdk",
+      "tools": [
+        "search",
+        "fetch",
+        "noclick.databases"
+      ],
+      "memories": [
+        "pitch"
+      ],
+      "budget_usd_per_month": 10
+    },
+    {
+      "name": "Writer",
+      "role": "Drafts a short first email to each lead",
+      "instructions": "agents/writer.md",
+      "harness": "sdk",
+      "tools": [
+        "fetch"
+      ],
+      "memories": [
+        "pitch"
+      ],
+      "budget_usd_per_month": 5
+    }
+  ],
+  "memories": [
+    {
+      "name": "pitch",
+      "description": "What you sell, who buys it, and how you sound",
+      "path": "memories/pitch.json"
+    }
+  ],
+  "stores": [
+    {
+      "kind": "database",
+      "name": "leads",
+      "engine": "sqlite"
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 15
+  },
+  "gallery": {
+    "job": "sales",
+    "conversations": [
+      {
+        "channel": "leads",
+        "messages": [
+          {
+            "from": "Jo",
+            "text": "Find 15 dog groomers in Denver with an email on their site."
+          },
+          {
+            "from": "Researcher",
+            "text": "Found 15 and saved them to the leads table: name, address, website, email and phone. Nine still take bookings by phone only. @Writer"
+          },
+          {
+            "from": "Writer",
+            "text": "Drafted 15 first emails, each under 80 words and naming something from the groomer's own site. The first, to Fluff & Fold: \"I saw you take bookings by phone. Our scheduler lets clients book online while you groom. Want a two-minute look?\""
+          },
+          {
+            "from": "Jo",
+            "text": "Good. Don't send anything yet."
+          },
+          {
+            "from": "Writer",
+            "text": "Nothing's sent. They're all here when you want them."
+          }
+        ]
+      }
+    ]
+  }
+}

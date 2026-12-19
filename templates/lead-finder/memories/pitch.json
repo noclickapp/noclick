@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "name": "offer",
+      "description": "What the business sells, and who buys it",
+      "content": "Not written yet. Ask in #leads what the business sells, to whom, and what makes it worth a reply. Then replace this with what they say."
+    },
+    {
+      "name": "voice",
+      "description": "How the owner's emails sound",
+      "content": "Not written yet. Ask for an email the owner wrote that got a reply, and describe its tone here."
+    }
+  ]
+}

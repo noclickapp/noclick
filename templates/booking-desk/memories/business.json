@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "name": "services",
+      "description": "What people book: each service, how long it takes, what it costs, and the hours open for booking",
+      "content": "Not written yet. Ask in #bookings for each service with its length and price, and the days and hours people can book. Then replace this with what they say."
+    }
+  ]
+}

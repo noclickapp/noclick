@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "Automation builder",
+  "description": "Builds automations from a sentence, wiring the apps you already use, and fixes any run that fails.",
+  "channels": [
+    {
+      "name": "automations",
+      "topic": "Ask for an automation here; any run that failed, and its fix.",
+      "mode": "all",
+      "members": [
+        "Builder"
+      ],
+      "schedules": [
+        {
+          "cron": "0 13 * * *",
+          "tz": "UTC",
+          "message": "Check yesterday's automation runs and fix anything that failed."
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Builder",
+      "role": "Builds and fixes your automations",
+      "instructions": "agents/builder.md",
+      "harness": "sdk",
+      "tools": [
+        "noclick.workflows",
+        "noclick.credentials",
+        "noclick.read",
+        "noclick.build",
+        "noclick.deploy",
+        "search",
+        "fetch"
+      ],
+      "budget_usd_per_month": 10
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 10
+  },
+  "gallery": {
+    "job": "operations",
+    "conversations": [
+      {
+        "channel": "automations",
+        "messages": [
+          {
+            "from": "Dee",
+            "text": "When someone fills in the contact form on our site, add them to the Leads sheet and post their message in Slack #sales."
+          },
+          {
+            "from": "Builder",
+            "text": "Built it: each new Typeform answer adds a row to the Leads sheet and posts the name and message in #sales. Connect Typeform, Google Sheets and Slack to turn it on."
+          },
+          {
+            "from": "Dee",
+            "text": "Connected all three."
+          },
+          {
+            "from": "Builder",
+            "text": "It's on. I sent one test answer through, and the row and the Slack post both arrived."
+          },
+          {
+            "from": "Builder",
+            "text": "Yesterday's 14 runs all worked."
+          }
+        ]
+      }
+    ]
+  }
+}

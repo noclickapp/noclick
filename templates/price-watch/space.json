@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "name": "Price watch",
+  "description": "Checks your competitors' prices every week and tells you how yours compare.",
+  "channels": [
+    {
+      "name": "prices",
+      "topic": "Each week's comparison, and any price that moved.",
+      "mode": "all",
+      "members": [
+        "Price watcher"
+      ],
+      "schedules": [
+        {
+          "cron": "0 14 * * 1",
+          "tz": "UTC",
+          "message": "Check this week's competitor prices and compare them with ours."
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Price watcher",
+      "role": "Checks your competitors' prices each week and compares them with yours",
+      "instructions": "agents/price-watcher.md",
+      "harness": "sdk",
+      "tools": [
+        "search",
+        "fetch",
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify"
+          ]
+        }
+      ],
+      "memories": [
+        "prices"
+      ],
+      "budget_usd_per_month": 5
+    }
+  ],
+  "memories": [
+    {
+      "name": "prices",
+      "description": "Your prices, the competitors to watch, and what each charged",
+      "path": "memories/prices.json"
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 5
+  },
+  "gallery": {
+    "job": "sales",
+    "conversations": [
+      {
+        "channel": "prices",
+        "messages": [
+          {
+            "from": "Price watcher",
+            "text": "This week near you: Willow Salon's women's haircut is $65 (down $5), Bloom Hair's $75, Juniper Cuts' $70. Yours is $68, so Willow is now the cheapest. Color: yours $110, theirs $95 to $125."
+          },
+          {
+            "from": "Marisol",
+            "text": "Add Riverside Studio to the list."
+          },
+          {
+            "from": "Price watcher",
+            "text": "Added. Their women's haircut is $72 and color starts at $120. They're in next Monday's check."
+          }
+        ]
+      }
+    ]
+  }
+}

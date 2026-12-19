@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "name": "Newsletter team",
+  "description": "Each week a researcher finds what's on for your customers and a writer turns it into your newsletter, sent to you to check.",
+  "channels": [
+    {
+      "name": "newsletter",
+      "topic": "Each week's finds, and the newsletter drafted from them.",
+      "mode": "all",
+      "members": [
+        "Researcher",
+        "Writer"
+      ],
+      "schedules": [
+        {
+          "cron": "0 14 * * 1",
+          "tz": "UTC",
+          "message": "@Researcher find what's on this week for the newsletter."
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Researcher",
+      "role": "Finds what's on each week for your readers",
+      "instructions": "agents/researcher.md",
+      "harness": "sdk",
+      "tools": [
+        "search",
+        "fetch"
+      ],
+      "memories": [
+        "newsletter"
+      ],
+      "budget_usd_per_month": 5
+    },
+    {
+      "name": "Writer",
+      "role": "Writes the newsletter and sends it to you to check",
+      "instructions": "agents/writer.md",
+      "harness": "sdk",
+      "tools": [
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify"
+          ]
+        }
+      ],
+      "memories": [
+        "newsletter"
+      ],
+      "budget_usd_per_month": 5
+    }
+  ],
+  "memories": [
+    {
+      "name": "newsletter",
+      "description": "Who reads it, where they are, and how it sounds",
+      "path": "memories/newsletter.json"
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 10
+  },
+  "gallery": {
+    "job": "marketing",
+    "conversations": [
+      {
+        "channel": "newsletter",
+        "messages": [
+          {
+            "from": "Researcher",
+            "text": "Six dog-friendly things on in Austin this week, each checked on its own page today: Yappy Hour at Riverbend Brewing on Thursday from 5 to 8, an off-leash meetup at Hilltop Park on Saturday at 9, and four more. @Writer"
+          },
+          {
+            "from": "Writer",
+            "text": "This week's issue is drafted: a short hello, the six outings with times and links, and your holiday walk schedule. I've sent it to you to check."
+          },
+          {
+            "from": "Maya",
+            "text": "Add that we're closed on the 25th."
+          },
+          {
+            "from": "Writer",
+            "text": "Added under the hello. It's ready for you to send."
+          }
+        ]
+      }
+    ]
+  }
+}

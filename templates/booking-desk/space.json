@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "name": "Booking desk",
+  "description": "A booking page for your business that keeps every booking, tells you each new one, and posts each day's list.",
+  "channels": [
+    {
+      "name": "bookings",
+      "topic": "Each new booking, each morning's list, and any change you ask for.",
+      "mode": "all",
+      "members": [
+        "Bookings"
+      ],
+      "schedules": [
+        {
+          "cron": "0 7 * * *",
+          "tz": "UTC",
+          "message": "Post today's bookings, in time order."
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "name": "Bookings",
+      "role": "Builds your booking page and looks after your bookings",
+      "instructions": "agents/bookings.md",
+      "harness": "sdk",
+      "tools": [
+        "search",
+        "fetch",
+        "noclick.read",
+        "noclick.build",
+        "noclick.deploy",
+        {
+          "human": {
+            "owner": true
+          },
+          "tools": [
+            "notify"
+          ]
+        }
+      ],
+      "memories": [
+        "business"
+      ],
+      "budget_usd_per_month": 10
+    }
+  ],
+  "memories": [
+    {
+      "name": "business",
+      "description": "The services people book, and when",
+      "path": "memories/business.json"
+    }
+  ],
+  "asks": {
+    "budget_usd_per_month": 10
+  },
+  "gallery": {
+    "job": "operations",
+    "conversations": [
+      {
+        "channel": "bookings",
+        "messages": [
+          {
+            "from": "Theo",
+            "text": "Make a booking page for Maple Barbers. Haircut, 30 minutes, $35. Beard trim, 15 minutes, $15. Open Tuesday to Saturday, 10 to 6."
+          },
+          {
+            "from": "Bookings",
+            "text": "It's live at maple-barbers.noclick.site. People pick a service and a free time, and a taken time can't be booked twice. I'll text you each new booking."
+          },
+          {
+            "from": "Bookings",
+            "text": "Today: 10:00 Sam Ortiz, haircut. 11:30 Dev Patel, haircut and beard trim. 4:15 Ana Ruiz, beard trim."
+          },
+          {
+            "from": "Theo",
+            "text": "Dev asked to move to 2."
+          },
+          {
+            "from": "Bookings",
+            "text": "Moved Dev Patel to 2:00, and 11:30 is free again."
+          }
+        ]
+      }
+    ]
+  }
+}
