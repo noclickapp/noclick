@@ -21,6 +21,7 @@
       "tools": [
         "noclick.ai",
         "noclick.read",
+        "noclick.build",
         "instagram.publish_video_reel",
         "instagram.get_media_insights"
       ],

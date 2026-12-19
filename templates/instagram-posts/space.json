@@ -22,6 +22,7 @@
       "tools": [
         "noclick.ai",
         "noclick.read",
+        "noclick.build",
         "search",
         "fetch"
       ],
