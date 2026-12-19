@@ -13,10 +13,10 @@
 // - an app served at a domain (projects_domains_create): where the site is now.
 // A link the owner pays (account_payment_links_create) is its own card (moneyLinks.tsx).
 // Credential approvals answer pending_approval and draw their own card; the two never meet.
-import { ArrowUpRight, CreditCard, Globe, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Globe } from 'lucide-react';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { standing, useSlot } from '@/slots';
-import { AskCard, AskMark, AskRow, InlineCard, PILL_PRIMARY, PILL_QUIET, Receipt, Status } from '@/ui/chat/primitives';
+import { InlineCard, PILL_PRIMARY, PILL_QUIET, Receipt, Status } from '@/ui/chat/primitives';
 import { NodeMark } from '@/ui/primitives';
 import { MemberAvatar } from '@/screens/channels/avatars';
 import { hueFor, seatMembers } from '@/screens/channels/model';
@@ -31,8 +31,7 @@ import { continuedBy, GONE, heldOperationOf } from '@/sdk/useFollowedOperations'
 import { list, obj, str, type CoordinatorToolCall, type JsonObject } from '@/lib/toolCalls';
 import { cn } from '@/ui/utils';
 import { impactRows } from '@/screens/resources/platform';
-import { priceLabel, type ApprovalImpact, type ApprovalView } from '../approvals';
-import { heldAskOf } from '../atWork/model';
+import type { ApprovalImpact, ApprovalView } from '../approvals';
 import { ChatSourceContext } from '../source';
 import { BUILD_QUESTION, CHAT_PLACES, CONNECT_LINK } from '../slots';
 import { useSite } from '../site';
@@ -43,6 +42,7 @@ import type { BuildState } from './inline/setup';
 import { WorkCard } from './progress/WorkCard';
 import { workViewOf } from './progress/workView';
 import { OwnerQuestion } from './OwnerQuestionCard';
+import { HeldCallAsk } from './HeldCallAsk';
 import { connectAskOf, CoordinatorJobsContext, useCoordinatorJob } from './toolCardRegistry';
 import { useAgentCard } from './useTeamCards';
 import { useBuiltWorkflow } from './useBuiltWorkflow';
@@ -193,41 +193,29 @@ export function ApprovalAsk({
             </>
         );
     }
-    const Icon = impact ? Trash2 : price ? CreditCard : ShieldCheck;
     const whose = mayAnswer ? 'your' : 'the owner’s';
     const more = mayAnswer && (price?.terms || impact || terms.length > 0 || review.failure || (!live && !review.unreadable));
     return (
-        <AskCard testId="platform-approval">
-            <AskRow
-                lead={
-                    <AskMark>
-                        <Icon />
-                    </AskMark>
-                }
-                title={heldAskOf({ action, price, impact, operation: live?.operation, arguments: live?.arguments, subject: live?.subject }).title}
-                detail={price ? `${priceLabel(price)} · waiting for ${whose} OK` : `Waiting for ${whose} OK`}
-                action={actions}
-            >
-                {more ? (
-                    <div className="space-y-2">
-                        {price?.terms && <p className="text-[13px] leading-relaxed text-muted-foreground">{price.terms}</p>}
-                        {impact && <WhatGoes impact={impact} />}
-                        {terms.length > 0 && (
-                            <p className="text-[13px] leading-relaxed text-muted-foreground" data-testid="platform-approval-terms">
-                                Approving accepts {terms.join(' and ')}. You read and tick each on the approval page; NoClick never accepts terms for you.
-                            </p>
-                        )}
-                        {!live && !review.unreadable && <Status state="working">Checking it’s still waiting</Status>}
-                        {review.failure && (
-                            <p className="text-[13px] text-red-600 dark:text-red-400">
-                                {review.failure.message}
-                                {review.failure.next_step ? ` ${review.failure.next_step}` : ''}
-                            </p>
-                        )}
-                    </div>
-                ) : null}
-            </AskRow>
-        </AskCard>
+        <HeldCallAsk naming={{ action, price, impact, operation: live?.operation, arguments: live?.arguments, subject: live?.subject }} whose={whose} actions={actions}>
+            {more ? (
+                <div className="space-y-2">
+                    {price?.terms && <p className="text-[13px] leading-relaxed text-muted-foreground">{price.terms}</p>}
+                    {impact && <WhatGoes impact={impact} />}
+                    {terms.length > 0 && (
+                        <p className="text-[13px] leading-relaxed text-muted-foreground" data-testid="platform-approval-terms">
+                            Approving accepts {terms.join(' and ')}. You read and tick each on the approval page; NoClick never accepts terms for you.
+                        </p>
+                    )}
+                    {!live && !review.unreadable && <Status state="working">Checking it’s still waiting</Status>}
+                    {review.failure && (
+                        <p className="text-[13px] text-red-600 dark:text-red-400">
+                            {review.failure.message}
+                            {review.failure.next_step ? ` ${review.failure.next_step}` : ''}
+                        </p>
+                    )}
+                </div>
+            ) : null}
+        </HeldCallAsk>
     );
 }
 

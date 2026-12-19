@@ -15,7 +15,6 @@ import { ChannelComposer } from '@/screens/channels/ChannelComposer';
 import { channelCommands, mentionedMember, parseCommand, summarizeChannel } from '@/screens/channels/commands';
 import { MessageList, MessageRow, type MessageActions } from '@/screens/channels/MessageList';
 import { agentKey, modeLine, YOU } from '@/screens/channels/model';
-import { ScheduleChip } from '@/screens/channels/schedules';
 import { ChannelNameTaken, type ChannelsTransport } from '@/screens/channels/transport';
 import type { AgentChoice, Channel, ChannelMember, ChannelMessage } from '@/screens/channels/types';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
@@ -28,6 +27,7 @@ import { LogoMark, MARK_IN_A_SHAPE } from '@/ui/LogoMark';
 import { keptByNoClick, noclickNaming, useAgentFrames, useAgentStates, useNoClickId, useSpaceNoClicks } from '../agents/reads';
 import { isNoClickChannel, noclickChannelTopic, useSpaceNoClick } from '../intro';
 import { ASKED_TITLE } from '../questions';
+import { ChannelHeading } from './ChannelHeading';
 import { ChannelMembers } from './ChannelMembers';
 import { ArchivedFooter, ChannelSettingsDialog, ClosedFooter, type ChannelDialog } from './settings';
 import { sentFiles, type Drafts } from './drafts';
@@ -575,14 +575,7 @@ function ChannelPaneBody({
                                 </span>
                             </div>
                         ) : (
-                            <>
-                                <h1 className="flex min-w-0 shrink-0 items-center gap-1 text-[17px] font-semibold tracking-[-0.01em] text-foreground">
-                                    <Hash className="h-[18px] w-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />
-                                    <span className="truncate">{title}</span>
-                                </h1>
-                                {schedules.length > 0 && <ScheduleChip schedules={schedules} />}
-                                <span className="truncate text-xs text-muted-foreground">{topic}</span>
-                            </>
+                            <ChannelHeading title={title} topic={topic} schedules={schedules} />
                         )}
                     </div>
                     {!dm && (

@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, Plus, UserPlus, X } from 'lucide-react';
 import type { AccountMenuUser } from '@/ui/accountParts';
-import { Facepile, MemberAvatar, presenceFace } from '@/screens/channels/avatars';
+import { MemberAvatar, presenceFace } from '@/screens/channels/avatars';
 import { AgentChoiceRow } from '@/screens/channels/AgentChoiceRow';
 import { agentGroups, agentKey, YOU } from '@/screens/channels/model';
 import type { AgentChoice, Channel, ChannelMember } from '@/screens/channels/types';
@@ -12,6 +12,7 @@ import { MENU_SURFACE } from '@/ui/menus';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/popover';
 import { ShortcutTooltip } from '@/ui/ShortcutTooltip';
 import { cn } from '@/ui/utils';
+import { MembersCount, MEMBERS_PILL } from './ChannelHeading';
 import { usePickerAgents } from './pickerAgents';
 import { SearchField } from '@/ui/SearchField';
 import { backgroundWords } from '../agents/states';
@@ -83,10 +84,9 @@ export function ChannelMembers({
                 <PopoverTrigger
                     aria-label={`${total} members`}
                     data-testid="channel-members"
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 max-md:h-10 transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 aria-expanded:bg-foreground/[0.07]"
+                    className={MEMBERS_PILL}
                 >
-                    <Facepile members={faces.slice(0, 3)} user={user} size={20} />
-                    <span className="text-xs font-medium tabular-nums text-muted-foreground">{total}</span>
+                    <MembersCount faces={faces} total={total} user={user} />
                 </PopoverTrigger>
             </ShortcutTooltip>
             <PopoverContent
