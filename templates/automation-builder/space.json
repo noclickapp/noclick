@@ -9,6 +9,9 @@
       "mode": "all",
       "members": [
         "Builder"
+      ],
+      "starters": [
+        "Suggest three jobs to run for me."
       ]
     }
   ],

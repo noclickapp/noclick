@@ -8,7 +8,7 @@ A template is a repository. At its root, `space.json` names what it makes and wh
 
 | Key | What it is |
 | --- | --- |
-| `channels` | Its channels, the agents in each, and anything posted on a schedule |
+| `channels` | Its channels, the agents in each, anything posted on a schedule, and up to three `starters`: first tasks a person taps once it's added, written so its agents can do them before any account is connected |
 | `agents` | Its agents: each one's job, harness, tools, skills and memories, and its instructions in a Markdown file |
 | `skills`, `memories` | Folders of Agent Skills, and files of starting notes |
 | `automations`, `stores`, `app` | Workflows, empty databases and buckets, and an app's code with its `noclick.json` |

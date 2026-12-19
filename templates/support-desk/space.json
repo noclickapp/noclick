@@ -3,7 +3,8 @@
   "name": "Support desk",
   "description": "Sorts every new ticket, drafts the replies from your help docs, and holds refunds for a person.",
   "channels": [
-    {"name": "inbox", "topic": "Every new ticket, sorted, with a drafted reply.", "mode": "all", "members": ["Triage", "Answerer"]},
+    {"name": "inbox", "topic": "Every new ticket, sorted, with a drafted reply.", "mode": "all", "members": ["Triage", "Answerer"],
+     "starters": ["What do you need to start on tickets?"]},
     {"name": "escalations", "topic": "What needs a person: refunds, upset customers, anything unclear.", "mode": "mentions", "members": ["Answerer"]}
   ],
   "agents": [

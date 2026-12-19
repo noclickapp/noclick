@@ -9,6 +9,9 @@
       "mode": "all",
       "members": [
         "Bookings"
+      ],
+      "starters": [
+        "Build my booking page. Ask me what you need."
       ]
     }
   ],

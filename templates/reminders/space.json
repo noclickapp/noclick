@@ -9,6 +9,9 @@
       "mode": "all",
       "members": [
         "Reminders"
+      ],
+      "starters": [
+        "Remind me in 5 minutes, so I see how you work."
       ]
     }
   ],
