@@ -2,13 +2,18 @@
   "entries": [
     {
       "name": "about",
-      "description": "Who the business is and who it's for",
-      "content": "Not written yet. Ask in #posts what the business is, who its customers are, and how its posts should sound. Then replace this with what they say."
+      "description": "The business: its name, what it sells, where, and who comes",
+      "content": "Nothing yet: the owner can write it here. The shape, with made-up example values:\nName: Olive Street Café (example)\nWhat it sells: coffee, sandwiches and bakes made each morning (example)\nWhere: one shop on a busy street, open 7:00 to 16:00 (example)\nWho comes: neighbours on their way to work, students in the afternoon (example)"
     },
     {
       "name": "look",
-      "description": "The brand's colours and style",
-      "content": "Not written yet. Ask for the brand's colours (hex codes if they have them) and a post or two they like. Then replace this with what they say."
+      "description": "How its pictures look: colours, type, photos, words on pictures",
+      "content": "Nothing yet: the owner can write it here. Until then, pick a look that suits what they sell and say which colours you used. The shape, with made-up example values:\nColours: deep green #2F4A3A, cream #F4EDE1 (example)\nType: a serif headline, plain lines under it (example)\nPhotos: natural morning light on the marble counter, from above (example)\nWords on pictures: a green band at the bottom with the headline and prices (example)"
+    },
+    {
+      "name": "voice",
+      "description": "How its captions sound: tone, words it uses and never uses, hashtags and emoji",
+      "content": "Nothing yet: the owner can write it here. Until then: warm and plain, no hashtags, no emoji. The shape, with made-up example values:\nTone: friendly and short, like the person at the counter (example)\nAlways: say what's new first (example)\nNever: \"best in town\", exclamation marks (example)\nHashtags: #olivestreetcafe only (example)\nEmoji: none (example)"
     }
   ]
 }

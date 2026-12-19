@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "name": "business",
+      "description": "Where the business is: its city and time zone",
+      "content": "Not filled in yet. Replace this with the owner's city and its IANA time zone when they say. The shape, as an example only: Austin, TX. America/Chicago."
+    },
+    {
+      "name": "automations",
+      "description": "Each automation set up here: its name, when it runs, its source, its wake-up's id",
+      "content": "Not filled in yet. One line for each automation set up, changed or removed as it changes. The shape, as an example only: Weekday forecast | weekdays 7:00 America/Chicago | forecast.weather.example/austin | wake-up 1f2e..."
+    }
+  ]
+}

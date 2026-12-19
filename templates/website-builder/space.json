@@ -5,7 +5,7 @@
   "channels": [
     {
       "name": "website",
-      "topic": "Ask for a change here; each one goes live with its link.",
+      "topic": "Tell Web designer about your business, or ask for a change. Each change goes live with its link.",
       "mode": "all",
       "members": [
         "Web designer"
@@ -15,7 +15,7 @@
   "agents": [
     {
       "name": "Web designer",
-      "role": "Builds your site from what you tell it, and changes it when you ask",
+      "role": "Builds your website from a few lines about your business, and changes it whenever you ask",
       "instructions": "agents/web-designer.md",
       "harness": "sdk",
       "tools": [
@@ -34,7 +34,7 @@
   "memories": [
     {
       "name": "business",
-      "description": "What the site says about the business",
+      "description": "The business as the site tells it, and the live site",
       "path": "memories/business.json"
     }
   ],
@@ -53,15 +53,23 @@
           },
           {
             "from": "Web designer",
-            "text": "It's live at harbor-street-bikes.noclick.site: what you fix and for how much, your hours, a map and a call button, made for phones first. Want a photo of the shop at the top?"
+            "text": "It's live at harbor-street-bikes.noclick.site: your repairs and prices, your hours and a message form that comes to you, made for phones first. Want a photo of the shop at the top?"
           },
           {
             "from": "Lena",
-            "text": "Use the one I just sent. And we're closed December 24 to 26."
+            "text": "We're closed December 24 to 26."
           },
           {
             "from": "Web designer",
-            "text": "Done. Your photo leads the page, and a holiday notice sits above the hours until the 27th."
+            "text": "Done: a notice at the top says you're closed December 24 to 26, and it hides itself on the 27th."
+          },
+          {
+            "from": "Lena",
+            "text": "Our number is (503) 555-0142 and we're at 12 Example Street. A tune-up covers brakes, gears and a wash."
+          },
+          {
+            "from": "Web designer",
+            "text": "Done: a call button at the top, your street with a map link, and what a tune-up covers under its price."
           }
         ]
       }

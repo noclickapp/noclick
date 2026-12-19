@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Instagram posts",
-  "description": "Makes your Instagram posts, picture and caption, from a line about what to post, and posts each one once you approve it.",
+  "description": "Turns a line about what to post into a finished Instagram post, picture and caption, and posts it once you say yes.",
   "channels": [
     {
       "name": "posts",
-      "topic": "Each post's picture and caption, waiting for your yes.",
+      "topic": "Say what to post. Designer makes the picture, Poster writes the caption and posts it when you say yes.",
       "mode": "all",
       "members": [
         "Designer",
@@ -16,42 +16,41 @@
   "agents": [
     {
       "name": "Designer",
-      "role": "Makes each post's picture",
+      "role": "Makes each post's picture, with your prices and words on it",
       "instructions": "agents/designer.md",
       "harness": "sdk",
       "tools": [
         "noclick.ai",
         "noclick.read",
-        "noclick.build",
-        "search",
-        "fetch"
+        "noclick.build"
       ],
       "memories": [
         "brand"
       ],
-      "budget_usd_per_month": 10
+      "budget_usd_per_month": 4
     },
     {
       "name": "Poster",
-      "role": "Writes the caption and posts once you approve",
+      "role": "Writes the caption, posts on your yes and says how posts did",
       "instructions": "agents/poster.md",
       "harness": "sdk",
       "tools": [
         "instagram.publish_photo_post",
         "instagram.publish_carousel_post",
+        "instagram.get_media_details",
         "instagram.list_user_media",
         "instagram.get_media_insights"
       ],
       "memories": [
         "brand"
       ],
-      "budget_usd_per_month": 5
+      "budget_usd_per_month": 1
     }
   ],
   "memories": [
     {
       "name": "brand",
-      "description": "What the business sounds and looks like",
+      "description": "The business, how its pictures look and how its captions sound",
       "path": "memories/brand.json"
     }
   ],
@@ -64,7 +63,7 @@
         ]
       }
     ],
-    "budget_usd_per_month": 15
+    "budget_usd_per_month": 5
   },
   "gallery": {
     "job": "marketing",
@@ -74,15 +73,15 @@
         "messages": [
           {
             "from": "Inés",
-            "text": "A post for this week's specials: pumpkin oat latte $5.50, turkey brie panini $11, apple crumble $6."
+            "text": "A post for this week's specials at Olive Street: pumpkin oat latte $5.50, turkey brie panini $11, apple crumble $6."
           },
           {
             "from": "Designer",
-            "text": "Made it: a 1080 × 1350 picture of the three specials and their prices, in your green and cream. @Poster"
+            "text": "Pumpkin oat latte, turkey brie panini and apple crumble in deep olive green, oat cream and cinnamon. @Poster"
           },
           {
             "from": "Poster",
-            "text": "Caption: \"This week at Olive Street: pumpkin oat latte, turkey brie panini and apple crumble. See you soon.\" Post it?"
+            "text": "\"This week's specials are pumpkin oat latte $5.50, turkey brie panini $11, and apple crumble $6. Come by and see us.\" Post it?"
           },
           {
             "from": "Inés",
@@ -90,7 +89,7 @@
           },
           {
             "from": "Poster",
-            "text": "Posted on Instagram."
+            "text": "Posted: instagram.com/p/DOlive5treet"
           }
         ]
       }

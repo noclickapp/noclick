@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Newsletter team",
-  "description": "Each week a researcher finds what's on for your customers and a writer turns it into your newsletter, sent to you to check.",
+  "description": "Every Monday a researcher finds what's on that week for your readers, checking each pick on its own page, and a writer turns the picks into your newsletter, ready to paste into your email and send.",
   "channels": [
     {
       "name": "newsletter",
-      "topic": "Each week's finds, and the newsletter drafted from them.",
+      "topic": "Every Monday: Researcher's picks for the week, then Writer's newsletter, ready for you to check and send.",
       "mode": "all",
       "members": [
         "Researcher",
@@ -15,7 +15,7 @@
         {
           "cron": "0 14 * * 1",
           "tz": "UTC",
-          "message": "@Researcher find what's on this week for the newsletter."
+          "message": "@Researcher find this week's picks for the newsletter."
         }
       ]
     }
@@ -23,7 +23,7 @@
   "agents": [
     {
       "name": "Researcher",
-      "role": "Finds what's on each week for your readers",
+      "role": "Finds what's on this week for your readers, each pick checked at its source",
       "instructions": "agents/researcher.md",
       "harness": "sdk",
       "tools": [
@@ -33,38 +33,40 @@
       "memories": [
         "newsletter"
       ],
-      "budget_usd_per_month": 5
+      "budget_usd_per_month": 2
     },
     {
       "name": "Writer",
-      "role": "Writes the newsletter and sends it to you to check",
+      "role": "Turns the week's picks into your newsletter, ready for you to send",
       "instructions": "agents/writer.md",
       "harness": "sdk",
       "tools": [
-        {
-          "human": {
-            "owner": true
-          },
-          "tools": [
-            "notify"
-          ]
-        }
+        "fetch"
+      ],
+      "skills": [
+        "newsletter-style"
       ],
       "memories": [
         "newsletter"
       ],
-      "budget_usd_per_month": 5
+      "budget_usd_per_month": 1
+    }
+  ],
+  "skills": [
+    {
+      "name": "newsletter-style",
+      "path": "skills/newsletter-style"
     }
   ],
   "memories": [
     {
       "name": "newsletter",
-      "description": "Who reads it, where they are, and how it sounds",
+      "description": "The business, its readers, the newsletter's voice, and the picks already used",
       "path": "memories/newsletter.json"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 10
+    "budget_usd_per_month": 3
   },
   "gallery": {
     "job": "marketing",
@@ -73,12 +75,16 @@
         "channel": "newsletter",
         "messages": [
           {
+            "from": "Maya",
+            "text": "We're Paws & Go, dog walkers in Austin. Find this week's dog-friendly events for our clients' newsletter."
+          },
+          {
             "from": "Researcher",
-            "text": "Six dog-friendly things on in Austin this week, each checked on its own page today: Yappy Hour at Riverbend Brewing on Thursday from 5 to 8, an off-leash meetup at Hilltop Park on Saturday at 9, and four more. @Writer"
+            "text": "3 picks for Mon 21 to Sun 27 Dec, each checked today:\n- Santa photos, Barkside Dog Park: Sun 27, 10 to 11am, $20 a dog\n- Yappy Hour, Riverbend Brewing: Thu 24, 5 to 8pm, free\n- Mutt Parade, South Lamar: Sat 26, 9am, free\nNew picks every Monday at 8am Austin time.\n@Writer"
           },
           {
             "from": "Writer",
-            "text": "This week's issue is drafted: a short hello, the six outings with times and links, and your holiday walk schedule. I've sent it to you to check."
+            "text": "This week's issue, ready to send:\n\nSubject: Three outings for you and your dog\nPreview: Santa photos, Yappy Hour and the Mutt Parade\n\nHi friends,\nHoliday week is here, and so are three dog-friendly outings around Austin.\n\nYappy Hour\nThursday 24 December, 5 to 8pm. Free."
           },
           {
             "from": "Maya",
@@ -86,7 +92,7 @@
           },
           {
             "from": "Writer",
-            "text": "Added under the hello. It's ready for you to send."
+            "text": "Added the 25th under the hello. The full issue:\n\nSubject: Three outings for you and your dog\n\nHi friends,\nHoliday week is here, and so are three dog-friendly outings around Austin.\n\nPaws & Go is closed on Friday the 25th."
           }
         ]
       }

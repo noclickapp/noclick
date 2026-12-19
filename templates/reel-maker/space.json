@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Reel maker",
-  "description": "Makes short videos for Instagram Reels from a line about what to show, and posts each one once you approve it.",
+  "description": "Turns a line about what to show into an 8-second vertical video for Instagram Reels, with its caption, and posts it once you say yes.",
   "channels": [
     {
       "name": "reels",
-      "topic": "Each reel, waiting for your yes.",
+      "topic": "Say what a reel should show, or attach a photo to bring to life. Director makes it and posts it when you say yes.",
       "mode": "all",
       "members": [
         "Director"
@@ -15,7 +15,7 @@
   "agents": [
     {
       "name": "Director",
-      "role": "Makes each reel and posts it once you approve",
+      "role": "Makes 8-second vertical reels with their captions, and posts them on your yes",
       "instructions": "agents/director.md",
       "harness": "sdk",
       "tools": [
@@ -23,18 +23,20 @@
         "noclick.read",
         "noclick.build",
         "instagram.publish_video_reel",
+        "instagram.get_media_details",
+        "instagram.list_user_media",
         "instagram.get_media_insights"
       ],
       "memories": [
         "brand"
       ],
-      "budget_usd_per_month": 20
+      "budget_usd_per_month": 10
     }
   ],
   "memories": [
     {
       "name": "brand",
-      "description": "What the business sounds and looks like",
+      "description": "The business, how its reels look and how its captions sound",
       "path": "memories/brand.json"
     }
   ],
@@ -47,7 +49,7 @@
         ]
       }
     ],
-    "budget_usd_per_month": 20
+    "budget_usd_per_month": 10
   },
   "gallery": {
     "job": "marketing",
@@ -61,15 +63,15 @@
           },
           {
             "from": "Director",
-            "text": "Made an 8-second vertical reel: the pour, the ice cracking, then the glass on the counter by the window. Caption: \"New cold brew, steeped for 18 hours.\" Post it?"
+            "text": "Cold brew pours slowly over ice in soft morning light. Caption: \"Cold brew, poured over ice in the morning.\" Post it to Reels?"
           },
           {
             "from": "Rafa",
-            "text": "Make it a little brighter, then post."
+            "text": "Post it."
           },
           {
             "from": "Director",
-            "text": "Made it brighter and posted it to Reels."
+            "text": "Posted to Reels: instagram.com/reel/DFerr0Brew"
           }
         ]
       }

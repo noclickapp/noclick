@@ -1,44 +1,46 @@
 {
   "version": 1,
   "name": "Automation builder",
-  "description": "Builds automations from a sentence, wiring the apps you already use, and fixes any run that fails.",
+  "description": "Tell it a job to run on a schedule, like a weekday forecast or a Monday digest of what's new on a blog or the city's site, and it sets it up, runs it once so you see the result, and posts every run in #automations.",
   "channels": [
     {
       "name": "automations",
-      "topic": "Ask for an automation here; any run that failed, and its fix.",
+      "topic": "Ask for a job to run on a schedule. Each run's result is posted here.",
       "mode": "all",
       "members": [
         "Builder"
-      ],
-      "schedules": [
-        {
-          "cron": "0 13 * * *",
-          "tz": "UTC",
-          "message": "Check yesterday's automation runs and fix anything that failed."
-        }
       ]
     }
   ],
   "agents": [
     {
       "name": "Builder",
-      "role": "Builds and fixes your automations",
+      "role": "Sets up jobs that run on a schedule and post here, like a weekday forecast or a Monday digest of a blog",
       "instructions": "agents/builder.md",
       "harness": "sdk",
       "tools": [
-        "noclick.workflows",
-        "noclick.credentials",
-        "noclick.read",
-        "noclick.build",
-        "noclick.deploy",
         "search",
-        "fetch"
+        "fetch",
+        "noclick.agents",
+        "noclick.channels",
+        "noclick.read",
+        "noclick.build"
       ],
-      "budget_usd_per_month": 10
+      "memories": [
+        "automations"
+      ],
+      "budget_usd_per_month": 3
+    }
+  ],
+  "memories": [
+    {
+      "name": "automations",
+      "description": "Where the business is, and each automation set up here",
+      "path": "memories/automations.json"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 10
+    "budget_usd_per_month": 3
   },
   "gallery": {
     "job": "operations",
@@ -48,23 +50,27 @@
         "messages": [
           {
             "from": "Dee",
-            "text": "When someone fills in the contact form on our site, add them to the Leads sheet and post their message in Slack #sales."
+            "text": "Every weekday at 7, post Austin's forecast here so we know if it's a day for outdoor walks."
           },
           {
             "from": "Builder",
-            "text": "Built it: each new Typeform answer adds a row to the Leads sheet and posts the name and message in #sales. Connect Typeform, Google Sheets and Slack to turn it on."
+            "text": "Set: weekdays at 7:00 AM Austin time. Today: high 65°F, low 43°F tonight, 0% chance of rain. Sunny and good for outdoor walks. https://forecast.weather.gov"
           },
           {
             "from": "Dee",
-            "text": "Connected all three."
+            "text": "And every Monday morning, a quick list of what the city's parks department posted that week, mostly closures and events."
           },
           {
             "from": "Builder",
-            "text": "It's on. I sent one test answer through, and the row and the Slack post both arrived."
+            "text": "Set: Mondays at 9:00 AM Austin time. This week's:\n• Closed: the tennis courts at Shady Oak Park, for repairs.\n• No news posts since Dec 7.\n• Next events: a guided hike on Jan 1, a critter walk at Mesa Hill Park on Jan 9."
+          },
+          {
+            "from": "Dee",
+            "text": "Make the forecast 6:30 instead of 7."
           },
           {
             "from": "Builder",
-            "text": "Yesterday's 14 runs all worked."
+            "text": "Updated: the weekday forecast now posts at 6:30 AM Austin time."
           }
         ]
       }

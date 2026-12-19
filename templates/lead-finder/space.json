@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Lead finder",
-  "description": "Finds businesses that could buy from you, with the contacts on their own sites, and drafts a first email to each.",
+  "description": "Finds real businesses that fit who you sell to, with the contacts on their own sites, keeps every lead so none comes twice, and drafts a first email to each for you to send.",
   "channels": [
     {
       "name": "leads",
-      "topic": "Each list of leads, and the first emails drafted for them.",
+      "topic": "Ask for leads here: each list, and a first email drafted for every lead, for you to send.",
       "mode": "all",
       "members": [
         "Researcher",
@@ -16,49 +16,38 @@
   "agents": [
     {
       "name": "Researcher",
-      "role": "Finds businesses that match your customers, with their public contacts",
+      "role": "Finds businesses that fit who you sell to, with the contacts on their own sites",
       "instructions": "agents/researcher.md",
       "harness": "sdk",
       "tools": [
         "search",
         "fetch",
-        "noclick.databases"
+        "code"
       ],
-      "memories": [
-        "pitch"
-      ],
-      "budget_usd_per_month": 10
+      "budget_usd_per_month": 4,
+      "skills": [
+        "site-check"
+      ]
     },
     {
       "name": "Writer",
-      "role": "Drafts a short first email to each lead",
+      "role": "Drafts a short first email to each new lead, for you to send",
       "instructions": "agents/writer.md",
       "harness": "sdk",
       "tools": [
         "fetch"
       ],
-      "memories": [
-        "pitch"
-      ],
-      "budget_usd_per_month": 5
+      "budget_usd_per_month": 1
     }
   ],
-  "memories": [
+  "skills": [
     {
-      "name": "pitch",
-      "description": "What you sell, who buys it, and how you sound",
-      "path": "memories/pitch.json"
-    }
-  ],
-  "stores": [
-    {
-      "kind": "database",
-      "name": "leads",
-      "engine": "sqlite"
+      "name": "site-check",
+      "path": "skills/site-check"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 15
+    "budget_usd_per_month": 5
   },
   "gallery": {
     "job": "sales",
@@ -68,23 +57,19 @@
         "messages": [
           {
             "from": "Jo",
-            "text": "Find 15 dog groomers in Denver with an email on their site."
+            "text": "Find 5 dentists in Austin who don't book online. I'm Jo at Slotfern: we sell online booking, $39 a month, first month free."
+          },
+          {
+            "from": "Writer",
+            "text": "Saved: Slotfern, $39 a month, first month free, signed Jo. I'll draft an email to each lead Researcher finds."
           },
           {
             "from": "Researcher",
-            "text": "Found 15 and saved them to the leads table: name, address, website, email and phone. Nine still take bookings by phone only. @Writer"
+            "text": "1. Larkhollow Dental, South Austin, hello@larkhollowdental.com, larkhollowdental.com, call to book · Dr. Okafor\n2. Pecan Loft Dental, Hyde Park, phone only: 512-555-0142, pecanloftdental.com, call to schedule\n3. Westbrier Dentistry, West Gate, info@westbrierdentistry.com, westbrierdentistry.com, call the office · Dr. Lam\n4. Cedarwick Dental, North Austin, phone only: 512-555-0187, cedarwickdental.com, call for an appointment\n5. Mossgate Smiles, Downtown, phone only: 512-555-0163, mossgatesmiles.com, call to schedule · Dr. Reyes\n\n5 new, 2 with email, 7 left out for online booking.\n@Writer first emails for these 2, please."
           },
           {
             "from": "Writer",
-            "text": "Drafted 15 first emails, each under 80 words and naming something from the groomer's own site. The first, to Fluff & Fold: \"I saw you take bookings by phone. Our scheduler lets clients book online while you groom. Want a two-minute look?\""
-          },
-          {
-            "from": "Jo",
-            "text": "Good. Don't send anything yet."
-          },
-          {
-            "from": "Writer",
-            "text": "Nothing's sent. They're all here when you want them."
+            "text": "**1. Larkhollow Dental, hello@larkhollowdental.com**\n\nSubject: booking at Larkhollow\n\nHi Dr. Okafor,\n\nYour site asks patients to call to book. With Slotfern, they could pick a time online, even after hours. It's $39 a month, first month free. Want to try it?\n\nJo\n\n**3. Westbrier Dentistry, info@westbrierdentistry.com**\n\nSubject: booking at Westbrier\n\nHi Dr. Lam,\n\nYour site asks patients to call the office to book. With Slotfern, they could choose a time without calling. It's $39 a month, first month free. Interested?\n\nJo\n\nSkipped 3 phone-only leads. Nothing is sent. Copy each into your email to send it."
           }
         ]
       }

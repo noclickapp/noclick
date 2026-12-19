@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Price watch",
-  "description": "Checks your competitors' prices every week and tells you how yours compare.",
+  "description": "Reads the prices your competitors publish, sets them beside yours every Monday, and tells you what moved.",
   "channels": [
     {
       "name": "prices",
-      "topic": "Each week's comparison, and any price that moved.",
+      "topic": "Your weekly price check: what competitors charge next to yours, and what moved.",
       "mode": "all",
       "members": [
         "Price watcher"
@@ -14,7 +14,7 @@
         {
           "cron": "0 14 * * 1",
           "tz": "UTC",
-          "message": "Check this week's competitor prices and compare them with ours."
+          "message": "Check competitors' prices, and say what changed since last week."
         }
       ]
     }
@@ -22,36 +22,18 @@
   "agents": [
     {
       "name": "Price watcher",
-      "role": "Checks your competitors' prices each week and compares them with yours",
+      "role": "Reads your competitors' prices every Monday and sets them beside yours",
       "instructions": "agents/price-watcher.md",
       "harness": "sdk",
       "tools": [
         "search",
-        "fetch",
-        {
-          "human": {
-            "owner": true
-          },
-          "tools": [
-            "notify"
-          ]
-        }
+        "fetch"
       ],
-      "memories": [
-        "prices"
-      ],
-      "budget_usd_per_month": 5
-    }
-  ],
-  "memories": [
-    {
-      "name": "prices",
-      "description": "Your prices, the competitors to watch, and what each charged",
-      "path": "memories/prices.json"
+      "budget_usd_per_month": 2
     }
   ],
   "asks": {
-    "budget_usd_per_month": 5
+    "budget_usd_per_month": 2
   },
   "gallery": {
     "job": "sales",
@@ -60,16 +42,20 @@
         "channel": "prices",
         "messages": [
           {
+            "from": "Marisol",
+            "text": "Watch Hollowpine Coffee and Quillfeather Roasters. Our 12 oz house blend is $16, single origins $19."
+          },
+          {
             "from": "Price watcher",
-            "text": "This week near you: Willow Salon's women's haircut is $65 (down $5), Bloom Hair's $75, Juniper Cuts' $70. Yours is $68, so Willow is now the cheapest. Color: yours $110, theirs $95 to $125."
+            "text": "Hollowpine is $1 under you on the house blend; Quillfeather is above on both.\n\n| 12 oz | Yours | Hollowpine | Quillfeather |\n|---|---|---|---|\n| House blend | $16 | $15 | $17 |\n| Single origin | $19 | $18 | $20 |\n\nI check again every Monday and say what moved."
           },
           {
             "from": "Marisol",
-            "text": "Add Riverside Studio to the list."
+            "text": "We're in Denver. Add Tinmouse Coffee too."
           },
           {
             "from": "Price watcher",
-            "text": "Added. Their women's haircut is $72 and color starts at $120. They're in next Monday's check."
+            "text": "Added. Tinmouse's house blend is $15.50 and single origins $18, so two roasters are now under your blend. The Monday check runs at 14:00 UTC, which is 7am in Denver."
           }
         ]
       }

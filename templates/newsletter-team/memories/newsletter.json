@@ -1,9 +1,29 @@
 {
   "entries": [
     {
+      "name": "business",
+      "description": "The business: its name, what it does, its city and time zone, its website",
+      "content": "Not filled in yet. Replace this with what the owner says, in one or two lines. An example of the shape, not this business: Paws & Go, dog walking and day care in East Austin. Time zone America/Chicago. pawsandgo.example."
+    },
+    {
       "name": "readers",
-      "description": "Who reads the newsletter, where they are, and what they care about",
-      "content": "Not written yet. Ask in #newsletter who the newsletter is for, where they are, what they'd go to, and how it should sound. Then replace this with what they say."
+      "description": "Who reads the newsletter, where they are, and what they'd go to",
+      "content": "Not filled in yet. Replace this with what the owner says. An example of the shape, not these readers: about 300 clients, dog owners in East Austin; outdoor events, dog-friendly patios and parks, pet health news; nothing far out of town."
+    },
+    {
+      "name": "voice",
+      "description": "How the newsletter sounds and how it signs off",
+      "content": "Not filled in yet. Until the owner says otherwise: warm and plain, like a note from a neighbour, signed with the business's name. Replace this when the owner says how it should sound."
+    },
+    {
+      "name": "every-issue",
+      "description": "What goes in every issue: hours, a standing offer, a holiday schedule",
+      "content": "Nothing yet. When the owner says something belongs in every issue, write it here."
+    },
+    {
+      "name": "past-picks",
+      "description": "Each week's picks, newest first, so none repeats",
+      "content": "Nothing yet. After each week's picks, add a line: the week's dates, then each pick's name and place. Keep the last six weeks."
     }
   ]
 }

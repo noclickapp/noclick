@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Email desk",
-  "description": "An email address of its own that answers your customers from what you've told it, and tells you when someone wants to order.",
+  "description": "An email address of its own that answers your customers in your voice from what you've told it, and asks you before it promises an order, a price or a refund.",
   "channels": [
     {
       "name": "email",
-      "topic": "A line on each email it answered, and any it's holding for you.",
+      "topic": "A line on each email it answered, and the ones waiting on you. Tell it here what customers should hear.",
       "mode": "all",
       "members": [
         "Email desk"
@@ -15,11 +15,13 @@
   "agents": [
     {
       "name": "Email desk",
-      "role": "Answers every email to its own address",
+      "role": "Answers your customers' email from its own address, and asks you before it promises anything",
       "instructions": "agents/email-desk.md",
       "harness": "sdk",
       "tools": [
         "noclick.inbox",
+        "noclick.channels",
+        "noclick.agents",
         "search",
         "fetch",
         {
@@ -35,18 +37,18 @@
       "memories": [
         "business"
       ],
-      "budget_usd_per_month": 10
+      "budget_usd_per_month": 5
     }
   ],
   "memories": [
     {
       "name": "business",
-      "description": "What customers ask about: hours, prices, ordering",
+      "description": "What customers ask about: the business, its hours and prices, how ordering works, and how the owner writes",
       "path": "memories/business.json"
     }
   ],
   "asks": {
-    "budget_usd_per_month": 10
+    "budget_usd_per_month": 5
   },
   "gallery": {
     "job": "support",
@@ -56,7 +58,7 @@
         "messages": [
           {
             "from": "Email desk",
-            "text": "Your address is ready: saltbox-bakery@noclick.email. Put it on your site, or forward your shop's email to it."
+            "text": "Saltbox Bakery's address is ready: saltbox-bakery@noclick.email. Put it on your site, or forward your shop's email to it."
           },
           {
             "from": "Email desk",
@@ -64,7 +66,7 @@
           },
           {
             "from": "Email desk",
-            "text": "Aisha Bello wants a chocolate cake for 12 on Saturday and asks the price. Custom cakes start at $45 with 3 days' notice, so Saturday works. I haven't confirmed anything. What should I tell her?"
+            "text": "Aisha Bello wants a chocolate cake for 12 next Saturday, picked up in the morning. Cakes start at $45 with 3 days' notice, so the date works. What price, and ready at what time? I've told her I'm checking."
           },
           {
             "from": "Mia",
@@ -72,7 +74,11 @@
           },
           {
             "from": "Email desk",
-            "text": "Told her $60, ready Saturday at 10, and asked her to reply to confirm."
+            "text": "Got it. I'll write to Aisha in a minute."
+          },
+          {
+            "from": "Email desk",
+            "text": "Told Aisha Bello $60, ready Saturday at 10, as you said."
           }
         ]
       }

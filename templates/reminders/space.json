@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Reminders",
-  "description": "Tell it what to remind you of and when, once or every week, and it texts you on time.",
+  "description": "Tell it what to remind you of and when, once or every week. It sends each one on time: by text if you text NoClick on WhatsApp or iMessage, else by email.",
   "channels": [
     {
       "name": "reminders",
-      "topic": "Ask for a reminder here or by text; what's set.",
+      "topic": "Say what to remind you of and when. Each reminder shows here and reaches you on time.",
       "mode": "all",
       "members": [
         "Reminders"
@@ -15,10 +15,14 @@
   "agents": [
     {
       "name": "Reminders",
-      "role": "Texts you each reminder you set, on time",
+      "role": "Sends you each reminder you set, on time, once or on a repeat",
       "instructions": "agents/reminders.md",
       "harness": "sdk",
       "tools": [
+        "noclick.agents",
+        "noclick.channels",
+        "noclick.read",
+        "noclick.build",
         {
           "human": {
             "owner": true
@@ -28,11 +32,11 @@
           ]
         }
       ],
-      "budget_usd_per_month": 5
+      "budget_usd_per_month": 2
     }
   ],
   "asks": {
-    "budget_usd_per_month": 5
+    "budget_usd_per_month": 2
   },
   "gallery": {
     "job": "personal",
@@ -46,7 +50,7 @@
           },
           {
             "from": "Reminders",
-            "text": "Set: every Monday at 8 AM, order flour. The 1st of each month at 9 AM, pay rent. I'll text you each one."
+            "text": "Set: every Monday at 8:00 AM: order flour.\nSet: the 1st of every month at 9:00 AM: pay rent."
           },
           {
             "from": "Kofi",
@@ -54,7 +58,7 @@
           },
           {
             "from": "Reminders",
-            "text": "Set for this Friday at 4 PM, once. That's three reminders in all."
+            "text": "Set: this Friday at 4:00 PM: call the plumber about the sink."
           }
         ]
       }

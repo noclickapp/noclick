@@ -2,8 +2,18 @@
   "entries": [
     {
       "name": "about",
-      "description": "Hours, prices, what's sold, and how ordering works",
-      "content": "Not written yet. Ask the owner for the business's hours, what it sells and for how much, and how ordering and pickup work. Then replace this with what they say."
+      "description": "The business: what it is, hours, what it sells and prices, how ordering and pickup work",
+      "content": "An empty form. Fill it from what the owner tells you or their website says, in your own memory, leaving out any line you don't know.\nBusiness: (its name, and what it is in a few words)\nOwner: (first name, to sign as)\nHours: (days and times open, and days closed)\nSells: (each thing, with its price and any notice it needs)\nOrdering: (how a customer orders, and how far ahead)\nPickup or delivery: (where to pick up, or where it delivers and for how much)\nWebsite: (its address)"
+    },
+    {
+      "name": "voice",
+      "description": "How the owner writes to customers: greeting, tone, sign-off",
+      "content": "An empty form. Fill it from how the owner words their answers, in your own memory.\nGreeting: (how they open, like Hi Jamie,)\nTone: (in a few words)\nSign-off: (how they close, like their first name and the business)"
+    },
+    {
+      "name": "answers",
+      "description": "What the owner decided before, so you answer the same question yourself next time",
+      "content": "None yet. Keep one line each in your own memory, newest first: the question, then what the owner said."
     }
   ]
 }

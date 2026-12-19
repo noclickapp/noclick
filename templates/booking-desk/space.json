@@ -1,28 +1,21 @@
 {
   "version": 1,
   "name": "Booking desk",
-  "description": "A booking page for your business that keeps every booking, tells you each new one, and posts each day's list.",
+  "description": "A booking page for your business where a taken time can't be booked twice. Each booking comes straight to you, and the day's list each morning.",
   "channels": [
     {
       "name": "bookings",
-      "topic": "Each new booking, each morning's list, and any change you ask for.",
+      "topic": "Ask Bookings for your booking page, what's coming up, or to move or cancel a booking.",
       "mode": "all",
       "members": [
         "Bookings"
-      ],
-      "schedules": [
-        {
-          "cron": "0 7 * * *",
-          "tz": "UTC",
-          "message": "Post today's bookings, in time order."
-        }
       ]
     }
   ],
   "agents": [
     {
       "name": "Bookings",
-      "role": "Builds your booking page and looks after your bookings",
+      "role": "Builds your booking page and keeps track of your bookings",
       "instructions": "agents/bookings.md",
       "harness": "sdk",
       "tools": [
@@ -30,15 +23,10 @@
         "fetch",
         "noclick.read",
         "noclick.build",
-        "noclick.deploy",
-        {
-          "human": {
-            "owner": true
-          },
-          "tools": [
-            "notify"
-          ]
-        }
+        "noclick.deploy"
+      ],
+      "skills": [
+        "booking-page"
       ],
       "memories": [
         "business"
@@ -46,10 +34,16 @@
       "budget_usd_per_month": 10
     }
   ],
+  "skills": [
+    {
+      "name": "booking-page",
+      "path": "skills/booking-page"
+    }
+  ],
   "memories": [
     {
       "name": "business",
-      "description": "The services people book, and when",
+      "description": "The business, what people book and when",
       "path": "memories/business.json"
     }
   ],
@@ -64,23 +58,27 @@
         "messages": [
           {
             "from": "Theo",
-            "text": "Make a booking page for Maple Barbers. Haircut, 30 minutes, $35. Beard trim, 15 minutes, $15. Open Tuesday to Saturday, 10 to 6."
+            "text": "I run Maple Barbers in Toronto. Haircut 30 minutes $35, beard trim 15 minutes $15, Tuesday to Saturday 10 to 6. I need a booking page."
           },
           {
             "from": "Bookings",
-            "text": "It's live at maple-barbers.noclick.site. People pick a service and a free time, and a taken time can't be booked twice. I'll text you each new booking."
-          },
-          {
-            "from": "Bookings",
-            "text": "Today: 10:00 Sam Ortiz, haircut. 11:30 Dev Patel, haircut and beard trim. 4:15 Ana Ruiz, beard trim."
+            "text": "It's live at maple-barbers.noclick.site. Clients pick a service, a day and a free time, and a taken time can't be booked twice. Each booking comes straight to you, and the day's list at 7 AM Toronto time."
           },
           {
             "from": "Theo",
-            "text": "Dev asked to move to 2."
+            "text": "What's on Saturday?"
           },
           {
             "from": "Bookings",
-            "text": "Moved Dev Patel to 2:00, and 11:30 is free again."
+            "text": "Saturday: 10 AM Sam Ortiz, haircut. 11:30 AM Dev Patel, beard trim. 2 PM Ana Ruiz, haircut."
+          },
+          {
+            "from": "Theo",
+            "text": "Dev asked to move to 2:30."
+          },
+          {
+            "from": "Bookings",
+            "text": "Moved Dev Patel to 2:30 PM Saturday, and 11:30 AM is free again. You'll need to let Dev know."
           }
         ]
       }

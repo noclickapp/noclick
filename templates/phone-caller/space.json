@@ -1,11 +1,11 @@
 {
   "version": 1,
   "name": "Phone caller",
-  "description": "Calls places for you, a restaurant, a shop or an office, asks what you need, and tells you what was said.",
+  "description": "Calls a restaurant, a shop or an office for you from a number of its own, asks what you need, agrees only to what you said, and tells you what was said.",
   "channels": [
     {
       "name": "calls",
-      "topic": "Ask for a call here or by text; what each call found out.",
+      "topic": "What each call found out and agreed. Ask for a call here; it goes out from Caller's own chat.",
       "mode": "all",
       "members": [
         "Caller"
@@ -15,11 +15,12 @@
   "agents": [
     {
       "name": "Caller",
-      "role": "Makes calls for you and tells you how they went",
+      "role": "Calls places for you from its own number, and tells you what was said",
       "instructions": "agents/caller.md",
       "harness": "sdk",
       "tools": [
         "noclick.phone",
+        "noclick.channels",
         "search",
         "fetch",
         {
@@ -46,19 +47,19 @@
         "messages": [
           {
             "from": "Sam",
-            "text": "Call Luigi's and book a table for 4 on Friday at 7. Outside if they can."
+            "text": "Call Luigi's on Main St in Austin and book a table for 4 on Friday at 7. Outside if they can."
           },
           {
             "from": "Caller",
-            "text": "I need a number of my own to call from first. I've asked you to approve buying one."
-          },
-          {
-            "from": "Sam",
-            "text": "Approved."
+            "text": "Luigi's Trattoria, 210 Main St, (512) 555-0142. I'll ask for 4 on Friday at 7 PM on the patio, else inside, under Sam. Open me under Agents and say go: calls go out from there."
           },
           {
             "from": "Caller",
-            "text": "Called Luigi's. Booked: 4 people, Friday at 7 PM, on the patio, under Sam. They hold the table for 15 minutes."
+            "text": "I need a number of my own to call from first: a US number, $1 a month. I've asked you to approve it."
+          },
+          {
+            "from": "Caller",
+            "text": "Called Luigi's: booked 4 for Friday at 7 PM on the patio, under Sam. They hold the table 15 minutes."
           }
         ]
       }

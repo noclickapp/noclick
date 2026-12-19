@@ -1,9 +1,9 @@
 {
   "entries": [
     {
-      "name": "about",
-      "description": "Hours, prices, what's sold, and how ordering and pickup work",
-      "content": "Not written yet. Ask the owner for the business's hours, what it sells and for how much, and how ordering and pickup work. Then replace this with what they say."
+      "name": "facts",
+      "description": "The business, its hours, prices, and how ordering and pickup work: what customers ask",
+      "content": "Not filled in yet. The owner replaces each example below with the real thing, or tells Front desk in #whatsapp.\nBusiness: e.g. Saltbox Bakery, 12 Example Street. Bread, cakes and cookies.\nHours: e.g. Tuesday to Saturday 7 AM to 3 PM, Sunday 8 AM to 1 PM, closed Mondays.\nPrices: e.g. sourdough loaf $8, whole cakes from $35, cookies $3 each.\nOrdering: e.g. by WhatsApp, whole cakes 2 days ahead. Pickup at the counter, no delivery. Card or cash.\nAsk the owner about: e.g. custom orders, anything not listed here, refunds and discounts."
     }
   ]
 }

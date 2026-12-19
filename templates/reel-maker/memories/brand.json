@@ -2,13 +2,18 @@
   "entries": [
     {
       "name": "about",
-      "description": "Who the business is and who it's for",
-      "content": "Not written yet. Ask in #reels what the business is, who its customers are, and how its posts should feel. Then replace this with what they say."
+      "description": "The business: its name, what it sells, where, and who comes",
+      "content": "Nothing yet: the owner can write it here. The shape, with made-up example values:\nName: Ferro Coffee (example)\nWhat it sells: espresso, cold brew and pastries (example)\nWhere: a corner shop with big windows, open 7:00 to 15:00 (example)\nWho comes: commuters in the morning, laptops in the afternoon (example)"
     },
     {
       "name": "look",
-      "description": "The brand's colours and style",
-      "content": "Not written yet. Ask for the brand's colours and a reel or two they like. Then replace this with what they say."
+      "description": "How its reels look: light, places, pace, what's in shot",
+      "content": "Nothing yet: the owner can write it here. Until then: natural light, slow and close, the product as the hero. The shape, with made-up example values:\nLight: soft morning sun through the front window (example)\nPlaces: the wooden counter, the window seat (example)\nPace: slow, one movement per reel (example)\nAlways: close-ups of the drink, steam or ice in shot (example)"
+    },
+    {
+      "name": "voice",
+      "description": "How its captions sound: tone, words it uses and never uses, hashtags and emoji",
+      "content": "Nothing yet: the owner can write it here. Until then: warm and plain, no hashtags, no emoji. The shape, with made-up example values:\nTone: easy and short, like the barista talking (example)\nNever: \"best in town\", exclamation marks (example)\nHashtags: #ferrocoffee only (example)\nEmoji: none (example)"
     }
   ]
 }
