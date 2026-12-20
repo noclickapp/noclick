@@ -9,6 +9,7 @@ import {
     windowLabel,
     calendarLabel,
     isTimeOfDaySchedule,
+    describeCronIn,
 } from '@/lib/scheduleFormat';
 
 describe('describeSchedule with narrowing constraints', () => {
@@ -287,5 +288,12 @@ describe('isTimeOfDaySchedule', () => {
             })
         ).toBe(true);
         expect(isTimeOfDaySchedule({ frequency: 'day' })).toBe(true);
+    });
+});
+
+describe('describeCronIn', () => {
+    it("names another zone's clock and leaves the account owner's own unnamed", () => {
+        expect(describeCronIn('0 7 * * 1', 'America/Chicago', 'Europe/London')).toBe('Every Monday at 7:00 AM (Chicago time)');
+        expect(describeCronIn('0 7 * * 1', 'user', 'Europe/London')).toBe('Every Monday at 7:00 AM');
     });
 });

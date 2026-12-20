@@ -234,11 +234,13 @@ export function describeCron(expr: string): string | null {
 
 /**
  * A cron schedule as the person reading it says it: the sentence, with its clock ("(Chicago time)") only when
- * that isn't theirs (`viewerZone`, the browser's by default); null when `describeCron` can't say it.
+ * that isn't theirs (`viewerZone`, the browser's by default); null when `describeCron` can't say it. A `"user"`
+ * schedule fires in the account owner's own zone, so it reads as their clock, never as a place.
  */
 export function describeCronIn(expr: string, tz: string | null | undefined, viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone): string | null {
     const sentence = describeCron(expr);
     if (!sentence) return null;
+    if (tz === 'user') return sentence;
     const zone = tz && tz !== 'Etc/UTC' ? tz : 'UTC';
     if (zone === viewerZone) return sentence;
     return `${sentence} (${zone === 'UTC' ? 'UTC' : `${zone.split('/').pop()!.replace(/_/g, ' ')} time`})`;
