@@ -119,17 +119,20 @@ export function SpaceRail({
     );
 }
 
-export function ViewRail({ view, counts, onView, ahead }: { view: WorkView; counts: ViewCounts; onView: (view: WorkView) => void; ahead?: Intent }) {
+/** `only`: the views that open (every one when unset); the rest are drawn as they are, but can't be pressed. */
+export function ViewRail({ view, counts, onView, ahead, only }: { view: WorkView; counts: ViewCounts; onView: (view: WorkView) => void; ahead?: Intent; only?: WorkView[] }) {
     return (
         // Slack's width: "Resources" fits its column with a little air either side.
         <nav aria-label="Views" className={cn('flex w-[72px] shrink-0 flex-col items-center gap-1.5 border-r bg-card pt-3 dark:bg-black', HAIRLINE)}>
             {VIEWS.map((v) => {
                 const on = view === v.id;
                 const count = counts[v.id] ?? 0;
+                const opens = !only || only.includes(v.id);
                 return (
                     <button
                         key={v.id}
                         type="button"
+                        disabled={!opens}
                         onClick={() => onView(v.id)}
                         {...(on ? {} : ahead?.(v.id))}
                         aria-current={on ? 'page' : undefined}
@@ -139,7 +142,7 @@ export function ViewRail({ view, counts, onView, ahead }: { view: WorkView; coun
                             className={cn(
                                 // The folded app sidebar's item, beside it: a rounded square, not a circle.
                                 'relative grid h-10 w-10 place-items-center rounded-xl transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                                on ? SIDEBAR_CURRENT : 'text-foreground/70 group-hover:bg-foreground/[0.05] group-hover:text-foreground'
+                                on ? SIDEBAR_CURRENT : cn('text-foreground/70', opens && 'group-hover:bg-foreground/[0.05] group-hover:text-foreground')
                             )}
                         >
                             <v.icon className="h-[21px] w-[21px]" strokeWidth={on ? 2 : 1.7} />
@@ -149,7 +152,7 @@ export function ViewRail({ view, counts, onView, ahead }: { view: WorkView; coun
                                 </span>
                             )}
                         </span>
-                        <span className={cn('whitespace-nowrap text-[11px] leading-none', on ? 'font-medium text-foreground' : 'text-muted-foreground group-hover:text-foreground')}>{v.label}</span>
+                        <span className={cn('whitespace-nowrap text-[11px] leading-none', on ? 'font-medium text-foreground' : cn('text-muted-foreground', opens && 'group-hover:text-foreground'))}>{v.label}</span>
                     </button>
                 );
             })}
