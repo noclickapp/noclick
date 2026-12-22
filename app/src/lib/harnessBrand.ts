@@ -62,11 +62,10 @@ export const HARNESS_BRANDS: Record<HarnessSlug, HarnessBrand> = {
         wordmarkSrc: '/icons/opencode-wordmark.svg',
         inset: 0.9,
     },
-    // openclaw marker + wordmark are pure-white dark-bg art → invert in light mode.
+    // openclaw's marker is its red lobster, outlined for either background → visible on both themes.
     openclaw: {
         markSrc: '/icons/openclaw_marker.svg',
         wordmarkSrc: '/icons/openclaw.svg',
-        monochrome: true,
     },
     // hermes marks are gold/amber/bronze (#FFD700…) → visible on both themes.
     hermes: {
